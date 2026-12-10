@@ -12,7 +12,9 @@ load_dotenv(Path(__file__).parent / "casos_clinicos" / ".env")
 from casos_clinicos.agent import MODEL
 
 try:
-    respuesta = genai.Client().models.generate_content(
+    # Guardamos la conexión en una variable para que siga abierta durante la prueba.
+    cliente = genai.Client()
+    respuesta = cliente.models.generate_content(
         model=MODEL, contents="Responde solo con: la clave funciona"
     )
     print("OK ->", respuesta.text)
