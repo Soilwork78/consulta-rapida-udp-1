@@ -1,0 +1,4 @@
+# Nunca subir la clave ni la carpeta de instalación.
+.env
+.venv/
+__pycache__/

@@ -1,0 +1,9 @@
+# Lista de lo que necesita el proyecto. "uv" lo lee y lo instala solo.
+[project]
+name = "agente-casos-clinicos"
+version = "0.1.0"
+description = "Creador de casos clinicos de simulacion con Google ADK"
+requires-python = ">=3.11"
+dependencies = [
+    "google-adk>=2.16",
+]
