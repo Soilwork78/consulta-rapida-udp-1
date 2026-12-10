@@ -1,0 +1,22 @@
+export const sample = {
+  secret: "test-secret",
+  symbol: "NAS100",
+  tf: "15",
+  time: 1765370700000,
+  side: "LONG",
+  score: 86,
+  open: 25690.5, high: 25745.0, low: 25640.0, close: 25710.0,
+  body: 19.5, upper_wick: 35.0, lower_wick: 50.5,
+  pattern: "Bullish Engulfing",
+  trend: "Uptrend", htf_trend: "Uptrend", structure: "HH/HL",
+  rsi: 61.2, momentum: "Strong", volume: "Rising", atr: 40,
+  prev_day_high: 25620.0, prev_day_low: 25480.0,
+  entry: 25710, sl: 25650, tp1: 25800, tp2: 25890,
+  candles: [
+    { o: 25600, h: 25640, l: 25590, c: 25630, v: 1200 },
+    { o: 25630, h: 25660, l: 25610, c: 25650, v: 1100 },
+    { o: 25650, h: 25670, l: 25620, c: 25640, v: 900 },
+    { o: 25640, h: 25700, l: 25630, c: 25690, v: 1500 },
+    { o: 25690.5, h: 25745, l: 25640, c: 25710, v: 1900 },
+  ],
+};

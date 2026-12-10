@@ -1,0 +1,121 @@
+// Solo educativo. No es recomendación de inversión. Úsalo en cuenta demo.
+//@version=6
+indicator("Claude Signal (educativo)", overlay = true, max_lines_count = 300, max_labels_count = 300)
+
+// ───────── Entradas ─────────
+secret     = input.string("cambia-esto", "Webhook secret (igual a WEBHOOK_SECRET en Vercel)")
+minScore   = input.int(70, "Score mínimo para alertar", minval = 0, maxval = 100)
+htfTf      = input.timeframe("60", "Temporalidad superior")
+emaFastLen = input.int(20, "EMA rápida")
+emaSlowLen = input.int(50, "EMA lenta")
+rsiLen     = input.int(14, "RSI")
+atrLen     = input.int(14, "ATR")
+slAtr      = input.float(1.5, "Stop-loss (x ATR)", step = 0.1)
+tp1R       = input.float(1.5, "TP1 (múltiplos de R)", step = 0.1)
+tp2R       = input.float(3.0, "TP2 (múltiplos de R)", step = 0.1)
+pivLen     = input.int(5, "Pivotes para estructura")
+lineBars   = input.int(20, "Largo de líneas del plan (velas)")
+
+// ───────── Anatomía de la vela ─────────
+bodySize  = math.abs(close - open)
+upperWick = high - math.max(open, close)
+lowerWick = math.min(open, close) - low
+rng       = high - low
+prevBody  = math.abs(close[1] - open[1])
+
+// ───────── Patrones ─────────
+bullEngulf = close > open and close[1] < open[1] and close >= open[1] and open <= close[1] and bodySize > prevBody
+bearEngulf = close < open and close[1] > open[1] and close <= open[1] and open >= close[1] and bodySize > prevBody
+hammer     = rng > 0 and lowerWick >= 2 * bodySize and upperWick <= 0.5 * bodySize
+shooting   = rng > 0 and upperWick >= 2 * bodySize and lowerWick <= 0.5 * bodySize
+doji       = rng > 0 and bodySize <= 0.1 * rng
+pattern    = bullEngulf ? "Bullish Engulfing" : bearEngulf ? "Bearish Engulfing" : hammer ? "Hammer" : shooting ? "Shooting Star" : doji ? "Doji" : "None"
+
+// ───────── Tendencia, temporalidad superior y estructura ─────────
+emaF  = ta.ema(close, emaFastLen)
+emaS  = ta.ema(close, emaSlowLen)
+trend = emaF > emaS and close > emaS ? "Uptrend" : emaF < emaS and close < emaS ? "Downtrend" : "Range"
+
+// [1] + lookahead_on = valores de la vela superior YA cerrada (sin repintado)
+[hF, hS, hC] = request.security(syminfo.tickerid, htfTf, [ta.ema(close, emaFastLen)[1], ta.ema(close, emaSlowLen)[1], close[1]], lookahead = barmerge.lookahead_on)
+htfTrend = hF > hS and hC > hS ? "Uptrend" : hF < hS and hC < hS ? "Downtrend" : "Range"
+
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+
+ph = ta.pivothigh(high, pivLen, pivLen)
+pl = ta.pivotlow(low, pivLen, pivLen)
+var float lastPH = na
+var float prevPH = na
+var float lastPL = na
+var float prevPL = na
+if not na(ph)
+    prevPH := lastPH
+    lastPH := ph
+if not na(pl)
+    prevPL := lastPL
+    lastPL := pl
+structure = lastPH > prevPH and lastPL > prevPL ? "HH/HL" : lastPH < prevPH and lastPL < prevPL ? "LH/LL" : "Mixed"
+
+// ───────── Momentum, volumen, volatilidad ─────────
+rsi      = ta.rsi(close, rsiLen)
+rsiDist  = math.abs(rsi - 50)
+momentum = rsiDist > 15 ? "Strong" : rsiDist > 7 ? "Moderate" : "Weak"
+vol      = nz(volume)
+volSma   = ta.sma(vol, 20)
+volState = volSma == 0 ? "Normal" : vol > 1.2 * volSma ? "Rising" : vol < 0.8 * volSma ? "Falling" : "Normal"
+atr      = ta.atr(atrLen)
+
+// ───────── Puntaje 0–100 (reglas fijas, auditables) ─────────
+longScore  = (trend == "Uptrend" ? 20 : 0) + (htfTrend == "Uptrend" ? 20 : 0) + (structure == "HH/HL" ? 15 : 0) + (bullEngulf or hammer ? 20 : 0) + (rsi > 50 and rsi < 70 ? 10 : 0) + (volState == "Rising" ? 10 : 0) + (close > nz(pdh, high) ? 5 : 0)
+shortScore = (trend == "Downtrend" ? 20 : 0) + (htfTrend == "Downtrend" ? 20 : 0) + (structure == "LH/LL" ? 15 : 0) + (bearEngulf or shooting ? 20 : 0) + (rsi < 50 and rsi > 30 ? 10 : 0) + (volState == "Rising" ? 10 : 0) + (close < nz(pdl, low) ? 5 : 0)
+
+longSig  = barstate.isconfirmed and longScore >= minScore and (bullEngulf or hammer)
+shortSig = barstate.isconfirmed and not longSig and shortScore >= minScore and (bearEngulf or shooting)
+
+// ───────── Plan mecánico (ATR) ─────────
+num(float x) => str.tostring(nz(x), "#.########")
+
+if longSig or shortSig
+    isLong = longSig
+    score  = isLong ? longScore : shortScore
+    entry  = close
+    risk   = slAtr * atr
+    sl     = math.round_to_mintick(isLong ? entry - risk : entry + risk)
+    tp1    = math.round_to_mintick(isLong ? entry + tp1R * risk : entry - tp1R * risk)
+    tp2    = math.round_to_mintick(isLong ? entry + tp2R * risk : entry - tp2R * risk)
+
+    // Dibujo en el gráfico
+    line.new(bar_index, entry, bar_index + lineBars, entry, color = color.blue, width = 2)
+    line.new(bar_index, sl, bar_index + lineBars, sl, color = color.red, width = 2)
+    line.new(bar_index, tp1, bar_index + lineBars, tp1, color = color.green, style = line.style_dashed)
+    line.new(bar_index, tp2, bar_index + lineBars, tp2, color = color.green, style = line.style_dashed)
+    label.new(bar_index, isLong ? low : high, (isLong ? "LONG" : "SHORT") + " setup\nScore: " + str.tostring(score) + "/100", color = isLong ? color.green : color.red, textcolor = color.white, style = isLong ? label.style_label_up : label.style_label_down)
+
+    // Últimas 5 velas
+    string candles = "["
+    for i = 4 to 0
+        candles += (i < 4 ? "," : "") + "{\"o\":" + num(open[i]) + ",\"h\":" + num(high[i]) + ",\"l\":" + num(low[i]) + ",\"c\":" + num(close[i]) + ",\"v\":" + num(nz(volume[i])) + "}"
+    candles += "]"
+
+    msg = "{" +
+         "\"secret\":\"" + secret + "\"," +
+         "\"symbol\":\"" + syminfo.ticker + "\"," +
+         "\"tf\":\"" + timeframe.period + "\"," +
+         "\"time\":" + str.tostring(time_close) + "," +
+         "\"side\":\"" + (isLong ? "LONG" : "SHORT") + "\"," +
+         "\"score\":" + str.tostring(score) + "," +
+         "\"open\":" + num(open) + ",\"high\":" + num(high) + ",\"low\":" + num(low) + ",\"close\":" + num(close) + "," +
+         "\"body\":" + num(bodySize) + ",\"upper_wick\":" + num(upperWick) + ",\"lower_wick\":" + num(lowerWick) + "," +
+         "\"pattern\":\"" + pattern + "\"," +
+         "\"trend\":\"" + trend + "\",\"htf_trend\":\"" + htfTrend + "\",\"structure\":\"" + structure + "\"," +
+         "\"rsi\":" + num(rsi) + ",\"momentum\":\"" + momentum + "\",\"volume\":\"" + volState + "\",\"atr\":" + num(atr) + "," +
+         "\"prev_day_high\":" + num(nz(pdh, high)) + ",\"prev_day_low\":" + num(nz(pdl, low)) + "," +
+         "\"entry\":" + num(entry) + ",\"sl\":" + num(sl) + ",\"tp1\":" + num(tp1) + ",\"tp2\":" + num(tp2) + "," +
+         "\"candles\":" + candles +
+         "}"
+    alert(msg, alert.freq_once_per_bar_close)
+
+plot(emaF, "EMA rápida", color.new(color.orange, 0))
+plot(emaS, "EMA lenta", color.new(color.purple, 0))
+plotshape(longSig, "Long", shape.triangleup, location.belowbar, color.green, size = size.small)
+plotshape(shortSig, "Short", shape.triangledown, location.abovebar, color.red, size = size.small)
