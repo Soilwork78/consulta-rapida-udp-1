@@ -50,11 +50,21 @@ Solo instalas **uv**: un programa que descarga Python (si no lo tienes) y Google
 
 La clave **solo** vive en `.env`. Nunca en el código, nunca en un chat. `.gitignore` impide subirla a GitHub.
 
+## Versión 2: qué hay de nuevo
+- **Pedido con opciones** (todas opcionales salvo el tema): nivel, contexto (urgencia/sala/UPC/APS/domicilio), duración, número y tipo de preguntas (alternativas/desarrollo/mixtas), 2 o 3 momentos.
+  Ejemplo: `Shock séptico en adulto mayor, 4to año, UPC, 8 preguntas mixtas, 3 momentos`
+- **12 secciones**: incluye exámenes con rangos normales, cálculo de dosis con dilución y mL/h, guion para el simulador, preguntas con nivel de Bloom y rúbrica.
+- **Revisor clínico estricto**: recalcula PAM, índice de shock y dosis; revisa lactato/perfusión, unidades, fármacos disponibles en Chile y citas inventadas.
+- **Tus guías como referencia**: `casos_clinicos/guias_referencia.md`. Para actualizarlas, reemplaza ese archivo (sin usar llaves { }).
+- **Exporta a Word**: cada caso queda en la carpeta `casos_generados`.
+- **Dos modelos**: `MODEL_RAPIDO` (planificar/coordinar) y `MODEL_CLINICO` (escribir/revisar).
+
 ## 4–6. Cómo cambiar cada agente
 Todo está en `casos_clinicos/agent.py`. Cada agente tiene un texto entre `"""` llamado `instruction`: **edita solo ese texto**.
-- Quieres 10 preguntas en vez de 5 → cámbialo en el **redactor** *y* en el punto E del **revisor_caso** (si no, el revisor pedirá 5 y rechazará tu caso).
+- Cambiar valores por defecto (nivel, contexto, n° de preguntas) → edita la FICHA del **planificador**.
+- Agregar o quitar una sección → cámbiala en el **redactor** *y* en el punto A del **revisor_caso** (si no, el revisor rechazará todos los casos).
 - Quieres más o menos vueltas → cambia `MAX_VUELTAS = 3`.
-- Cambiar de modelo → cambia `MODEL = "gemini-3.6-flash"`.
+- Cambiar de modelo → cambia `MODEL_RAPIDO` o `MODEL_CLINICO`.
 - No borres palabras entre llaves como `{plan}` o `{caso}`: así cada agente lee lo que guardó el anterior.
 
 ## 8. Cómo lanzarlo
@@ -76,10 +86,11 @@ Revisa en el caso: las 8 secciones, que la PAM calce con la PA, 5 preguntas con 
 |---|---|---|
 | `uv` no se reconoce | PowerShell no se reinició | Ciérralo y ábrelo de nuevo |
 | `API key not valid` / 401 / 403 | Clave mal copiada o archivo `.env.txt` | Revisa el paso 3 |
-| `429` / `quota` / `RESOURCE_EXHAUSTED` | Límite gratuito por minuto o día | Espera 1 minuto; o cambia `MODEL` a `gemini-3.5-flash-lite` |
-| `404` / `model not found` | Google retiró ese nombre de modelo | Cambia `MODEL` a `gemini-flash-latest` |
+| `429` / `quota` / `RESOURCE_EXHAUSTED` | Límite gratuito o modelo sin cuota gratis | Espera 1 minuto; o cambia `MODEL_CLINICO` a `gemini-3.6-flash` |
+| `404` / `model not found` | Google retiró ese nombre de modelo | Cambia el modelo a `gemini-flash-latest` |
+| No se crea el Word / `PermissionError` | El archivo está abierto en Word | Cierra el Word y pide el caso de nuevo |
 | No aparece `casos_clinicos` en adk web | Lanzaste `adk web` desde otra carpeta | Ejecútalo dentro de `agente-casos-clinicos` |
 | El revisor nunca aprueba | Cambiaste el redactor pero no el revisor | Haz que ambos pidan lo mismo |
 | El resultado sale cortado o resumido | El agente raíz reescribió el caso | Pide "entrega el caso completo"; el caso íntegro siempre queda en la pestaña **State** → `caso` |
 
-Cada caso usa ~7 llamadas a Gemini (más si hay "retry"). Ten eso en cuenta con la cuota gratuita.
+Cada caso usa ~8 llamadas a Gemini (hasta ~14 si hay "retry"); la versión 2 envía tus guías en cada llamada clínica, así que consume más cuota. Ten eso en cuenta con la cuota gratuita.

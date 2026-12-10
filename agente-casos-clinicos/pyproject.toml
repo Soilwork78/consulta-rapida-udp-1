@@ -6,4 +6,5 @@ description = "Creador de casos clinicos de simulacion con Google ADK"
 requires-python = ">=3.11"
 dependencies = [
     "google-adk>=2.16",
+    "python-docx>=1.2.0",
 ]
