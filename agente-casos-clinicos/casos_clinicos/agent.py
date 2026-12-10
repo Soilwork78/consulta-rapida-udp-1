@@ -15,8 +15,10 @@ Para cambiar lo que hace un agente, edita SOLO el texto entre comillas triples.
 from pathlib import Path
 
 from google.adk.agents import LlmAgent, LoopAgent
+from google.adk.models import Gemini
 from google.adk.tools import exit_loop
 from google.adk.tools.agent_tool import AgentTool
+from google.genai import types
 
 from .exportar import guardar_word
 
@@ -29,6 +31,18 @@ MODEL_RAPIDO = "gemini-3.6-flash"
 MODEL_CLINICO = "gemini-3.8-flash"
 
 MAX_VUELTAS = 3
+
+# --- REINTENTOS AUTOMÁTICOS --------------------------------------------------
+# Si Google está saturado (503) o hay un error pasajero, espera y reintenta
+# hasta 5 veces (2 s, 4 s, 8 s... máximo 30 s) antes de mostrar el error.
+REINTENTOS = types.HttpRetryOptions(
+    attempts=5,
+    initial_delay=2,
+    max_delay=30,
+    http_status_codes=[429, 500, 503, 504],
+)
+RAPIDO = Gemini(model=MODEL_RAPIDO, retry_options=REINTENTOS)
+CLINICO = Gemini(model=MODEL_CLINICO, retry_options=REINTENTOS)
 
 # --- GUÍAS DE REFERENCIA -----------------------------------------------------
 # Tu resumen de guías clínicas. Para actualizarlo, reemplaza el archivo
@@ -59,7 +73,7 @@ def limpiar_todo(callback_context):
 # =============================================================================
 planificador = LlmAgent(
     name="planificador",
-    model=MODEL_RAPIDO,
+    model=RAPIDO,
     description="Convierte el pedido del docente en ficha y plan del escenario.",
     instruction="""
 Eres enfermero especialista en paciente crítico y diseñador de simulación clínica.
@@ -100,7 +114,7 @@ Responde solo con la ficha y el plan.
 # =============================================================================
 revisor_plan = LlmAgent(
     name="revisor_plan",
-    model=MODEL_RAPIDO,
+    model=RAPIDO,
     description="Revisa el plan y responde ok o retry.",
     instruction="""
 Revisa este plan de escenario de simulación:
@@ -146,7 +160,7 @@ bucle_plan = LoopAgent(
 # =============================================================================
 redactor = LlmAgent(
     name="redactor",
-    model=MODEL_CLINICO,
+    model=CLINICO,
     description="Escribe el caso clínico completo a partir del plan.",
     instruction="""
 Eres enfermero con 20 años en paciente crítico y docente universitario en Chile.
@@ -220,7 +234,7 @@ GUÍAS DE REFERENCIA DEL DOCENTE:
 # =============================================================================
 revisor_caso = LlmAgent(
     name="revisor_caso",
-    model=MODEL_CLINICO,
+    model=CLINICO,
     description="Revisión clínica y docente estricta del caso.",
     instruction="""
 Eres un enfermero intensivista y académico, revisor estricto de casos de simulación.
@@ -284,7 +298,7 @@ bucle_caso = LoopAgent(
 # =============================================================================
 root_agent = LlmAgent(
     name="creador_casos_clinicos",
-    model=MODEL_RAPIDO,
+    model=RAPIDO,
     description="Crea casos clínicos de simulación para docentes de Enfermería.",
     instruction="""
 Eres el coordinador de un creador de casos clínicos para docentes de Enfermería.
