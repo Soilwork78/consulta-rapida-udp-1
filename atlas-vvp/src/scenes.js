@@ -570,6 +570,7 @@ export function createInsertionScene() {
     dev.state.flash1 = st.flash;
     dev.state.flash2 = st.flash > 0.4 ? Math.min(1, (st.flash - 0.4) * 2) : 0;
     dev.state.blood = st.withdraw > 0.3 ? 1 : 0;
+    dev.state.luer = dev.brand.extension ? st.connect : 0; // Nexiva: se conecta en el extremo de la extensión
     dev.apply(0, 0);
     dev.ndl.visible = st.withdraw < 0.98;
     if (dev.P.safety) for (const s of dev.P.safety) if (!s.isMesh) s.visible = st.withdraw < 0.98;

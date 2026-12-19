@@ -140,7 +140,7 @@ export function buildDevice(brandKey, gauge) {
   }
 
   // ---------- extensión integrada (Nexiva) ----------
-  let extCurve = null;
+  let extGroup = null, extCurve = null, nfcG = null, extBlood = null, extBloodTotal = 0, extVent = null;
   if (nexiva) {
     const extG = new THREE.Group();
     const port = mesh(new THREE.CylinderGeometry(0.9, 0.9, 3.5, 20).rotateX(Math.PI / 2), M.white);
@@ -153,10 +153,24 @@ export function buildDevice(brandKey, gauge) {
     clamp.position.copy(extCurve.getPointAt(0.55)); extG.add(clamp);
     const end = extCurve.getPointAt(1);
     const y = mesh(new THREE.CylinderGeometry(1.4, 1.2, 4, 20), M.white); y.position.copy(end).add(new THREE.Vector3(0, -2, 0)); extG.add(y);
+    // conector sin aguja: se coloca al conectar (reemplaza al tapón de venteo, con la pinza cerrada)
+    nfcG = new THREE.Group();
     const nfc = mesh(lathe([[0.01, 0], [1.6, 0], [1.6, -5], [1.2, -6], [0.01, -6]], 28), M.clear);
-    nfc.position.copy(end).add(new THREE.Vector3(0, -4, 0)); extG.add(nfc);
-    const nfcCore = mesh(new THREE.CylinderGeometry(0.8, 0.8, 4, 16), M.silicone); nfcCore.position.copy(end).add(new THREE.Vector3(0, -7, 0)); extG.add(nfcCore);
+    nfc.position.copy(end).add(new THREE.Vector3(0, -4, 0)); nfcG.add(nfc);
+    const nfcCore = mesh(new THREE.CylinderGeometry(0.8, 0.8, 4, 16), M.silicone); nfcCore.position.copy(end).add(new THREE.Vector3(0, -7, 0)); nfcG.add(nfcCore);
+    // línea de infusión conectada al conector sin aguja
+    const lineIn = mesh(new THREE.CylinderGeometry(1.0, 1.0, 24, 16), M.tube); lineIn.position.copy(end).add(new THREE.Vector3(0, -22, 0)); nfcG.add(lineIn);
+    nfcG.visible = false; extG.add(nfcG);
+    // sangre que sube por la extensión (flash secundario de la Nexiva)
+    extBlood = mesh(new THREE.TubeGeometry(extCurve, 80, 0.5, 10), M.blood);
+    extBloodTotal = extBlood.geometry.index.count; extBlood.visible = false; extG.add(extBlood);
+    const portBlood = mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.4, 12).rotateX(Math.PI / 2), M.blood);
+    portBlood.position.set(0, -7, 3.0); extBlood.userData.port = portBlood; portBlood.visible = false; extG.add(portBlood);
     reg(extG, 'extension'); cath.add(extG); explode(extG, 0, 0, 7);
+    // tapón de venteo en el extremo de la extensión (deja salir aire, se sella con la sangre)
+    extVent = mesh(lathe([[0.01, 0], [1.5, 0], [1.5, -3.2], [1.1, -3.8], [0.01, -3.8]], 24), M.vent);
+    extVent.position.copy(end).add(new THREE.Vector3(0, -4, 0)); reg(extVent, 'vent'); extG.add(extVent);
+    extGroup = extG;
   }
 
   // ---------- aguja ----------
@@ -206,8 +220,12 @@ export function buildDevice(brandKey, gauge) {
   const flashFill = mesh(new THREE.CylinderGeometry(nexiva ? 1.35 : 1.12, nexiva ? 1.35 : 1.12, 1, 24).translate(0, -0.5, 0), M.blood);
   flashFill.position.y = chamberFront; flashFill.scale.y = 0.001; flashFill.visible = false;
   housingG.add(flashFill);
-  const vent = mesh(new THREE.CylinderGeometry(nexiva ? 1.45 : 1.24, nexiva ? 1.45 : 1.24, 1.4, 24), M.vent);
-  vent.position.y = chamberFront - chamberLen - 1.2; reg(vent, 'vent'); housingG.add(vent);
+  // la Nexiva no tiene cámara de flash ni venteo en la empuñadura: su venteo está al final de la extensión
+  let vent = extVent;
+  if (!nexiva) {
+    vent = mesh(new THREE.CylinderGeometry(1.24, 1.24, 1.4, 24), M.vent);
+    vent.position.y = chamberFront - chamberLen - 1.2; reg(vent, 'vent'); housingG.add(vent);
+  }
 
   // sangre en el lumen de la aguja (flash primario) y entre aguja y catéter (secundario)
   const lumenBlood = mesh(new THREE.CylinderGeometry(nri * 0.96, nri * 0.96, 1, 12).translate(0, -0.5, 0), M.blood);
@@ -254,8 +272,9 @@ export function buildDevice(brandKey, gauge) {
   const infN = 60;
   const inf = new THREE.InstancedMesh(new THREE.SphereGeometry(Math.max(0.12, ri * 0.55), 10, 8), infMat, infN);
   inf.visible = false; root.add(inf);
+  // Nexiva: entra por el conector sin aguja, recorre la extensión y entra al hub por el puerto lateral
   const infPath = nexiva
-    ? new THREE.CatmullRomCurve3([...extCurve.points.slice().reverse(), new THREE.Vector3(0, -7, 2), new THREE.Vector3(0, -5, 0), new THREE.Vector3(0, L + 3, 0)])
+    ? new THREE.CatmullRomCurve3([extCurve.getPointAt(1).clone().add(new THREE.Vector3(0, -30, 0)), extCurve.getPointAt(1).clone().add(new THREE.Vector3(0, -6, 0)), ...extCurve.points.slice().reverse(), new THREE.Vector3(0, -7, 2), new THREE.Vector3(0, -5, 0), new THREE.Vector3(0, L + 3, 0)])
     : new THREE.LineCurve3(new THREE.Vector3(0, -30, 0), new THREE.Vector3(0, L + 3, 0));
   const infU = Array.from({ length: infN }, (_, i) => i / infN);
 
@@ -265,7 +284,9 @@ export function buildDevice(brandKey, gauge) {
   const dropT = Array.from({ length: 14 }, () => Math.random());
 
   const state = { explode: 0, withdraw: 0, luer: 0, infuse: 0, flash1: 0, flash2: 0, blood: 0, spill: 0, ndlOffset: null };
-  const tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3();
+  const tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), Y_AXIS = new THREE.Vector3(0, 1, 0);
+  // orientación de la extensión alrededor del eje del catéter: de costado (0) o en el plano del corte (-90°)
+  function setExtRot(a) { if (extGroup) extGroup.rotation.y = a; }
 
   function apply(dt = 0, time = 0) {
     const e = state.explode;
@@ -287,12 +308,21 @@ export function buildDevice(brandKey, gauge) {
       sleeve.position.y = back; sleeve.scale.y = Math.max(len, 0.01);
     }
     // flash
-    flashFill.visible = state.flash1 > 0.01;
+    flashFill.visible = !nexiva && state.flash1 > 0.01;
     flashFill.scale.y = Math.max(0.001, state.flash1 * chamberLen);
     lumenBlood.visible = state.flash1 > 0.01 && state.withdraw < 0.02;
     lumenBlood.scale.y = Math.max(0.001, Math.min(1, state.flash1 * 3) * (yt - bevelLen - chamberFront));
-    ring.visible = state.flash2 > 0.01 && state.withdraw < 0.02;
-    ring.scale.y = Math.max(0.001, state.flash2 * (L - 0.5));
+    // Nexiva (Instaflash): el flash se ve primero en el catéter y luego sube por la extensión
+    const ringF = nexiva ? state.flash1 : state.flash2;
+    ring.visible = ringF > 0.01 && state.withdraw < 0.02;
+    ring.scale.y = Math.max(0.001, ringF * (L - 0.5));
+    if (extBlood) {
+      const on = state.flash2 > 0.01 && state.luer < 0.5; // se lava al conectar y purgar
+      extBlood.visible = on; extBlood.userData.port.visible = on;
+      extBlood.geometry.setDrawRange(0, Math.floor(Math.min(1, state.flash2) * extBloodTotal / 6) * 6);
+      extVent.visible = state.luer < 0.5;
+      nfcG.visible = state.luer >= 0.5;
+    }
     cathBlood.visible = state.blood > 0.01 && state.withdraw > 0.3;
     hubBlood.visible = cathBlood.visible && (B.controlSangre || state.spill < 0.5);
     M.blood.opacity = 1;
@@ -311,6 +341,7 @@ export function buildDevice(brandKey, gauge) {
       for (let i = 0; i < infN; i++) {
         infU[i] = (infU[i] + dt * 0.12) % 1;
         infPath.getPointAt(infU[i], tmpV);
+        if (extGroup) tmpV.applyAxisAngle(Y_AXIS, extGroup.rotation.y);
         const sc = infU[i] < 1 - state.infuse ? 0.0001 : 1;
         tmpM.makeScale(sc, sc, sc).setPosition(tmpV);
         inf.setMatrixAt(i, tmpM);
@@ -352,5 +383,5 @@ export function buildDevice(brandKey, gauge) {
   if (P.extension) anchors.extension = [P.extension[0], extCurve.getPointAt(0.75)];
   if (P.tab) anchors.tab = [P.tab[0], new THREE.Vector3(-0.8, 0, 0)];
 
-  return { outer, root, cath, ndl, P, M, L, ro, ri, nro, tipExt, yt, hubRear, brand: B, brandKey, gauge, state, apply, setClip, anchors };
+  return { outer, root, cath, ndl, P, M, L, ro, ri, nro, tipExt, yt, hubRear, brand: B, brandKey, gauge, state, apply, setClip, setExtRot, anchors };
 }
