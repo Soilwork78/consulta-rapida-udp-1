@@ -163,7 +163,7 @@ export function createBioScene() {
 const EL = {
   C: { c: 0x6b7280, r: 0.34 }, H: { c: 0xf1f5f9, r: 0.2 }, O: { c: 0xef4444, r: 0.31 }, N: { c: 0x3b82f6, r: 0.32 },
   S: { c: 0xfacc15, r: 0.42 }, Si: { c: 0xe0b03a, r: 0.42 }, Ag: { c: 0xd9dde3, r: 0.6 }, Au: { c: 0xf5b82e, r: 0.6 }, Pd: { c: 0x8b95a5, r: 0.58 },
-  Mg: { c: 0x4ade80, r: 0.5 }, P: { c: 0xf97316, r: 0.45 }, Agp: { c: 0xe0f2fe, r: 0.3 }, Pr: { c: 0xfb923c, r: 2.2 },
+  Cl: { c: 0x22c55e, r: 0.44 }, Cp: { c: 0xf59e0b, r: 0.3 }, Mg: { c: 0x4ade80, r: 0.5 }, P: { c: 0xf97316, r: 0.45 }, Agp: { c: 0xe0f2fe, r: 0.3 }, Pr: { c: 0xfb923c, r: 2.2 },
 };
 
 function buildLatex() {
@@ -195,6 +195,35 @@ function buildLatex() {
   // proteínas residuales de Hevea
   for (const [x, y] of [[-17, 7], [15, -7.5]]) add('Pr', x, y, 1.5, 'protein');
   return { atoms, bonds, dbl, stretch: true };
+}
+
+function buildPVC() {
+  // PVC: cadena –CH2–CHCl– ; entre las cadenas, moléculas de plastificante (ftalato tipo DEHP, ámbar) que NO están unidas químicamente
+  const atoms = [], bonds = [];
+  let phase = 0;
+  const add = (el, v, cls = 'chain', extra = {}) => { atoms.push({ el, b: v.clone(), cls, ph: Math.random() * 6.28, coil: cls === 'chain' ? new THREE.Vector3(0, Math.sin(v.x * 0.4 + phase) * 0.6, Math.cos(v.x * 0.3 + phase) * 1.2) : new THREE.Vector3(), ...extra }); return atoms.length - 1; };
+  for (let c = 0; c < 3; c++) {
+    phase = c * 2.3; let prev = -1; const y0 = (c - 1) * 5.6;
+    for (let i = 0; i < 22; i++) {
+      const v = new THREE.Vector3(-14 + i * 1.3, y0 + (i % 2 ? 0.4 : -0.4), 0);
+      const id = add('C', v); if (prev >= 0) bonds.push([prev, id]); prev = id;
+      const sgn = i % 2 ? 1 : -1;
+      if (i % 2) { const cl = add('Cl', v.clone().add(new THREE.Vector3(0, sgn * 1.4, 0.5))); bonds.push([id, cl]); }
+      const h = add('H', v.clone().add(new THREE.Vector3(0, i % 2 ? -0.2 : sgn * 1.0, i % 2 ? -1.0 : 0.6))); bonds.push([id, h]);
+    }
+  }
+  let pi = 0;
+  for (const yy of [-2.8, 2.8]) for (const xx of [-9, 0, 9]) {
+    const cx = xx + (yy > 0 ? 2 : -2), ring = [];
+    for (let k = 0; k < 6; k++) ring.push(add('Cp', new THREE.Vector3(cx + Math.cos(k * 1.047) * 0.9, yy + Math.sin(k * 1.047) * 0.9, 0.8), 'plast', { pi }));
+    for (let k = 0; k < 6; k++) bonds.push([ring[k], ring[(k + 1) % 6]]);
+    for (const [r, dir] of [[ring[0], 1], [ring[3], -1]]) {
+      let prv = r; let q = atoms[r].b.clone();
+      for (let k = 0; k < 4; k++) { q = q.clone().add(new THREE.Vector3(dir * 1.1, (k % 2 ? 0.5 : -0.5), 0)); const id = add(k === 1 ? 'O' : 'Cp', q, 'plast', { pi }); bonds.push([prv, id]); prv = id; }
+    }
+    pi++;
+  }
+  return { atoms, bonds, dbl: [], leach: true, nPl: pi };
 }
 
 function buildPDMS() {
@@ -292,7 +321,7 @@ export function createMoleculeScene() {
   function clear() { if (!cur) return; group.remove(cur.g); disposeGroup(cur.g); cur = null; }
   function build(kind) {
     clear(); state.kind = kind; state.x = kind === 'estruvita' ? 0 : 0;
-    const data = { latex: buildLatex, pdms: buildPDMS, hidrogel: buildHydrogel, plata: buildSilver, estruvita: buildStruvite }[kind]();
+    const data = { latex: buildLatex, pdms: buildPDMS, hidrogel: buildHydrogel, plata: buildSilver, estruvita: buildStruvite, pvc: buildPVC }[kind]();
     const g = new THREE.Group();
     const byEl = {};
     data.atoms.forEach((a, i) => { (byEl[a.el] ||= []).push(i); });
@@ -322,6 +351,13 @@ export function createMoleculeScene() {
       if (data.stretch && a.cls !== 'protein') {
         // estiramiento: la cadena se alarga en x y pierde su ovillo; los puentes la devuelven al soltar
         p.x *= 1 + 0.55 * x; p.addScaledVector(a.coil, 1 - x); amp = 0.06;
+      }
+      if (data.leach) {
+        if (a.cls === 'plast') {
+          // el plastificante migra hacia afuera del material con el tiempo
+          const k = THREE.MathUtils.clamp(x * 1.5 - a.pi * 0.1, 0, 1);
+          p.z += k * 16; p.y += (a.b.y > 0 ? 1 : -1) * k * 4; sc = 1 - Math.max(0, k - 0.55) * 2.6; if (sc < 0.2) sc = 0.0001;
+        } else { p.y *= 1 - 0.3 * x; p.addScaledVector(a.coil, 1 - x); amp = 0.12 * (1 - 0.8 * x); }
       }
       if (data.swell) {
         p.multiplyScalar(0.78 + 0.35 * x);
@@ -377,7 +413,7 @@ const PATHS = {
 export function createInsertionScene() {
   const group = new THREE.Group();
   const anat = new THREE.Group(); group.add(anat);
-  const st = { d: -20, inflate: 0, lube: 0, clean: 0, secure: 0, routes: 0, sex: 'm', fr: 16, brand: 'folysil' };
+  const st = { d: -20, inflate: 0, lube: 0, clean: 0, secure: 0, routes: 0, sex: 'm', fr: 16, brand: 'folysil', blad: 1, noUrine: 0, squash: 0 };
   const BLAD = new THREE.Vector3(-15, 46, 0), BR = 30;
   const mBladder = new THREE.MeshPhysicalMaterial({ color: 0xe8a0a8, roughness: 0.5, transmission: 0.35, transparent: true, opacity: 0.38, side: D, depthWrite: false });
   const mUrine = new THREE.MeshPhysicalMaterial({ color: 0xf3cf4f, roughness: 0.2, transparent: true, opacity: 0.32, side: D, depthWrite: false });
@@ -495,14 +531,15 @@ export function createInsertionScene() {
 
   const m4 = new THREE.Matrix4();
   function update(dt, t) {
-    st.urine = st.d - 9 > Lint + 0.5;
+    st.urine = st.d - 9 > Lint + 0.5 && !st.noUrine;
+    bladder.scale.setScalar(st.blad); urineV.scale.setScalar(st.blad);
     rebuildCath();
     const sb = st.d - 28;
     const Rb = Math.cbrt(3 * 10000 / (4 * Math.PI));
     const pb = at(sb), pb2 = at(sb + 1);
     balloon.position.copy(pb);
     const r = Rs() + (Rb - Rs()) * st.inflate;
-    balloon.scale.setScalar(r + 0.15);
+    balloon.scale.set(r + 0.15, (r + 0.15) * (1 - 0.35 * st.squash), r + 0.15);
     balloon.quaternion.setFromUnitVectors(UP, pb2.sub(pb).normalize());
     balloon.visible = st.d > -10;
     mGel.opacity = 0.55 * st.lube;
@@ -530,12 +567,12 @@ export function createInsertionScene() {
   setDevice('folysil', 16);
   buildAnatomy();
   const api = {
-    group, st, update, setDevice, setSex,
+    group, st, update, setDevice, setSex, at: (s, o) => at(s, o), get Lcat() { return Lcat(); }, get Rs() { return Rs(); }, balloon,
     get Lint() { return Lint; },
     get Rb() { return Math.cbrt(3 * 10000 / (4 * Math.PI)); },
     neck: new THREE.Vector3(10, 28, 0), meatus: () => path[0].clone(), bladder: BLAD,
     labels() {
-      const L = [['Vejiga', BLAD.clone().add(new THREE.Vector3(-22, 26, 0))], ['Sínfisis del pubis', new THREE.Vector3(14, 92, 0)], ['Cuello vesical', new THREE.Vector3(-8, 22, 0)], ['Meato', path[0].clone().add(new THREE.Vector3(8, 4, 0))]];
+      const L = [['Vejiga', BLAD.clone().add(new THREE.Vector3(-22, 26, 0))], ['Sínfisis del pubis', new THREE.Vector3(42, 64, 0)], ['Cuello vesical', new THREE.Vector3(-8, 22, 0)], ['Meato', path[0].clone().add(new THREE.Vector3(8, 4, 0))]];
       if (st.sex === 'm') L.push(['Próstata', new THREE.Vector3(24, 2, 0)], ['Uretra peneana', new THREE.Vector3(72, 110, 0)], ['Bulbo', new THREE.Vector3(66, 2, 0)], ['Escroto', new THREE.Vector3(96, 58, 0)]);
       else L.push(['Uretra (~4 cm)', new THREE.Vector3(30, 44, 0)], ['Vagina', new THREE.Vector3(18, -4, 0)]);
       return L;

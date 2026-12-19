@@ -319,6 +319,8 @@ export const MODES = [
   { id: 'biomaterial', label: 'Biomaterial a 37 °C', escala: '× 20', unidad: 'mm – µm', pregunta: '¿Por qué ese material?' },
   { id: 'molecular', label: 'Molecular', escala: '× 10 000 000', unidad: 'nanómetros', pregunta: '¿Qué pasa a nivel molecular?' },
   { id: 'insercion', label: 'Inserción en la vena', escala: 'in vivo', unidad: 'mm', pregunta: '¿Cómo se usa y por qué cada paso?' },
+  { id: 'complicaciones', label: 'Complicaciones', escala: 'in vivo', unidad: 'minutos – días', pregunta: '¿Qué puede salir mal y por qué?' },
+  { id: 'error', label: 'Encuentra el error', escala: 'in vivo', unidad: 'casos', pregunta: '¿Qué está mal en esta escena?' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -345,8 +347,8 @@ export const INSERTION_STEPS = [
     porque: 'La relación catéter/vena idealmente ≤ 45 %: debe quedar sangre circulando alrededor del catéter para diluir lo que se infunde y no estancarse (menos trombosis y flebitis química). Ante acceso difícil, la INS recomienda guiar con ecografía.' },
   { t: 'Ligadura', d: 'Ligadura 10–15 cm por sobre el sitio. La vena se dilata y el flujo se enlentece.',
     porque: 'Se ocluye el retorno venoso, pero no el arterial: aumenta la presión y el diámetro de la vena. Un blanco más grande y con más presión da un flash más rápido.' },
-  { t: 'Antisepsia', d: 'Clorhexidina > 0,5 % en alcohol, con fricción, y dejar secar por completo (sin soplar ni abanicar).',
-    porque: 'El alcohol actúa rápido y la clorhexidina se une a la queratina de la piel (efecto residual). Recién seca alcanza su acción completa; puncionar húmedo arrastra bacterias y arde.' },
+  { t: 'Antisepsia', d: 'Clorhexidina alcohólica de al menos 2 % (INS 2024; la guía CDC 2011 acepta > 0,5 %), con fricción, y dejar secar por completo (sin soplar ni abanicar).',
+    porque: 'El alcohol actúa rápido y la clorhexidina se une a la queratina de la piel (efecto residual). Recién seca alcanza su acción completa; puncionar húmedo arrastra bacterias, arde y puede introducir antiséptico a la vena (INS 2024 lo menciona como causa de flebitis química).' },
   { t: 'Punción', d: 'Bisel hacia arriba, ángulo de 15–30° según la profundidad, piel traccionada. Avanzar hasta ver el flash.',
     porque: 'Bisel arriba: la punta corta la pared anterior primero y es menos probable atravesar la pared posterior. Traccionar la piel fija la vena para que no "ruede".' },
   { t: 'Bajar el ángulo y avanzar 1–2 mm', d: 'Con el flash, se baja el ángulo casi paralelo a la piel y se avanza un poco más.',

@@ -3,6 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BRANDS, GAUGES, PARTS, BRAND_PART_NOTES, MODES, INTERIOR_STEPS, INSERTION_STEPS, MOLECULES, DISCLAIMER } from './data.js';
 import { buildDevice } from './device.js';
+import { createClinicScene } from './clinic.js';
+import { COMPLICATIONS, ERRORS, VIP, VIP_NOTE, INS_URL } from './clinic-data.js';
+import { compPanelHTML, bindCompPanel, scaleHTML, errorPanelHTML, bindErrorPanel } from '../clinic-ui.js';
+import { readRoute, writeRoute, linkButtonHTML, bindLinkButton, verifHTML } from '../route.js';
 import { createCalibreScene, createBioScene, createMoleculeScene, createInsertionScene } from './scenes.js';
 
 const $ = s => document.querySelector(s);
@@ -32,7 +36,7 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado global
 // ---------------------------------------------------------------------------
-const S = { brand: 'cathena', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu' };
+const S = { brand: 'cathena', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false };
 
 // Escenarios
 const showcase = new THREE.Group(); scene.add(showcase);
@@ -41,6 +45,7 @@ const calibre = createCalibreScene(); scene.add(calibre.group);
 const bio = createBioScene(); scene.add(bio.group);
 const mol = createMoleculeScene(); scene.add(mol.group);
 const ins = createInsertionScene(); scene.add(ins.group);
+const clinic = createClinicScene(); scene.add(clinic.group);
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 
 function rebuildDevice() {
@@ -96,6 +101,11 @@ function insStateAt(i) { // acumula los cambios de los pasos previos
 }
 let stepAnim = null;
 function goStep(i, instant = false) {
+  if (S.mode === 'error') {
+    S.step = Math.max(0, Math.min(ERRORS.length - 1, i)); S.errAns = null; S.errFix = false;
+    clinic.set(ERRORS[S.step].escena); S.playing = false;
+    renderTimeline(); renderPanel(); renderTags(); return;
+  }
   const steps = S.mode === 'interior' ? INTERIOR_STEPS : INSERTION_STEPS;
   i = Math.max(0, Math.min(steps.length - 1, i));
   S.step = i;
@@ -127,7 +137,8 @@ function tickStep(dt) {
   if (stepAnim.t >= 1) {
     stepAnim = null;
     if (S.playing) {
-      const n = (S.mode === 'interior' ? INTERIOR_STEPS : INSERTION_STEPS).length;
+      if (S.mode === 'error') { S.playing = false; goStep((S.step + 1) % ERRORS.length); return; }
+  const n = (S.mode === 'interior' ? INTERIOR_STEPS : INSERTION_STEPS).length;
       if (S.step < n - 1) setTimeout(() => S.playing && goStep(S.step + 1), 1600);
       else { S.playing = false; renderTimeline(); }
     }
@@ -144,7 +155,9 @@ function applyModeState(keepCamera = false) {
   bio.group.visible = m === 'biomaterial';
   mol.group.visible = m === 'molecular';
   ins.group.visible = m === 'insercion';
+  clinic.group.visible = m === 'complicaciones' || m === 'error';
   scene.background.set(m === 'molecular' ? 0x070b18 : m === 'insercion' ? 0x0c1220 : 0x0a1020);
+  if (clinic.group.visible) { controls.minDistance = 2; controls.maxDistance = 400; controls.enabled = true; if (!keepCamera) flyTo(clinic.camera.pos, clinic.camera.target); }
   if (!device) return;
   device.setClip(m === 'interior' ? [clipPlane] : null);
   // en el corte, la extensión de la Nexiva se gira al plano de corte para ver la sangre y la infusión por dentro
@@ -167,6 +180,17 @@ function applyModeState(keepCamera = false) {
   if (m === 'molecular') flyTo(mol.camera.pos, mol.camera.target);
 }
 
+function enterMode(id) {
+  S.mode = id; S.step = 0; S.selected = null; clearHighlight();
+  if (id === 'insercion') { Object.assign(ins.st, insStateAt(0)); ins.st.flash = 0; }
+  applyModeState();
+  if (fly) { fly.t = fly.dur; camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
+  if (id === 'insercion') goStep(0, true);
+  if (id === 'interior') goStep(0, true);
+  if (id === 'complicaciones') clinic.set({ kind: S.comp, t: 0.4 });
+  if (id === 'error') goStep(0, true);
+  renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
+}
 let transitioning = false;
 function setMode(id) {
   if (transitioning || id === S.mode) return;
@@ -178,13 +202,7 @@ function setMode(id) {
   ov.querySelector('.t-q').textContent = md.pregunta;
   ov.classList.add('show');
   setTimeout(() => {
-    S.mode = id; S.step = 0; S.selected = null; clearHighlight();
-    if (id === 'insercion') { Object.assign(ins.st, insStateAt(0)); ins.st.flash = 0; }
-    applyModeState();
-    if (fly) { fly.t = fly.dur; camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
-    if (id === 'insercion') goStep(0, true);
-    if (id === 'interior') goStep(0, true);
-    renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
+    enterMode(id);
     setTimeout(() => { ov.classList.remove('show'); transitioning = false; }, 350);
   }, 650);
 }
@@ -248,6 +266,13 @@ function renderTags() {
       tagsEl.appendChild(el); tags.push({ el, obj: a[0], off: a[1] });
     }
   }
+  if (clinic.group.visible) {
+    for (const [name, w] of clinic.labels()) {
+      const el = document.createElement('div'); el.className = 'lane-tag anat';
+      el.innerHTML = `<b>${esc(name)}</b>`;
+      tagsEl.appendChild(el); tags.push({ el, world: w, name });
+    }
+  }
   if (S.mode === 'biomaterial') {
     for (const [i, ln] of bio.lanes.entries()) {
       const el = document.createElement('div'); el.className = 'lane-tag ' + ln.kind;
@@ -255,6 +280,12 @@ function renderTags() {
       tagsEl.appendChild(el); tags.push({ el, world: new THREE.Vector3(-14, ln.y + 3.6, 0) });
     }
   }
+}
+function refreshClinicTags() {
+  const L = clinic.labels();
+  const cur = tags.filter(t => t.name);
+  if (L.length !== cur.length || L.some(([n], i) => n !== cur[i].name)) { renderTags(); return; }
+  L.forEach(([, w], i) => cur[i].world.copy(w));
 }
 const pv = new THREE.Vector3();
 function updateTags() {
@@ -408,7 +439,7 @@ function renderPanel() {
       ['Física', 'El flujo depende del radio a la cuarta potencia: si el radio se reduce a la mitad, el flujo cae a 1/16. Un catéter más largo y un líquido más viscoso (sangre, coloides) reducen el flujo.'],
       ['Diseño', 'Para un mismo calibre externo, una pared más delgada (posible con PU) da un lumen mayor y más flujo. El largo varía según el calibre y el objetivo.'],
       ['Vaso', 'El catéter ocupa parte del lumen. La sangre que pasa ALREDEDOR diluye lo que se infunde y mantiene el flujo (menos estasis).'],
-      ['Clínica', 'Usar el calibre más pequeño que cumpla con la terapia; elegir calibres grandes (14–18 G) para volumen y transfusión rápida; idealmente relación ≤ 45 %. Con soluciones irritantes (pH < 5 o > 9, osmolaridad alta), mientras más dilución, menos flebitis química.'],
+      ['Clínica', 'Usar el calibre más pequeño que cumpla con la terapia; elegir calibres grandes (14–18 G) para volumen y transfusión rápida; idealmente que el catéter ocupe ≤ 45 % de la vena (Sharp 2015; NIVAS 2024). La infusión periférica debería ser isotónica y de pH fisiológico: INS 2024 aclara que no hay un límite de pH u osmolaridad bien definido, así que se evitan los extremos y se privilegia la dilución.'],
     ]);
     h += `<p class="hint">Cambia el calibre arriba y el diámetro de la vena abajo. Observa cómo se diluye el infusato (azul) según la sangre que pasa alrededor.</p>`;
   }
@@ -434,6 +465,14 @@ function renderPanel() {
     h += legendFor(S.molTab);
     h += `<p class="small muted">Modelo ilustrativo: las posiciones son esquemáticas y la escala está exagerada para que se entienda.</p>`;
   }
+  if (m === 'complicaciones') {
+    const c = COMPLICATIONS.find(x => x.id === S.comp);
+    const extra = c.vip ? scaleHTML('Escala VIP (Jackson 1998)', VIP, clinic.st.vip, VIP_NOTE) : '';
+    const ratio = Math.round(GAUGES[S.gauge].od / 4 * 100);
+    h += `<p class="note">En la escena: vena de 4 mm y catéter ${S.gauge} G (${GAUGES[S.gauge].od} mm), que ocupa ${ratio} % del diámetro. Cambia el calibre arriba para comparar.</p>`;
+    h += compPanelHTML(COMPLICATIONS, S.comp, extra, 'Fuente: INS Infusion Therapy Standards of Practice, 9.ª ed. (2024). Entre paréntesis, el nivel de evidencia que asigna INS (I = más alto, V = opinión de expertos).');
+  }
+  if (m === 'error') h += errorPanelHTML(ERRORS, S.step, S.errAns, S.errFix);
   if (m === 'insercion') {
     const s = INSERTION_STEPS[S.step];
     h += `<div class="card step"><div class="eyebrow">Paso ${S.step + 1} de ${INSERTION_STEPS.length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p></div>`;
@@ -446,7 +485,14 @@ function renderPanel() {
     h += `<div class="card note"><b>INS 2024:</b> máximo 2 intentos por profesional y 4 en total; ante acceso venoso difícil, ecografía o derivar al equipo de accesos vasculares.</div>`;
   }
   $('#panelBody').innerHTML = h;
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a><p>${esc(DISCLAIMER)}</p>`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  bindLinkButton(); syncRoute();
+  if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinic.set({ kind: id, t: 0.4 }); renderPanel(); renderSlider(); renderTags(); });
+  if (m === 'error') bindErrorPanel({
+    onAnswer: k => { S.errAns = k; renderPanel(); },
+    onFix: () => { S.errFix = !S.errFix; clinic.set(S.errFix ? ERRORS[S.step].correcto : ERRORS[S.step].escena); renderPanel(); renderTags(); },
+    onRetry: () => { S.errAns = null; S.errFix = false; clinic.set(ERRORS[S.step].escena); renderPanel(); renderTags(); },
+  });
   document.querySelectorAll('#panelBody .plist button').forEach(b => b.onclick = () => selectPart(b.dataset.p));
   document.querySelectorAll('#panelBody .tabs button').forEach(b => b.onclick = () => {
     const wasBlood = S.molTab === 'sangre';
@@ -468,7 +514,7 @@ function legendFor(kind) {
 
 function renderTimeline() {
   const tl = $('#timeline');
-  const steps = S.mode === 'interior' ? INTERIOR_STEPS : S.mode === 'insercion' ? INSERTION_STEPS : null;
+  const steps = S.mode === 'interior' ? INTERIOR_STEPS : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : null;
   tl.hidden = !steps;
   if (!steps) return;
   tl.querySelector('.steps').innerHTML = steps.map((s, i) => `<button class="${i === S.step ? 'active' : i < S.step ? 'done' : ''}" data-i="${i}" title="${esc(s.t)}"><span>${i + 1}</span><em>${esc(s.t)}</em></button>`).join('');
@@ -491,6 +537,10 @@ function renderSlider() {
   if (S.mode === 'biomaterial') cfg = { label: 'Tiempo dentro de la vena', min: 0, max: 1, step: 0.01, v: bio.state.t, fmt: v => `${Math.round(v * 30)} min · ${(20 + 17 * Math.min(1, v * 1.6)).toFixed(0)} °C`, set: v => { bio.state.t = +v; } };
   if (S.mode === 'molecular' && S.molTab !== 'sangre') cfg = { label: 'Temperatura', min: 20, max: 37, step: 0.5, v: mol.state.T, fmt: v => `${(+v).toFixed(1)} °C ${+v >= 36 ? '(cuerpo)' : +v <= 22 ? '(ambiente)' : ''}`, set: v => { mol.state.T = +v; } };
   if (S.mode === 'molecular' && S.molTab === 'sangre') cfg = { label: 'Tiempo de contacto con la sangre', min: 0, max: 1, step: 0.005, v: mol.state.t, fmt: v => v < 0.2 ? 'segundos: llega la albúmina' : v < 0.45 ? 'minutos: el fibrinógeno la desplaza (Vroman)' : v < 0.7 ? 'minutos–horas: las plaquetas se adhieren y activan' : 'horas: vaina de fibrina', set: v => { mol.state.t = +v; } };
+  if (S.mode === 'complicaciones') {
+    const c = COMPLICATIONS.find(x => x.id === S.comp);
+    cfg = { label: 'Evolución en el tiempo (' + c.tl.toLowerCase() + ')', min: 0, max: 1, step: 0.01, v: clinic.st.t, fmt: v => c.vip ? 'VIP ' + Math.min(5, Math.floor(v * 6)) : Math.round(v * 100) + ' %', set: v => { const o = clinic.st.vip; clinic.st.t = +v; clinic.update(0, 0); if (c.vip && clinic.st.vip !== o) { renderPanel(); document.querySelector('#panelBody .vip li.on')?.scrollIntoView({ block: 'nearest' }); } } };
+  }
   box.hidden = !cfg;
   if (!cfg) return;
   lab.textContent = cfg.label; inp.min = cfg.min; inp.max = cfg.max; inp.step = cfg.step; inp.value = cfg.v; val.textContent = cfg.fmt(cfg.v);
@@ -504,7 +554,7 @@ let explodeTarget = 0;
 // Bucle principal
 // ---------------------------------------------------------------------------
 const timer = new THREE.Timer();
-let bioPanelT = 0;
+let bioPanelT = 0, clinicTagT = 0;
 let lastSize = '';
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -515,7 +565,7 @@ function resize() {
   // en pantallas verticales se amplía el campo horizontal para que el dispositivo quepa
   camera.zoom = Math.min(1, camera.aspect / 0.85);
   // centra la escena en el área libre entre la navegación y el panel
-  camera.setViewOffset(w, h, (right - left) / 2, w > 820 ? 0 : h * 0.18, w, h);
+  camera.setViewOffset(w, h, (right - left) / 2, w > 820 ? 0 : h * 0.1, w, h);
   camera.updateProjectionMatrix();
 }
 function loop(ts) {
@@ -540,10 +590,36 @@ function loop(ts) {
   if (bio.group.visible) { bio.update(dt, t); bioPanelT += dt; if (bioPanelT > 0.4) { bioPanelT = 0; const c = bio.contact(); const ms = document.querySelectorAll('#panelBody .meter i'); if (ms[0]) { ms[0].style.setProperty('--v', Math.round(c.pu * 100) + '%'); ms[1].style.setProperty('--v', Math.round(c.fep * 100) + '%'); } } }
   if (mol.group.visible) { mol.update(dt, t); mol.group.rotation.y = Math.sin(t * 0.15) * 0.35; }
   if (ins.group.visible) ins.update(dt, t);
+  if (clinic.group.visible) { if (S.mode === 'complicaciones') clinic.st.ratio = GAUGES[S.gauge].od / 4; clinic.update(dt, t); clinicTagT += dt; if (clinicTagT > 0.3) { clinicTagT = 0; refreshClinicTags(); } }
   controls.update();
   renderer.render(scene, camera);
   updateTags();
   requestAnimationFrame(loop);
+}
+
+
+// ---------------------------------------------------------------------------
+// Enlaces directos (#vvp-modo-paso-marca-calibre)
+// ---------------------------------------------------------------------------
+let routeReady = false;
+function syncRoute() {
+  if (!routeReady) return;
+  const stepish = S.mode === 'molecular' ? S.molTab : S.mode === 'complicaciones' ? S.comp : (S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') ? S.step + 1 : 0;
+  writeRoute(['vvp', S.mode, stepish, S.brand, S.gauge]);
+}
+function applyRoute(r) {
+  let dev = false;
+  if (r.brand && BRANDS[r.brand] && r.brand !== S.brand) { S.brand = r.brand; dev = true; }
+  const cal = BRANDS[S.brand].calibres;
+  if (r.size && cal.includes(+r.size) && +r.size !== S.gauge) { S.gauge = +r.size; dev = true; }
+  if (!cal.includes(S.gauge)) { S.gauge = cal[0]; dev = true; }
+  if (dev) { S.selected = null; rebuildDevice(); renderTop(); }
+  if (r.mode && MODES.some(m => m.id === r.mode) && r.mode !== S.mode) enterMode(r.mode);
+  if (S.mode === 'molecular' && r.step && MOLECULES[r.step] && r.step !== S.molTab) {
+    S.molTab = r.step; mol.build(S.molTab); if (S.molTab === 'sangre') flyTo([0, 26, 50], [0, 3, 0]);
+  } else if (S.mode === 'complicaciones' && r.step && COMPLICATIONS.some(c => c.id === r.step) && r.step !== S.comp) { S.comp = r.step; clinic.set({ kind: S.comp, t: 0.4 }); }
+  else if ((S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') && /^[1-9]\d*$/.test(r.step || '')) goStep(+r.step - 1, true);
+  renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
 }
 
 // ---------------------------------------------------------------------------
@@ -553,6 +629,9 @@ rebuildDevice();
 renderTop(); renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
 applyModeState();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
+applyRoute(readRoute('vvp'));
+routeReady = true; syncRoute();
+if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { S, setMode, goStep, ins, device: () => device };
+window.__atlas = { S, setMode, goStep, route: () => applyRoute(readRoute('vvp')), ins, device: () => device };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

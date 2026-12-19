@@ -3,6 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BRANDS, FR, frMM, PARTS, BRAND_PART_NOTES, MODES, INTERIOR_STEPS, IRRIGATION_STEP, INSERTION_STEPS, MOLECULES, OPENFLO, DISCLAIMER } from './data.js';
 import { buildFoley } from './device.js';
+import { createFoleyClinic } from './clinic.js';
+import { COMPLICATIONS, ERRORS, RCN_URL } from './clinic-data.js';
+import { compPanelHTML, bindCompPanel, errorPanelHTML, bindErrorPanel } from '../clinic-ui.js';
+import { readRoute, writeRoute, linkButtonHTML, bindLinkButton, verifHTML } from '../route.js';
 import { createCalibreScene, createBioScene, createMoleculeScene, createInsertionScene } from './scenes.js';
 
 const $ = s => document.querySelector(s);
@@ -33,13 +37,14 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado
 // ---------------------------------------------------------------------------
-const S = { brand: 'folysil', fr: 16, vias: 2, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm' };
+const S = { brand: 'folysil', fr: 16, vias: 2, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm', comp: 'uretra', errAns: null, errFix: false };
 const showcase = new THREE.Group(); scene.add(showcase);
 let device = null;
 const calibre = createCalibreScene(); scene.add(calibre.group);
 const bio = createBioScene(); scene.add(bio.group);
 const mol = createMoleculeScene(); scene.add(mol.group);
 const ins = createInsertionScene(); scene.add(ins.group);
+const clinic = createFoleyClinic(ins); scene.add(clinic.group);
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 
 function viasOK() { const B = BRANDS[S.brand]; return S.vias === 3 ? (B.vias.includes(3) && B.vias3.includes(S.fr)) : true; }
@@ -114,7 +119,13 @@ function insStates() {
 function insStateAt(i) { const o = {}; const s = insStates(); for (let k = 0; k <= i; k++) Object.assign(o, s[k]); return o; }
 
 let stepAnim = null;
+function clinicSet(o) { clinic.st.baseFr = S.fr; clinic.set(o); const c = clinic.camera(); flyTo(c[0], c[1]); }
 function goStep(i, instant = false) {
+  if (S.mode === 'error') {
+    S.step = Math.max(0, Math.min(ERRORS.length - 1, i)); S.errAns = null; S.errFix = false; S.playing = false;
+    clinicSet(ERRORS[S.step].escena);
+    renderTimeline(); renderPanel(); renderTags(); return;
+  }
   const steps = S.mode === 'interior' ? interiorSteps() : INSERTION_STEPS;
   i = Math.max(0, Math.min(steps.length - 1, i));
   S.step = i;
@@ -159,8 +170,10 @@ function applyModeState(keepCamera = false) {
   calibre.group.visible = m === 'calibre';
   bio.group.visible = m === 'biomaterial';
   mol.group.visible = m === 'molecular';
-  ins.group.visible = m === 'insercion';
-  scene.background.set(m === 'molecular' ? 0x070b18 : m === 'insercion' ? 0x0c1220 : 0x0a1020);
+  const cm = m === 'complicaciones' || m === 'error';
+  ins.group.visible = m === 'insercion' || cm;
+  clinic.group.visible = cm;
+  scene.background.set(m === 'molecular' ? 0x070b18 : (m === 'insercion' || cm) ? 0x0c1220 : 0x0a1020);
   if (!device) return;
   device.setClip(m === 'interior' ? [clipPlane] : null);
   const st = device.state;
@@ -175,6 +188,17 @@ function applyModeState(keepCamera = false) {
   if (m === 'molecular') flyTo(mol.camera.pos, mol.camera.target);
 }
 
+function enterMode(id) {
+  S.mode = id; S.step = 0; S.selected = null; clearHighlight();
+  Object.assign(ins.st, { blad: 1, noUrine: 0, squash: 0, fr: S.fr });
+  if (id === 'insercion') Object.assign(ins.st, insStateAt(0));
+  applyModeState();
+  if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
+  if (id === 'insercion' || id === 'interior') goStep(0, true);
+  if (id === 'complicaciones') clinicSet({ kind: S.comp, t: 0.6 });
+  if (id === 'error') goStep(0, true);
+  renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
+}
 let transitioning = false;
 function setMode(id) {
   if (transitioning || id === S.mode) return;
@@ -186,12 +210,7 @@ function setMode(id) {
   ov.querySelector('.t-q').textContent = md.pregunta;
   ov.classList.add('show');
   setTimeout(() => {
-    S.mode = id; S.step = 0; S.selected = null; clearHighlight();
-    if (id === 'insercion') Object.assign(ins.st, insStateAt(0));
-    applyModeState();
-    if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
-    if (id === 'insercion' || id === 'interior') goStep(0, true);
-    renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
+    enterMode(id);
     setTimeout(() => { ov.classList.remove('show'); transitioning = false; }, 350);
   }, 650);
 }
@@ -250,6 +269,13 @@ function renderTags() {
       tagsEl.appendChild(el); tags.push({ el, obj: a[0], off: a[1] });
     }
   }
+  if (clinic.group.visible) {
+    for (const [name, w] of clinic.labels()) {
+      const el = document.createElement('div'); el.className = 'lane-tag anat';
+      el.innerHTML = `<b>${esc(name)}</b>`;
+      tagsEl.appendChild(el); tags.push({ el, world: w, name });
+    }
+  }
   if (S.mode === 'insercion') {
     for (const [name, w] of ins.labels()) {
       const el = document.createElement('div'); el.className = 'lane-tag anat';
@@ -264,6 +290,12 @@ function renderTags() {
       tagsEl.appendChild(el); tags.push({ el, world: new THREE.Vector3(-40, ln.y + 11, 0) });
     }
   }
+}
+function refreshClinicTags() {
+  const L = clinic.labels();
+  const cur = tags.filter(t => t.name);
+  if (L.length !== cur.length || L.some(([n], i) => n !== cur[i].name)) { renderTags(); return; }
+  L.forEach(([, w], i) => cur[i].world.copy(w));
 }
 const pv = new THREE.Vector3();
 function isVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
@@ -392,6 +424,12 @@ function renderPanel() {
     h += legendFor(S.molTab);
     h += `<p class="small muted">Modelo ilustrativo: posiciones esquemáticas y escala exagerada.</p>`;
   }
+  if (m === 'complicaciones') {
+    const c = COMPLICATIONS.find(x => x.id === S.comp);
+    const extra = c.male ? `<p class="note">Escena en anatomía masculina: es donde ocurre con más frecuencia.</p>` : '';
+    h += compPanelHTML(COMPLICATIONS, S.comp, extra, 'Fuentes: CDC/HICPAC 2009 (ITU-CA), RCN Catheter Care 2025, EAUN 2012, guía de inflado BD/Bard.');
+  }
+  if (m === 'error') h += errorPanelHTML(ERRORS, S.step, S.errAns, S.errFix);
   if (m === 'insercion') {
     const s = INSERTION_STEPS[S.step];
     h += `<div class="seg" role="group" aria-label="Anatomía"><button data-s="m" class="${S.sex === 'm' ? 'active' : ''}">Hombre</button><button data-s="f" class="${S.sex === 'f' ? 'active' : ''}">Mujer</button></div>`;
@@ -401,7 +439,14 @@ function renderPanel() {
     h += `<div class="card note"><b>Cada día cuenta:</b> revisar a diario si la sonda sigue siendo necesaria y retirarla cuanto antes (CDC 2009).</div>`;
   }
   $('#panelBody').innerHTML = h;
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="https://www.cdc.gov/infection-control/hcp/cauti/index.html" target="_blank" rel="noopener">Guía CDC/HICPAC ITU-CA ↗</a><p>${esc(DISCLAIMER)}</p>`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="https://www.cdc.gov/infection-control/hcp/cauti/index.html" target="_blank" rel="noopener">Guía CDC/HICPAC ITU-CA ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  bindLinkButton(); syncRoute();
+  if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinicSet({ kind: id, t: COMPLICATIONS.find(x => x.id === id).bag ? 0.85 : 0.6 }); renderPanel(); renderSlider(); renderTags(); });
+  if (m === 'error') bindErrorPanel({
+    onAnswer: k => { S.errAns = k; renderPanel(); },
+    onFix: () => { S.errFix = !S.errFix; clinicSet(S.errFix ? ERRORS[S.step].correcto : ERRORS[S.step].escena); renderPanel(); renderTags(); },
+    onRetry: () => { S.errAns = null; S.errFix = false; clinicSet(ERRORS[S.step].escena); renderPanel(); renderTags(); },
+  });
   document.querySelectorAll('#panelBody .seg button[data-v]').forEach(b => b.onclick = () => {
     if (b.disabled) return; S.vias = +b.dataset.v; S.selected = null; rebuildDevice(); renderPanel(); renderTags(); renderTimeline();
     if (S.mode === 'interior') goStep(Math.min(S.step, interiorSteps().length - 1), true);
@@ -425,7 +470,7 @@ function legendFor(kind) {
 
 function renderTimeline() {
   const tl = $('#timeline');
-  const steps = S.mode === 'interior' ? interiorSteps() : S.mode === 'insercion' ? INSERTION_STEPS : null;
+  const steps = S.mode === 'interior' ? interiorSteps() : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : null;
   tl.hidden = !steps;
   if (!steps) return;
   tl.querySelector('.steps').innerHTML = steps.map((s, i) => `<button class="${i === S.step ? 'active' : i < S.step ? 'done' : ''}" data-i="${i}" title="${esc(s.t)}"><span>${i + 1}</span><em>${esc(s.t)}</em></button>`).join('');
@@ -437,6 +482,7 @@ $('#prev').onclick = () => { S.playing = false; goStep(S.step - 1); };
 $('#next').onclick = () => { S.playing = false; goStep(S.step + 1); };
 $('#play').onclick = () => {
   S.playing = !S.playing;
+  if (S.mode === 'error') { S.playing = false; goStep((S.step + 1) % ERRORS.length); return; }
   const n = (S.mode === 'interior' ? interiorSteps() : INSERTION_STEPS).length;
   if (S.playing) goStep(S.step >= n - 1 ? 0 : S.step + 1); else renderTimeline();
 };
@@ -451,6 +497,12 @@ function renderSlider() {
     const fmt = k === 'estruvita' ? (v => `pH ${(6 + 2.5 * v).toFixed(1).replace('.', ',')}${6 + 2.5 * v > 7.2 ? ' · precipita estruvita' : ''}`) : (v => `${Math.round(v * 100)} %`);
     cfg = { label: lbl, min: 0, max: 1, step: 0.01, v: mol.state.x, fmt, set: v => { mol.state.x = +v; } };
   }
+  if (S.mode === 'complicaciones') {
+    const c = COMPLICATIONS.find(x => x.id === S.comp);
+    cfg = c.bag
+      ? { label: 'Altura de la bolsa', min: 0, max: 1, step: 0.01, v: clinic.st.t, fmt: v => (-120 + v * 300) > ins.bladder.y ? 'sobre la vejiga' : 'bajo la vejiga', set: v => { clinic.st.t = +v; } }
+      : { label: 'Evolución (' + c.tl.toLowerCase() + ')', min: 0, max: 1, step: 0.01, v: clinic.st.t, fmt: v => Math.round(v * 100) + ' %', set: v => { clinic.st.t = +v; } };
+  }
   box.hidden = !cfg;
   if (!cfg) return;
   lab.textContent = cfg.label; inp.min = cfg.min; inp.max = cfg.max; inp.step = cfg.step; inp.value = cfg.v; val.textContent = cfg.fmt(cfg.v);
@@ -461,6 +513,7 @@ function renderSlider() {
 // Bucle
 // ---------------------------------------------------------------------------
 const timer = new THREE.Timer();
+let clinicTagT = 0;
 let bioPanelT = 0, lastBioStage = -1, lastSize = '';
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -469,7 +522,7 @@ function resize() {
   if (sig === lastSize) return; lastSize = sig;
   renderer.setSize(w, h, false); camera.aspect = w / h;
   camera.zoom = Math.min(1, camera.aspect / 0.85);
-  camera.setViewOffset(w, h, (right - left) / 2, w > 820 ? 0 : h * 0.18, w, h);
+  camera.setViewOffset(w, h, (right - left) / 2, w > 820 ? 0 : h * 0.1, w, h);
   camera.updateProjectionMatrix();
 }
 function loop(ts) {
@@ -497,6 +550,7 @@ function loop(ts) {
     }
   }
   if (mol.group.visible) { mol.update(dt, t); mol.group.rotation.y = Math.sin(t * 0.15) * 0.35; }
+  if (clinic.group.visible) { clinic.update(dt, t); clinicTagT += dt; if (clinicTagT > 0.3) { clinicTagT = 0; refreshClinicTags(); } }
   if (ins.group.visible) ins.update(dt, t);
   controls.update();
   renderer.render(scene, camera);
@@ -504,10 +558,42 @@ function loop(ts) {
   requestAnimationFrame(loop);
 }
 
+
+// ---------------------------------------------------------------------------
+// Enlaces directos (#foley-modo-paso-marca-fr-[m|f][2|3])
+// ---------------------------------------------------------------------------
+let routeReady = false;
+function syncRoute() {
+  if (!routeReady) return;
+  const stepish = S.mode === 'molecular' ? S.molTab : S.mode === 'complicaciones' ? S.comp : (S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') ? S.step + 1 : 0;
+  writeRoute(['foley', S.mode, stepish, S.brand, S.fr, S.sex + S.vias]);
+}
+function applyRoute(r) {
+  let dev = false;
+  if (r.brand && BRANDS[r.brand] && r.brand !== S.brand) { S.brand = r.brand; dev = true; }
+  const B = BRANDS[S.brand], cal = B.calibres;
+  if (r.size && cal.includes(+r.size) && +r.size !== S.fr) { S.fr = +r.size; dev = true; }
+  if (!cal.includes(S.fr)) { S.fr = cal[0]; dev = true; }
+  const x = r.x || '';
+  const sex = x[0] === 'f' ? 'f' : x[0] === 'm' ? 'm' : S.sex;
+  const vias = x[1] === '3' && B.vias3 && B.vias3.includes(S.fr) ? 3 : x[1] === '2' ? 2 : S.vias;
+  if (vias !== S.vias) { S.vias = vias; dev = true; }
+  if (dev) { S.selected = null; rebuildDevice(); renderTop(); }
+  if (sex !== S.sex) { S.sex = sex; ins.setSex(sex); Object.assign(ins.st, insStateAt(0)); }
+  if (r.mode && MODES.some(m => m.id === r.mode) && r.mode !== S.mode) enterMode(r.mode);
+  if (S.mode === 'molecular' && r.step && MOLECULES[r.step] && r.step !== S.molTab) { S.molTab = r.step; mol.build(S.molTab); }
+  else if (S.mode === 'complicaciones' && r.step && COMPLICATIONS.some(c => c.id === r.step) && r.step !== S.comp) { S.comp = r.step; clinicSet({ kind: S.comp, t: COMPLICATIONS.find(x => x.id === r.step).bag ? 0.85 : 0.6 }); }
+  else if ((S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') && /^[1-9]\d*$/.test(r.step || '')) goStep(+r.step - 1, true);
+  renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
+}
+
 rebuildDevice();
 renderTop(); renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
 applyModeState();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
+applyRoute(readRoute('foley'));
+routeReady = true; syncRoute();
+if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { S, setMode, goStep, setSex: (x) => { S.sex = x; ins.setSex(x); Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderPanel(); renderTags(); }, ins, device: () => device, bio, mol };
+window.__atlas = { S, setMode, goStep, route: () => applyRoute(readRoute('foley')), setSex: (x) => { S.sex = x; ins.setSex(x); Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderPanel(); renderTags(); }, ins, device: () => device, bio, mol };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });
