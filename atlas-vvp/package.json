@@ -1,0 +1,13 @@
+{
+  "name": "atlas-vvp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Atlas virtual inmersivo: vía venosa periférica",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2020 --outfile=dist/atlas.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

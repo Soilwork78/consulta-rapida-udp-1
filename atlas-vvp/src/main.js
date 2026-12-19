@@ -1,0 +1,513 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { BRANDS, GAUGES, PARTS, BRAND_PART_NOTES, MODES, INTERIOR_STEPS, INSERTION_STEPS, MOLECULES, DISCLAIMER } from './data.js';
+import { buildDevice } from './device.js';
+import { createCalibreScene, createBioScene, createMoleculeScene, createInsertionScene } from './scenes.js';
+
+const $ = s => document.querySelector(s);
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------------------------------------------------------------------------
+// Motor
+// ---------------------------------------------------------------------------
+const canvas = $('#scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1020);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(35, 1, 0.02, 3000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a1420, 0.7));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(30, 60, 50); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10, -40); scene.add(rim);
+
+// ---------------------------------------------------------------------------
+// Estado global
+// ---------------------------------------------------------------------------
+const S = { brand: 'cathena', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu' };
+
+// Escenarios
+const showcase = new THREE.Group(); scene.add(showcase);
+let device = null;
+const calibre = createCalibreScene(); scene.add(calibre.group);
+const bio = createBioScene(); scene.add(bio.group);
+const mol = createMoleculeScene(); scene.add(mol.group);
+const ins = createInsertionScene(); scene.add(ins.group);
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+
+function rebuildDevice() {
+  if (device) showcase.remove(device.outer);
+  device = buildDevice(S.brand, S.gauge);
+  const bb = new THREE.Box3().setFromObject(device.outer);
+  device.outer.position.x = -(bb.min.x + bb.max.x) / 2;
+  showcase.add(device.outer);
+  ins.setDevice(S.brand, S.gauge);
+  calibre.setGauge(S.gauge);
+  highlightCache.clear();
+  if (S.mode === 'interior') device.setClip([clipPlane]);
+  applyModeState(true);
+}
+
+// ---------------------------------------------------------------------------
+// Cámara animada
+// ---------------------------------------------------------------------------
+let fly = null;
+function flyTo(pos, target, dur = 1.4) {
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...pos), t1: new THREE.Vector3(...target), t: 0, dur };
+}
+
+// ---------------------------------------------------------------------------
+// Animación por pasos (interior / inserción)
+// ---------------------------------------------------------------------------
+const INTERIOR_STATES = () => {
+  const spill = BRANDS[S.brand].controlSangre ? 0 : 1;
+  return [
+    { flash1: 0, flash2: 0, withdraw: 0, blood: 0, luer: 0, infuse: 0, spill: 0 },
+    { flash1: 1, flash2: 0, withdraw: 0, blood: 0, luer: 0, infuse: 0, spill: 0 },
+    { flash1: 1, flash2: 1, withdraw: 0, blood: 0, luer: 0, infuse: 0, spill: 0 },
+    { flash1: 1, flash2: 1, withdraw: 1, blood: 1, luer: 0, infuse: 0, spill },
+    { flash1: 1, flash2: 1, withdraw: 1, blood: 1, luer: 1, infuse: 1, spill: 0 },
+  ];
+};
+const C = ins.C;
+const INS_STATES = [
+  { theta: 15, sN: -30, sC: -31.6, tq: 0, k: 1, chg: 0, dress: 0, flush: 0, endo: 0, withdraw: 0, connect: 0, cam: [-4, 20, 78], tgt: [-4, -2, 0] },
+  { tq: 1, k: 1.19, cam: [16, 14, 66], tgt: [12, -3, 0] },
+  { chg: 1, cam: [-5, 30, 22], tgt: [-5, 0, -5] },
+  { chg: 0.18, sN: 10, sC: 8.4, cam: [0, 7, 44], tgt: [2, -2, 0] },
+  { theta: 10, sN: 15, sC: 13.4, cam: [5, 5, 38], tgt: [5, -2.5, 0] },
+  { sC: 25, cam: [6, 7, 48], tgt: [6, -2, 0] },
+  { tq: 0, k: 1, withdraw: 1, sN: -64, cam: [-8, 12, 68], tgt: [-8, -2, 0] },
+  { theta: 9, connect: 1, flush: 1, dress: 1, chg: 0, cam: [-6, 30, 74], tgt: [-6, -1, 0] },
+  { endo: 1, flush: 1, cam: [31, C + 0.35, -0.45], tgt: [24, C - 0.35, -0.1] },
+];
+function insStateAt(i) { // acumula los cambios de los pasos previos
+  const o = {};
+  for (let k = 0; k <= i; k++) Object.assign(o, INS_STATES[k]);
+  return o;
+}
+let stepAnim = null;
+function goStep(i, instant = false) {
+  const steps = S.mode === 'interior' ? INTERIOR_STEPS : INSERTION_STEPS;
+  i = Math.max(0, Math.min(steps.length - 1, i));
+  S.step = i;
+  if (S.mode === 'interior') {
+    const to = INTERIOR_STATES()[i];
+    const from = { ...device.state };
+    stepAnim = { kind: 'interior', from, to, t: instant ? 1 : 0, dur: i === 3 ? 2.6 : 1.8 };
+  } else if (S.mode === 'insercion') {
+    const to = insStateAt(i);
+    const from = { ...ins.st };
+    if (i === 0 || instant) ins.st.flash = 0;
+    if (i < 3) ins.st.flash = 0;
+    stepAnim = { kind: 'ins', from, to, t: instant ? 1 : 0, dur: [1.2, 2, 1.8, 3.6, 2.4, 2.8, 3, 2.4, 2.6][i] };
+    if (i === 8) { controls.minDistance = 0.1; }
+    flyTo(to.cam, to.tgt, instant ? 0.01 : 1.6);
+  }
+  renderTimeline(); renderPanel();
+}
+function tickStep(dt) {
+  if (!stepAnim) return;
+  stepAnim.t = Math.min(1, stepAnim.t + dt / stepAnim.dur);
+  const e = ease(stepAnim.t);
+  const tgt = stepAnim.kind === 'interior' ? device.state : ins.st;
+  for (const k in stepAnim.to) {
+    if (k === 'cam' || k === 'tgt') continue;
+    const a = stepAnim.from[k] ?? stepAnim.to[k];
+    tgt[k] = a + (stepAnim.to[k] - a) * e;
+  }
+  if (stepAnim.t >= 1) {
+    stepAnim = null;
+    if (S.playing) {
+      const n = (S.mode === 'interior' ? INTERIOR_STEPS : INSERTION_STEPS).length;
+      if (S.step < n - 1) setTimeout(() => S.playing && goStep(S.step + 1), 1600);
+      else { S.playing = false; renderTimeline(); }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Modos (escalas)
+// ---------------------------------------------------------------------------
+function applyModeState(keepCamera = false) {
+  const m = S.mode;
+  showcase.visible = ['exterior', 'despiece', 'interior'].includes(m);
+  calibre.group.visible = m === 'calibre';
+  bio.group.visible = m === 'biomaterial';
+  mol.group.visible = m === 'molecular';
+  ins.group.visible = m === 'insercion';
+  scene.background.set(m === 'molecular' ? 0x070b18 : m === 'insercion' ? 0x0c1220 : 0x0a1020);
+  if (!device) return;
+  device.setClip(m === 'interior' ? [clipPlane] : null);
+  const st = device.state;
+  if (m === 'exterior') Object.assign(st, { explode: 0, withdraw: 0, luer: 0, infuse: 0, flash1: 0, flash2: 0, blood: 0, spill: 0 });
+  if (m === 'despiece') Object.assign(st, { withdraw: 0, luer: 0, infuse: 0, flash1: 0, flash2: 0, blood: 0, spill: 0 });
+  if (m === 'interior') { st.explode = 0; Object.assign(st, INTERIOR_STATES()[S.step] || {}); }
+  controls.minDistance = 2; controls.maxDistance = 400; controls.enabled = true;
+  if (keepCamera) return;
+  const ox = device.outer.position.x;
+  if (m === 'exterior') flyTo([8, 20, 92], [0, 0, 0]);
+  if (m === 'despiece') flyTo([0, 92, 84], [0, 0, 2]);
+  if (m === 'interior') flyTo([ox - 6, 4, 46], [ox - 6, 0, 0]);
+  if (m === 'calibre') flyTo(calibre.camera.pos, calibre.camera.target);
+  if (m === 'biomaterial') flyTo(bio.camera.pos, bio.camera.target);
+  if (m === 'molecular') flyTo(mol.camera.pos, mol.camera.target);
+}
+
+let transitioning = false;
+function setMode(id) {
+  if (transitioning || id === S.mode) return;
+  const md = MODES.find(m => m.id === id);
+  transitioning = true; S.playing = false; stepAnim = null;
+  const ov = $('#transition');
+  ov.querySelector('.t-scale').textContent = md.escala;
+  ov.querySelector('.t-unit').textContent = md.unidad;
+  ov.querySelector('.t-q').textContent = md.pregunta;
+  ov.classList.add('show');
+  setTimeout(() => {
+    S.mode = id; S.step = 0; S.selected = null; clearHighlight();
+    if (id === 'insercion') { Object.assign(ins.st, insStateAt(0)); ins.st.flash = 0; }
+    applyModeState();
+    if (fly) { fly.t = fly.dur; camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
+    if (id === 'insercion') goStep(0, true);
+    if (id === 'interior') goStep(0, true);
+    renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
+    setTimeout(() => { ov.classList.remove('show'); transitioning = false; }, 350);
+  }, 650);
+}
+
+// ---------------------------------------------------------------------------
+// Selección de piezas (raycast) y resaltado
+// ---------------------------------------------------------------------------
+const raycaster = new THREE.Raycaster();
+const highlightCache = new Map();
+let highlighted = [];
+function clearHighlight() {
+  for (const m of highlighted) m.material = m.userData.origMat;
+  highlighted = [];
+}
+function highlight(key) {
+  clearHighlight();
+  if (!device || !key) return;
+  device.root.traverse(o => {
+    if (o.isMesh && o.userData.part === key) {
+      o.userData.origMat = o.material;
+      let hm = highlightCache.get(o.material);
+      if (!hm) { hm = o.material.clone(); hm.emissive = new THREE.Color(0x14b8a6); hm.emissiveIntensity = 0.55; highlightCache.set(o.material, hm); }
+      hm.clippingPlanes = o.material.clippingPlanes;
+      o.material = hm; highlighted.push(o);
+    }
+  });
+}
+function selectPart(key) {
+  S.selected = key; highlight(key); renderPanel(); renderTags();
+}
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  if (!showcase.visible) return;
+  const r = canvas.getBoundingClientRect();
+  const v = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(v, camera);
+  const hits = raycaster.intersectObject(device.root, true).filter(h => h.object.visible && h.object.userData.part && (!h.object.material.clippingPlanes || h.point.z <= 0.05));
+  selectPart(hits.length ? hits[0].object.userData.part : null);
+});
+
+// ---------------------------------------------------------------------------
+// Etiquetas 3D (pines)
+// ---------------------------------------------------------------------------
+const tagsEl = $('#tags');
+let tags = [];
+function renderTags() {
+  tagsEl.innerHTML = ''; tags = [];
+  if (!device) return;
+  if (S.mode === 'exterior' || S.mode === 'despiece' || S.mode === 'interior') {
+    const order = ['tip', 'bevel', 'cannula', 'hub', 'wings', 'tab', 'septum', 'actuator', 'safety', 'extension', 'housing', 'vent'];
+    let n = 1;
+    for (const k of order) {
+      const a = device.anchors[k]; if (!a) continue;
+      if (S.mode === 'exterior' && ['septum', 'actuator', 'bevel'].includes(k)) continue;
+      const el = document.createElement('button');
+      el.className = 'pin' + (S.selected === k ? ' active' : '');
+      el.innerHTML = `<span class="n">${n++}</span><span class="l">${esc(PARTS[k].nombre)}</span>`;
+      el.onclick = () => selectPart(k);
+      tagsEl.appendChild(el); tags.push({ el, obj: a[0], off: a[1] });
+    }
+  }
+  if (S.mode === 'biomaterial') {
+    for (const [i, ln] of bio.lanes.entries()) {
+      const el = document.createElement('div'); el.className = 'lane-tag ' + ln.kind;
+      el.innerHTML = ln.kind === 'pu' ? `<b>Poliuretano</b><small>${esc(BRANDS[S.brand].material)}</small>` : '<b>FEP (Teflon®)</b><small>referencia rígida</small>';
+      tagsEl.appendChild(el); tags.push({ el, world: new THREE.Vector3(-14, ln.y + 3.6, 0) });
+    }
+  }
+}
+const pv = new THREE.Vector3();
+function updateTags() {
+  const r = canvas.getBoundingClientRect();
+  for (const t of tags) {
+    if (t.world) pv.copy(t.world); else { pv.copy(t.off); t.obj.localToWorld(pv); }
+    const vis = t.obj ? isVisible(t.obj) : true;
+    pv.project(camera);
+    const x = (pv.x * 0.5 + 0.5) * r.width, y = (-pv.y * 0.5 + 0.5) * r.height;
+    t.el.style.transform = `translate(${x}px, ${y}px)`;
+    t.el.style.display = pv.z < 1 && vis ? '' : 'none';
+  }
+}
+function isVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+
+// ---------------------------------------------------------------------------
+// UI: barra superior, navegación, panel, línea de tiempo, control deslizante
+// ---------------------------------------------------------------------------
+function renderTop() {
+  $('#brands').innerHTML = Object.entries(BRANDS).map(([k, b]) => `<button class="chip ${k === S.brand ? 'active' : ''}" data-b="${k}">${esc(b.corto)}</button>`).join('');
+  const avail = BRANDS[S.brand].calibres;
+  $('#gauges').innerHTML = Object.entries(GAUGES).map(([g, d]) => {
+    const ok = avail.includes(+g);
+    return `<button class="gchip ${+g === S.gauge ? 'active' : ''}" ${ok ? '' : 'disabled title="No disponible en este modelo"'} data-g="${g}" style="--gc:${d.color}">${g}G</button>`;
+  }).join('');
+  document.querySelectorAll('#brands .chip').forEach(b => b.onclick = () => {
+    S.brand = b.dataset.b;
+    const cal = BRANDS[S.brand].calibres;
+    if (!cal.includes(S.gauge)) S.gauge = cal.reduce((a, c) => Math.abs(c - S.gauge) < Math.abs(a - S.gauge) ? c : a, cal[0]);
+    S.selected = null; rebuildDevice(); renderTop(); renderPanel(); renderTags(); renderTimeline();
+    if (S.mode === 'interior' || S.mode === 'insercion') goStep(S.step, true);
+  });
+  document.querySelectorAll('#gauges .gchip').forEach(b => b.onclick = () => {
+    if (b.disabled) return; S.gauge = +b.dataset.g; rebuildDevice(); renderTop(); renderPanel(); renderTags();
+    if (S.mode === 'interior' || S.mode === 'insercion') goStep(S.step, true);
+  });
+}
+
+function renderNav() {
+  $('#nav').innerHTML = MODES.map((m, i) => `
+    <button class="mode ${m.id === S.mode ? 'active' : ''}" data-m="${m.id}">
+      <span class="idx">${i + 1}</span>
+      <span class="txt"><b>${esc(m.label)}</b><small>${esc(m.escala)} · ${esc(m.unidad)}</small><em>${esc(m.pregunta)}</em></span>
+    </button>`).join('');
+  document.querySelectorAll('#nav .mode').forEach(b => b.onclick = () => setMode(b.dataset.m));
+}
+
+function chainHTML(cadena, title = '¿Por qué? · cadena causal') {
+  return `<div class="chain"><div class="chain-title">${esc(title)}</div><ol>${cadena.map(([k, v]) => `<li><span class="ck">${esc(k)}</span><p>${esc(v)}</p></li>`).join('')}</ol></div>`;
+}
+
+function partCard(key) {
+  const p = PARTS[key]; if (!p) return '';
+  const note = BRAND_PART_NOTES[S.brand]?.[key];
+  return `<div class="card part">
+    <div class="eyebrow">Pieza seleccionada</div>
+    <h3>${esc(p.nombre)}</h3>
+    <p>${esc(p.que)}</p>
+    <p class="mat"><b>Material:</b> ${esc(p.material)}</p>
+    ${note ? `<p class="note"><b>En ${esc(BRANDS[S.brand].corto)}:</b> ${esc(note)}</p>` : ''}
+    ${chainHTML(p.cadena)}
+  </div>`;
+}
+
+function gaugeBox() {
+  const g = GAUGES[S.gauge];
+  return `<div class="gbox"><span class="dot" style="background:${g.color}"></span><div><b>${S.gauge} G · ${g.nombre}</b> — Ø ext ${g.od.toFixed(1)} mm · ${g.len} mm · ~${g.flujo} mL/min<br><small>${esc(g.usos)}</small></div></div>`;
+}
+
+function renderPanel() {
+  const B = BRANDS[S.brand];
+  $('#panelHead').innerHTML = `<div class="eyebrow">${esc(B.fabricante)}</div><h2>${esc(B.corto)}</h2><p class="prod">${esc(B.producto)}</p>`;
+  let h = '';
+  const m = S.mode;
+  if (S.selected && ['exterior', 'despiece', 'interior'].includes(m)) h += partCard(S.selected);
+  if (m === 'exterior') {
+    h += gaugeBox();
+    h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${B.rasgos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`;
+    h += `<p class="hint">Gira el modelo con el mouse o el dedo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así.</p>`;
+  }
+  if (m === 'despiece') {
+    if (!S.selected) h += `<p class="hint">Cada componente responde a un problema clínico. Toca una pieza para ver su cadena: <b>molécula → propiedad → diseño → vena → clínica</b>.</p>`;
+    const keys = Object.keys(device.anchors).filter(k => PARTS[k]);
+    h += `<div class="card"><div class="eyebrow">Componentes de este modelo</div><div class="plist">${keys.map(k => `<button data-p="${k}" class="${S.selected === k ? 'active' : ''}">${esc(PARTS[k].nombre)}</button>`).join('')}</div></div>`;
+  }
+  if (m === 'interior') {
+    let s = INTERIOR_STEPS[S.step];
+    if (S.step === 3 && !B.controlSangre) s = { t: 'Retiro de la aguja', d: 'Al retirar la aguja no hay septum que contenga la sangre: sale libremente por el hub hasta conectar algo. Tampoco hay protector: la aguja queda expuesta.', porque: 'Compara con los modelos con control de sangre y seguridad pasiva: ese es el problema que esas tecnologías resuelven.' };
+    h += `<div class="card step"><div class="eyebrow">Paso ${S.step + 1} de ${INTERIOR_STEPS.length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué importa:</b> ${esc(s.porque)}</p></div>`;
+    if (S.step === 3 && !B.controlSangre) h += `<div class="card warn"><b>Este modelo no tiene control de sangre.</b> Al retirar la aguja la sangre sale por el hub: hay que comprimir la vena por sobre la punta del catéter y, como no hay protector, desechar de inmediato la aguja expuesta.</div>`;
+    if (S.step === 4 && B.extension) h += `<div class="card note">En el sistema cerrado, la conexión se hace en el conector sin aguja de la extensión: el septum del hub nunca se abre al exterior.</div>`;
+    h += `<p class="hint">Vista en corte. Puedes girar y acercarte; toca una pieza para ver su porqué.</p>`;
+  }
+  if (m === 'calibre') {
+    const mt = calibre.metrics();
+    const pct = Math.round(mt.ratio * 100);
+    const ok = mt.ratio <= 0.45;
+    const g = GAUGES[S.gauge];
+    const rel = (GAUGES[S.gauge].flujo / GAUGES[20].flujo);
+    const D = calibre.vein.D;
+    const svgR = 70, cr = svgR * Math.min(1, mt.ratio);
+    h += `<div class="card"><div class="eyebrow">Relación catéter / vena</div>
+      <div class="ratio">
+        <svg viewBox="-80 -80 160 160" width="140" height="140"><circle r="${svgR + 6}" fill="#7a3346"/><circle r="${svgR}" fill="#7d0f1c"/><circle r="${cr}" fill="#f4f6fa" stroke="${g.color}" stroke-width="3"/></svg>
+        <div><div class="big ${ok ? 'ok' : 'bad'}">${pct}%</div><small>${g.od.toFixed(1)} mm de catéter en una vena de ${D.toFixed(1)} mm</small>
+        <p class="${ok ? 'ok' : 'bad'}">${ok ? '✓ Dentro de lo recomendado (≤ 45 %)' : '✗ Sobre 45 %: poca sangre circula alrededor del catéter'}</p></div>
+      </div></div>`;
+    h += `<div class="card"><div class="eyebrow">Ley de Poiseuille · Q = π·ΔP·r⁴ / (8·η·L)</div>
+      <div class="bars">${Object.entries(GAUGES).map(([k, d]) => `<div class="bar ${+k === S.gauge ? 'cur' : ''}"><span style="width:${(d.flujo / 360) * 100}%;background:${d.color}"></span><em>${k}G · ${d.flujo} mL/min</em></div>`).join('')}</div>
+      <p class="small">Flujo de referencia con agua por gravedad (tabla ICU Medical). ${S.gauge} G entrega ×${rel.toFixed(2)} lo de un 20 G.</p></div>`;
+    h += chainHTML([
+      ['Física', 'El flujo depende del radio a la cuarta potencia: si el radio se reduce a la mitad, el flujo cae a 1/16. Un catéter más largo y un líquido más viscoso (sangre, coloides) reducen el flujo.'],
+      ['Diseño', 'Para un mismo calibre externo, una pared más delgada (posible con PU) da un lumen mayor y más flujo. El largo varía según el calibre y el objetivo.'],
+      ['Vaso', 'El catéter ocupa parte del lumen. La sangre que pasa ALREDEDOR diluye lo que se infunde y mantiene el flujo (menos estasis).'],
+      ['Clínica', 'Usar el calibre más pequeño que cumpla con la terapia; elegir calibres grandes (14–18 G) para volumen y transfusión rápida; idealmente relación ≤ 45 %. Con soluciones irritantes (pH < 5 o > 9, osmolaridad alta), mientras más dilución, menos flebitis química.'],
+    ]);
+    h += `<p class="hint">Cambia el calibre arriba y el diámetro de la vena abajo. Observa cómo se diluye el infusato (azul) según la sangre que pasa alrededor.</p>`;
+  }
+  if (m === 'biomaterial') {
+    const c = bio.contact();
+    h += `<div class="card"><div class="eyebrow">Experimento</div><p>Dos catéteres del mismo calibre en una vena que se curva con el movimiento del brazo. Arriba poliuretano; abajo FEP. El rojo en la pared indica dónde el catéter presiona el endotelio.</p>
+      <div class="meter"><span>Contacto PU</span><i style="--v:${Math.round(c.pu * 100)}%"></i></div>
+      <div class="meter"><span>Contacto FEP</span><i style="--v:${Math.round(c.fep * 100)}%"></i></div></div>`;
+    h += chainHTML([
+      ['Molécula', 'Los segmentos blandos del PU ganan movilidad con el calor corporal y el agua absorbida; el FEP es una hélice de C–F rígida que no cambia a 37 °C.'],
+      ['Propiedad', 'El PU se ablanda dentro de la vena (BD declara hasta 70 % en Vialon™); el FEP conserva su rigidez.'],
+      ['Diseño', 'Rígido para atravesar la piel, blando para quedarse. Sin necesidad de dos materiales.'],
+      ['Vaso', 'Cada flexión del brazo hace que un catéter rígido "palanquee" contra la íntima: microtrauma endotelial → inflamación → flebitis mecánica → trombosis.'],
+      ['Clínica', 'Menos flebitis mecánica y mayor permanencia con PU. Igual se debe evitar puncionar en zonas de flexión y estabilizar el catéter.'],
+    ]);
+    h += `<p class="hint">Mueve el control: <b>tiempo dentro de la vena</b> (20 °C → 37 °C e hidratación).</p>`;
+  }
+  if (m === 'molecular') {
+    const M = MOLECULES[S.molTab];
+    h += `<div class="tabs">${Object.entries(MOLECULES).map(([k, v]) => `<button data-t="${k}" class="${k === S.molTab ? 'active' : ''}">${esc(v.nombre.split(' (')[0])}</button>`).join('')}</div>`;
+    h += `<div class="card"><h3>${esc(M.nombre)}</h3><p class="small">${esc(M.sub)}</p></div>`;
+    h += chainHTML(M.cadena);
+    h += legendFor(S.molTab);
+    h += `<p class="small muted">Modelo ilustrativo: las posiciones son esquemáticas y la escala está exagerada para que se entienda.</p>`;
+  }
+  if (m === 'insercion') {
+    const s = INSERTION_STEPS[S.step];
+    h += `<div class="card step"><div class="eyebrow">Paso ${S.step + 1} de ${INSERTION_STEPS.length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p></div>`;
+    if (S.step === 0) {
+      const ratio = GAUGES[S.gauge].od / (ins.R0 * 2.38);
+      h += `<div class="card"><div class="eyebrow">En esta simulación</div><p>Vena de ${(ins.R0 * 2).toFixed(1)} mm (${(ins.R0 * 2.38).toFixed(1)} mm con ligadura) a ~${Math.abs(C).toFixed(0)} mm de profundidad. Con ${S.gauge} G, la relación catéter/vena es ${Math.round(ratio * 100)} % con ligadura.</p></div>`;
+    }
+    if (S.step === 6 && !BRANDS[S.brand].controlSangre) h += `<div class="card warn">Modelo sin control de sangre: comprimir la vena por sobre la punta del catéter al retirar la aguja.</div>`;
+    h += `<div class="card note"><b>INS 2024:</b> máximo 2 intentos por profesional y 4 en total; ante acceso venoso difícil, ecografía o derivar al equipo de accesos vasculares.</div>`;
+  }
+  $('#panelBody').innerHTML = h;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a><p>${esc(DISCLAIMER)}</p>`;
+  document.querySelectorAll('#panelBody .plist button').forEach(b => b.onclick = () => selectPart(b.dataset.p));
+  document.querySelectorAll('#panelBody .tabs button').forEach(b => b.onclick = () => {
+    const wasBlood = S.molTab === 'sangre';
+    S.molTab = b.dataset.t; mol.build(S.molTab); renderPanel(); renderSlider();
+    if (S.molTab === 'sangre') flyTo([0, 26, 50], [0, 3, 0]); else if (wasBlood) flyTo(mol.camera.pos, mol.camera.target);
+  });
+}
+
+function legendFor(kind) {
+  const items = {
+    pu: [['#6b7280', 'C'], ['#ef4444', 'O'], ['#3b82f6', 'N'], ['#f1f5f9', 'H'], ['#7dd3fc', '··· puente de H'], ['#ef4444', 'H₂O (37 °C)']],
+    fep: [['#6b7280', 'C'], ['#7ee2a8', 'F']],
+    steel: [['#9ca3af', 'Fe'], ['#5fa58c', 'Cr'], ['#d8d4c8', 'Ni'], ['#ef4444', 'O (capa Cr₂O₃)']],
+    pdms: [['#e0b03a', 'Si'], ['#ef4444', 'O'], ['#6b7280', 'C (metilo)'], ['#f1f5f9', 'H']],
+    sangre: [['#60a5fa', 'Albúmina'], ['#facc15', 'Fibrinógeno'], ['#c084fc', 'Plaqueta'], ['#fef3c7', 'Fibrina'], ['#b3121f', 'Eritrocito']],
+  }[kind];
+  return `<div class="legend">${items.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')}</div>`;
+}
+
+function renderTimeline() {
+  const tl = $('#timeline');
+  const steps = S.mode === 'interior' ? INTERIOR_STEPS : S.mode === 'insercion' ? INSERTION_STEPS : null;
+  tl.hidden = !steps;
+  if (!steps) return;
+  tl.querySelector('.steps').innerHTML = steps.map((s, i) => `<button class="${i === S.step ? 'active' : i < S.step ? 'done' : ''}" data-i="${i}" title="${esc(s.t)}"><span>${i + 1}</span><em>${esc(s.t)}</em></button>`).join('');
+  tl.querySelectorAll('.steps button').forEach(b => b.onclick = () => { S.playing = false; goStep(+b.dataset.i); });
+  $('#play').textContent = S.playing ? '❚❚' : '▶';
+  $('#play').title = S.playing ? 'Pausar' : 'Reproducir el recorrido';
+}
+$('#prev').onclick = () => { S.playing = false; goStep(S.step - 1); };
+$('#next').onclick = () => { S.playing = false; goStep(S.step + 1); };
+$('#play').onclick = () => {
+  S.playing = !S.playing;
+  const n = (S.mode === 'interior' ? INTERIOR_STEPS : INSERTION_STEPS).length;
+  if (S.playing) goStep(S.step >= n - 1 ? 0 : S.step + 1); else renderTimeline();
+};
+
+function renderSlider() {
+  const box = $('#slider'), inp = $('#sliderInput'), lab = $('#sliderLabel'), val = $('#sliderVal');
+  let cfg = null;
+  if (S.mode === 'calibre') cfg = { label: 'Diámetro de la vena', min: 1.6, max: 8, step: 0.1, v: calibre.vein.D, fmt: v => `${(+v).toFixed(1)} mm`, set: v => { calibre.vein.D = +v; renderPanel(); } };
+  if (S.mode === 'biomaterial') cfg = { label: 'Tiempo dentro de la vena', min: 0, max: 1, step: 0.01, v: bio.state.t, fmt: v => `${Math.round(v * 30)} min · ${(20 + 17 * Math.min(1, v * 1.6)).toFixed(0)} °C`, set: v => { bio.state.t = +v; } };
+  if (S.mode === 'molecular' && S.molTab !== 'sangre') cfg = { label: 'Temperatura', min: 20, max: 37, step: 0.5, v: mol.state.T, fmt: v => `${(+v).toFixed(1)} °C ${+v >= 36 ? '(cuerpo)' : +v <= 22 ? '(ambiente)' : ''}`, set: v => { mol.state.T = +v; } };
+  if (S.mode === 'molecular' && S.molTab === 'sangre') cfg = { label: 'Tiempo de contacto con la sangre', min: 0, max: 1, step: 0.005, v: mol.state.t, fmt: v => v < 0.2 ? 'segundos: llega la albúmina' : v < 0.45 ? 'minutos: el fibrinógeno la desplaza (Vroman)' : v < 0.7 ? 'minutos–horas: las plaquetas se adhieren y activan' : 'horas: vaina de fibrina', set: v => { mol.state.t = +v; } };
+  box.hidden = !cfg;
+  if (!cfg) return;
+  lab.textContent = cfg.label; inp.min = cfg.min; inp.max = cfg.max; inp.step = cfg.step; inp.value = cfg.v; val.textContent = cfg.fmt(cfg.v);
+  inp.oninput = () => { cfg.set(inp.value); val.textContent = cfg.fmt(inp.value); };
+}
+
+// despiece: control de explosión animado
+let explodeTarget = 0;
+
+// ---------------------------------------------------------------------------
+// Bucle principal
+// ---------------------------------------------------------------------------
+const timer = new THREE.Timer();
+let bioPanelT = 0;
+let lastSize = '';
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const left = w > 1180 ? 250 : w > 820 ? 70 : 0, right = w > 820 ? 394 : 0;
+  const sig = w + 'x' + h;
+  if (sig === lastSize) return; lastSize = sig;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  // en pantallas verticales se amplía el campo horizontal para que el dispositivo quepa
+  camera.zoom = Math.min(1, camera.aspect / 0.85);
+  // centra la escena en el área libre entre la navegación y el panel
+  camera.setViewOffset(w, h, (right - left) / 2, w > 820 ? 0 : h * 0.18, w, h);
+  camera.updateProjectionMatrix();
+}
+function loop(ts) {
+  timer.update(ts);
+  const dtReal = Math.min(timer.getDelta(), 0.25), dt = Math.min(dtReal, 0.05), t = timer.getElapsed();
+  resize();
+  if (fly) {
+    fly.t += dtReal; const e = ease(Math.min(1, fly.t / fly.dur));
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
+    if (fly.t >= fly.dur) fly = null;
+  }
+  tickStep(dtReal);
+  if (S.mode === 'despiece' && device) {
+    explodeTarget = 1;
+    device.state.explode += (explodeTarget - device.state.explode) * Math.min(1, dtReal * 2.5);
+  }
+  if (showcase.visible && device) {
+    if (S.mode === 'exterior' && !S.selected) showcase.rotation.y = Math.sin(t * 0.25) * 0.25; else showcase.rotation.y *= 0.95;
+    device.apply(dt, t);
+  }
+  if (calibre.group.visible) calibre.update(dt, t);
+  if (bio.group.visible) { bio.update(dt, t); bioPanelT += dt; if (bioPanelT > 0.4) { bioPanelT = 0; const c = bio.contact(); const ms = document.querySelectorAll('#panelBody .meter i'); if (ms[0]) { ms[0].style.setProperty('--v', Math.round(c.pu * 100) + '%'); ms[1].style.setProperty('--v', Math.round(c.fep * 100) + '%'); } } }
+  if (mol.group.visible) { mol.update(dt, t); mol.group.rotation.y = Math.sin(t * 0.15) * 0.35; }
+  if (ins.group.visible) ins.update(dt, t);
+  controls.update();
+  renderer.render(scene, camera);
+  updateTags();
+  requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------------------
+// Inicio
+// ---------------------------------------------------------------------------
+rebuildDevice();
+renderTop(); renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
+applyModeState();
+if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
+$('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
+window.__atlas = { S, setMode, goStep, ins, device: () => device };
+requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });
