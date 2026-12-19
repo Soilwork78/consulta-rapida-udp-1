@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atlas Virtual · Vía Venosa Periférica</title>
-<meta name="claude:search" content="Atlas 3D interactivo del catéter venoso periférico para estudiantes de enfermería. Se explora el dispositivo por fuera, en despiece y en corte, se compara calibre y flujo (Poiseuille), biomaterial a 37 °C, estructura molecular de poliuretano, FEP, acero y silicona, y la inserción paso a paso dentro de la vena. Incluye modelos esquemáticos de cinco catéteres comerciales y cadenas causales molécula → diseño → vaso → clínica.">
-<meta name="description" content="Atlas inmersivo 3D del catéter venoso periférico: de la molécula a la vena. Para estudiantes de Enfermería.">
+<title>Atlas virtual de dispositivos de enfermería</title>
+<meta name="claude:search" content="Atlas 3D interactivo de dispositivos de enfermería para estudiantes universitarios. Vía venosa periférica: exterior, despiece, corte, calibre y flujo, biomaterial a 37 °C, estructura molecular y la inserción dentro de la vena, con cinco catéteres comerciales. Sonda Foley: exterior, corte con inflado del balón y drenaje, calibre French y uretra, biofilm e incrustación, látex, silicona, hidrogel, plata y estruvita a nivel molecular, y la instalación en hombre y mujer con tres sondas comerciales. Cadenas causales molécula → diseño → cuerpo → clínica.">
+<meta name="description" content="Atlas inmersivo 3D de dispositivos de enfermería: de la molécula al paciente. Vía venosa periférica y sonda Foley.">
 <style>
 :root{
   --bg:#0a1020; --panel:rgba(14,22,40,.82); --line:rgba(148,178,220,.16); --ink:#e8eef8; --muted:#93a3bd;
@@ -131,6 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pin.active .n{background:var(--acc)}
 .lane-tag{position:absolute;left:0;top:0;transform-origin:left;background:rgba(8,14,28,.75);border:1px solid var(--line);border-radius:10px;padding:5px 10px;display:flex;flex-direction:column;font-size:12px}
 .lane-tag.pu{border-color:rgba(45,212,191,.6)} .lane-tag.fep{border-color:rgba(251,113,133,.6)}
+.lane-tag.anat{padding:2px 8px;font-size:11px;background:rgba(8,14,28,.6);border-color:rgba(255,255,255,.18)}
 .lane-tag small{color:var(--muted);font-size:10.5px}
 
 /* línea de tiempo */
@@ -165,6 +166,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 #loading div{color:var(--muted);letter-spacing:.2em;text-transform:uppercase;font-size:12px}
 #loading b{display:block;color:var(--ink);font-size:22px;letter-spacing:.02em;text-transform:none;margin-bottom:6px}
 #nowebgl{display:none}
+#devices{display:flex;gap:3px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:11px;padding:3px}
+.dev{background:transparent;border:0;border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.dev.active{background:var(--acc);color:#04201c}
+.dev:disabled{opacity:.45;cursor:not-allowed}
+.dev small{font-weight:500;font-size:10px}
+.frlab{align-self:center;color:var(--muted);font-size:11px;margin-left:2px}
+.seg{display:flex;gap:4px;margin:0 0 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{flex:1;background:transparent;border:0;border-radius:7px;padding:6px 8px;font-size:12.5px}
+.seg button.active{background:rgba(45,212,191,.2);color:#fff;outline:1px solid var(--acc)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+body[data-device="foley"] .gchip{width:34px}
 
 /* responsivo */
 @media (max-width: 1180px){
@@ -177,7 +189,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width: 820px){
   #top{padding:8px 10px;gap:8px}
   #top .title{min-width:0;width:100%}
-  #brands{width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  #brands,#gauges{width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
   #nav{top:auto;bottom:0;left:0;right:0;transform:none;flex-direction:row;width:100%;overflow-x:auto;background:rgba(6,10,22,.92);padding:6px;gap:4px;z-index:12}
   #nav::before{display:none}
   #nav .mode{flex:none}
@@ -199,7 +211,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="tags"></div>
 
 <header id="top">
-  <div class="title"><small>Atlas virtual de dispositivos · Enfermería</small><b>Vía venosa periférica</b></div>
+  <div class="title"><small>Atlas virtual de dispositivos · Enfermería</small><b></b></div>
+  <div id="devices" role="group" aria-label="Dispositivo"></div>
   <div id="brands" role="group" aria-label="Modelo"></div>
   <div id="gauges" role="group" aria-label="Calibre"></div>
 </header>
@@ -226,8 +239,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 
 <div id="transition"><div class="box"><div class="t-scale"></div><div class="t-unit"></div><div class="t-q"></div></div></div>
-<div id="loading"><div><b>Atlas · Vía venosa periférica</b>Cargando modelos 3D…</div></div>
+<div id="loading"><div><b>Atlas virtual de dispositivos</b>Cargando modelos 3D…</div></div>
 
-<script type="module" src="./dist/atlas.js"></script>
+<script type="module" src="./dist/app.js"></script>
 </body>
 </html>

@@ -2,9 +2,9 @@
   "name": "atlas-vvp",
   "private": true,
   "version": "1.0.0",
-  "description": "Atlas virtual inmersivo: vía venosa periférica",
+  "description": "Atlas virtual inmersivo de dispositivos de enfermería (VVP, Foley)",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2020 --outfile=dist/atlas.js"
+    "build": "rm -rf dist && esbuild src/app.js --bundle --splitting --minify --format=esm --target=es2020 --outdir=dist --chunk-names=chunks/[name]-[hash]"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
