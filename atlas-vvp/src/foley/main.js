@@ -116,7 +116,8 @@ function insStates() {
     { routes: 1, cam: m ? [[40, 70, 300], [30, 70, 0]] : [[16, 44, 260], [18, 34, 0]] },
   ];
 }
-function insStateAt(i) { const o = {}; const s = insStates(); for (let k = 0; k <= i; k++) Object.assign(o, s[k]); return o; }
+const phaseOf = i => (INSERTION_STEPS[i] ? INSERTION_STEPS[i].ph : 0);
+function insStateAt(i) { const o = {}; const s = insStates(), ph = phaseOf(i); for (let k = 0; k <= ph; k++) Object.assign(o, s[k]); return o; }
 
 let stepAnim = null;
 function clinicSet(o) { clinic.st.baseFr = S.fr; clinic.set(o); const c = clinic.camera(); flyTo(c[0], c[1]); }
@@ -135,9 +136,9 @@ function goStep(i, instant = false) {
     const c = interiorCam(i); flyTo(c[0], c[1], instant ? 0.01 : 1.4);
   } else if (S.mode === 'insercion') {
     const to = insStateAt(i);
-    stepAnim = { kind: 'ins', from: { ...ins.st }, to, t: instant ? 1 : 0, dur: [1.2, 1.6, 1.8, 3.4, 3, 2.2, 2, 1.8, 2][i] };
+    stepAnim = { kind: 'ins', from: { ...ins.st }, to, t: instant ? 1 : 0, dur: [1.2, 1.6, 1.8, 3.4, 3, 2.2, 2, 1.8, 2][phaseOf(i)] };
     flyTo(to.cam[0], to.cam[1], instant ? 0.01 : 1.6);
-    controls.minDistance = i === 8 ? 0.5 : 2;
+    controls.minDistance = phaseOf(i) === 8 ? 0.5 : 2;
   }
   renderTimeline(); renderPanel();
 }
@@ -433,13 +434,14 @@ function renderPanel() {
   if (m === 'insercion') {
     const s = INSERTION_STEPS[S.step];
     h += `<div class="seg" role="group" aria-label="Anatomía"><button data-s="m" class="${S.sex === 'm' ? 'active' : ''}">Hombre</button><button data-s="f" class="${S.sex === 'f' ? 'active' : ''}">Mujer</button></div>`;
-    h += `<div class="card step"><div class="eyebrow">Paso ${S.step + 1} de ${INSERTION_STEPS.length}</div><h3>${esc(s.t)}</h3><p>${esc(bySex(s.d, S.sex))}</p><p class="why"><b>Por qué:</b> ${esc(bySex(s.porque, S.sex))}</p></div>`;
+    h += `<div class="card step"><div class="eyebrow">Paso ${S.step + 1} de ${INSERTION_STEPS.length}</div><h3>${esc(bySex(s.t, S.sex))}</h3><p>${esc(bySex(s.d, S.sex))}</p><p class="why"><b>Por qué:</b> ${esc(bySex(s.porque, S.sex))}</p></div>`;
     if (S.step === 0) h += `<div class="card note">En esta simulación: uretra ${S.sex === 'm' ? 'masculina' : 'femenina'} esquemática de ~${Math.round(ins.Lint / 10)} cm, sonda ${esc(B.corto)} ${S.fr} Fr${B.latex ? ' (contiene látex: confirmar que no haya alergia)' : ''}.</div>`;
-    if (S.step === 8) h += `<div class="legend"><span><i style="background:#22c55e"></i>Vía extraluminal (por fuera)</span><span><i style="background:#a855f7"></i>Vía intraluminal (por dentro)</span></div>`;
+    if (phaseOf(S.step) === 8) h += `<div class="legend"><span><i style="background:#22c55e"></i>Vía extraluminal (por fuera)</span><span><i style="background:#a855f7"></i>Vía intraluminal (por dentro)</span></div>`;
+    h += `<details class="card"><summary><b>Ver la lista completa (${S.sex === 'm' ? 'hombre' : 'mujer'})</b></summary><ol class="blist">${INSERTION_STEPS.map((x, k) => `<li class="${k === S.step ? 'cur' : ''}"><b>${esc(bySex(x.t, S.sex))}.</b> ${esc(bySex(x.d, S.sex))}</li>`).join('')}</ol><p class="small muted">Basado en RCN Catheter Care 2025 (Apéndice 3), CDC/HICPAC 2009 y guía BD/Bard. Seguir el protocolo local.</p></details>`;
     h += `<div class="card note"><b>Cada día cuenta:</b> revisar a diario si la sonda sigue siendo necesaria y retirarla cuanto antes (CDC 2009).</div>`;
   }
   $('#panelBody').innerHTML = h;
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="https://www.cdc.gov/infection-control/hcp/cauti/index.html" target="_blank" rel="noopener">Guía CDC/HICPAC ITU-CA ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="https://www.cdc.gov/infection-control/hcp/cauti/index.html" target="_blank" rel="noopener">Guía CDC/HICPAC ITU-CA ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinicSet({ kind: id, t: COMPLICATIONS.find(x => x.id === id).bag ? 0.85 : 0.6 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({
@@ -473,7 +475,7 @@ function renderTimeline() {
   const steps = S.mode === 'interior' ? interiorSteps() : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : null;
   tl.hidden = !steps;
   if (!steps) return;
-  tl.querySelector('.steps').innerHTML = steps.map((s, i) => `<button class="${i === S.step ? 'active' : i < S.step ? 'done' : ''}" data-i="${i}" title="${esc(s.t)}"><span>${i + 1}</span><em>${esc(s.t)}</em></button>`).join('');
+  tl.querySelector('.steps').innerHTML = steps.map((s, i) => `<button class="${i === S.step ? 'active' : i < S.step ? 'done' : ''}" data-i="${i}" title="${esc(bySex(s.t, S.sex))}"><span>${i + 1}</span><em>${esc(bySex(s.t, S.sex))}</em></button>`).join('');
   tl.querySelectorAll('.steps button').forEach(b => b.onclick = () => { S.playing = false; goStep(+b.dataset.i); });
   $('#play').textContent = S.playing ? '❚❚' : '▶';
   $('#play').title = S.playing ? 'Pausar' : 'Reproducir el recorrido';
