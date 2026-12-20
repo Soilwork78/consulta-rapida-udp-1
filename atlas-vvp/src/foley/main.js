@@ -45,6 +45,8 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado
 // ---------------------------------------------------------------------------
+import { createProcedureView } from '../shared/procedure.js';
+import { buildFoleyProcedure } from './procedure.js';
 const S = { brand: 'silicona', fr: 16, vias: 2, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm', comp: 'uretra', errAns: null, errFix: false, cmp: null };
 const canvasJ = document.querySelector('#scene');
 const jui = createJourneyUI({ canvas: canvasJ });
@@ -157,7 +159,32 @@ function insStateAt(i) { const o = {}; const s = insStates(), ph = phaseOf(i); f
 
 let stepAnim = null;
 function clinicSet(o) { clinic.st.baseFr = S.fr; clinic.set(o); const c = clinic.camera(); flyTo(c[0], c[1]); }
+const pro = createProcedureView({ canvas });
+let proc = null, procKey = '';
+const TSTEPS = () => proc?.steps || [];
+async function startProcedure(step = 0) {
+  const k = [S.brand, S.fr, S.sex].join('|');
+  if (!proc || procKey !== k) { proc = await buildFoleyProcedure({ sex: S.sex, fr: S.fr, B: BRANDS[S.brand], steps: INSERTION_STEPS }); procKey = k; }
+  if (S.mode !== 'tecnica') return;
+  pro.start(proc, { step, onDone: () => { if (S.playing) setTimeout(() => { if (!S.playing || S.mode !== 'tecnica') return; if (S.step < TSTEPS().length - 1) goStep(S.step + 1); else { S.playing = false; pro.setPlaying(false); renderTimeline(); } }, 1200); } });
+  S.step = step; pro.setPlaying(S.playing);
+  renderTimeline(); renderPanel();
+}
+const _iv = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), init: false };
+function insetView(k, dt) {
+  const to = insStateAt(k);
+  const a = Math.min(1, dt * 1.6);
+  for (const key in to) { const v = to[key]; if (typeof v !== 'number') continue; const c = ins.st[key] ?? v; ins.st[key] = c + (v - c) * a; }
+  _iv.pos.lerp(new THREE.Vector3(...to.cam[0]), _iv.init ? a : 1); _iv.tgt.lerp(new THREE.Vector3(...to.cam[1]), _iv.init ? a : 1); _iv.init = true;
+  return { scene, pos: _iv.pos, tgt: _iv.tgt, fov: 35 };
+}
 function goStep(i, instant = false) {
+  if (S.mode === 'tecnica') {
+    if (!pro.active) { startProcedure(i); return; }
+    S.step = Math.max(0, Math.min(TSTEPS().length - 1, i));
+    pro.go(S.step, instant); pro.setPlaying(S.playing);
+    renderTimeline(); renderPanel(); return;
+  }
   if (S.mode === 'error') {
     S.step = Math.max(0, Math.min(ERRORS.length - 1, i)); S.errAns = null; S.errFix = false; S.playing = false;
     clinicSet(ERRORS[S.step].escena);
@@ -211,7 +238,8 @@ function applyModeState(keepCamera = false) {
   bio.group.visible = m === 'biomaterial';
   mol.group.visible = m === 'molecular';
   const cm = m === 'complicaciones' || m === 'error';
-  ins.group.visible = m === 'insercion' || m === 'practica' || cm;
+  ins.group.visible = m === 'insercion' || m === 'practica' || m === 'tecnica' || cm;
+  if (m !== 'tecnica' && pro.active) pro.stop();
   clinic.group.visible = cm;
   scene.background.set(m === 'molecular' ? 0x070b18 : (m === 'insercion' || m === 'practica' || cm) ? 0x0c1220 : 0x0a1020);
   if (!device) return;
@@ -231,12 +259,13 @@ function applyModeState(keepCamera = false) {
 function enterMode(id) {
   S.mode = id; S.step = 0; S.selected = null; clearHighlight();
   Object.assign(ins.st, { blad: 1, noUrine: 0, squash: 0, fr: S.fr });
-  if (id === 'insercion') Object.assign(ins.st, insStateAt(0));
+  if (id === 'insercion' || id === 'tecnica') Object.assign(ins.st, insStateAt(0));
   applyModeState();
   if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
   if (id === 'insercion' || id === 'interior') goStep(0, true);
   if (id === 'complicaciones') clinicSet({ kind: S.comp, t: 0.6 });
   if (id === 'error') goStep(0, true);
+  if (id === 'tecnica') startProcedure(0);
   if (id === 'viaje') startJourney();
   if (id === 'practica') startPractice();
   renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
@@ -373,10 +402,12 @@ function renderTop() {
     if (!cal.includes(S.fr)) S.fr = cal.reduce((a, c) => Math.abs(c - S.fr) < Math.abs(a - S.fr) ? c : a, cal[0]);
     S.selected = null; rebuildDevice(); renderTop(); renderPanel(); renderTags(); renderTimeline();
     if (S.mode === 'interior' || S.mode === 'insercion') goStep(Math.min(S.step, (S.mode === 'interior' ? interiorSteps() : INSERTION_STEPS).length - 1), true);
+    if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
   document.querySelectorAll('#gauges .gchip').forEach(b => b.onclick = () => {
     if (b.disabled) return; S.fr = +b.dataset.g; rebuildDevice(); renderTop(); renderPanel(); renderTags(); renderTimeline();
     if (S.mode === 'interior' || S.mode === 'insercion') goStep(Math.min(S.step, (S.mode === 'interior' ? interiorSteps() : INSERTION_STEPS).length - 1), true);
+    if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
 }
 function renderNav() {
@@ -504,6 +535,15 @@ function renderPanel() {
     h += `<details class="card"><summary><b>Ver la lista completa (${S.sex === 'm' ? 'hombre' : 'mujer'})</b></summary><ol class="blist">${INSERTION_STEPS.map((x, k) => `<li class="${k === S.step ? 'cur' : ''}"><b>${esc(bySex(x.t, S.sex))}.</b> ${esc(bySex(x.d, S.sex))}</li>`).join('')}</ol><p class="small muted">Basado en RCN Catheter Care 2025 (Apéndice 3), CDC/HICPAC 2009 y guía BD/Bard. Seguir el protocolo local.</p></details>`;
     h += `<div class="card note"><b>Cada día cuenta:</b> revisar a diario si la sonda sigue siendo necesaria y retirarla cuanto antes (CDC 2009).</div>`;
   }
+  if (m === 'tecnica') {
+    h += `<div class="seg" role="group" aria-label="Anatomía"><button data-s="m" class="${S.sex === 'm' ? 'active' : ''}">Hombre</button><button data-s="f" class="${S.sex === 'f' ? 'active' : ''}">Mujer</button></div>`;
+    const s = TSTEPS()[S.step];
+    if (!s) h += `<div class="card note">Cargando la escena clínica…</div>`;
+    else {
+      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente)}</p></div>`;
+      h += `<div class="card note">Simulador pélvico esquemático, como los de un centro de simulación. Arrastra para girar; la ventana superior muestra el mismo momento por dentro. Sonda ${esc(B.corto.toLowerCase())} ${S.fr} Fr${B.latex ? ' (contiene látex)' : ''}.</div>`;
+    }
+  }
   if (m === 'practica' && prac) h += prac.panelHTML();
   if (m === 'viaje') h += journeyPanelHTML(jui.J, { note: `Sonda ${S.fr} Fr (${(S.fr / 3).toFixed(1).replace('.', ',')} mm) en un corte esquemático de la uretra ${S.sex === 'm' ? 'masculina (~20 cm, con el pene sostenido a 90°)' : 'femenina (~4 cm)'}. El diámetro de la uretra se dibuja distendido y la orina se ve transparente para poder mirar.`, extra: `<div class="seg" id="jsex"><button type="button" data-s="m" class="${S.sex === 'm' ? 'active' : ''}">Hombre</button><button type="button" data-s="f" class="${S.sex === 'f' ? 'active' : ''}">Mujer</button></div>` });
   $('#panelBody').innerHTML = h;
@@ -511,7 +551,7 @@ function renderPanel() {
   if (S.mode === 'exterior') bindAR(() => device.outer, 'Foley-' + S.brand + '-' + S.fr + 'Fr');
   if (m === 'practica') document.querySelectorAll('#psex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex(S.sex); startPractice(); renderPanel(); });
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jsex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex?.(S.sex); startJourney(); renderPanel(); }); }
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion' || m === 'practica') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion' || m === 'practica' || m === 'tecnica') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinicSet({ kind: id, t: COMPLICATIONS.find(x => x.id === id).bag ? 0.85 : 0.6 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({
@@ -524,7 +564,9 @@ function renderPanel() {
     if (S.mode === 'interior') goStep(Math.min(S.step, interiorSteps().length - 1), true);
   });
   document.querySelectorAll('#panelBody .seg button[data-s]').forEach(b => b.onclick = () => {
-    S.sex = b.dataset.s; ins.setSex(S.sex); S.playing = false; Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderTags();
+    S.sex = b.dataset.s; ins.setSex(S.sex); S.playing = false; Object.assign(ins.st, insStateAt(0));
+    if (S.mode === 'tecnica') { pro.stop(); startProcedure(0); return; }
+    goStep(0, true); renderTags();
   });
   document.querySelectorAll('#panelBody .tabs button').forEach(b => b.onclick = () => { S.molTab = b.dataset.t; mol.build(S.molTab); renderPanel(); renderSlider(); });
 }
@@ -542,7 +584,7 @@ function legendFor(kind) {
 
 function renderTimeline() {
   const tl = $('#timeline');
-  const steps = S.mode === 'interior' ? interiorSteps() : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : null;
+  const steps = S.mode === 'interior' ? interiorSteps() : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : S.mode === 'tecnica' ? TSTEPS() : null;
   tl.hidden = !steps;
   if (!steps) return;
   tl.querySelector('.steps').innerHTML = steps.map((s, i) => `<button class="${i === S.step ? 'active' : i < S.step ? 'done' : ''}" data-i="${i}" title="${esc(bySex(s.t, S.sex))}"><span>${i + 1}</span><em>${esc(bySex(s.t, S.sex))}</em></button>`).join('');
@@ -555,7 +597,8 @@ $('#next').onclick = () => { S.playing = false; goStep(S.step + 1); };
 $('#play').onclick = () => {
   S.playing = !S.playing;
   if (S.mode === 'error') { S.playing = false; goStep((S.step + 1) % ERRORS.length); return; }
-  const n = (S.mode === 'interior' ? interiorSteps() : INSERTION_STEPS).length;
+  const n = (S.mode === 'interior' ? interiorSteps() : S.mode === 'tecnica' ? TSTEPS() : INSERTION_STEPS).length;
+  if (S.mode === 'tecnica') { pro.setPlaying(S.playing); if (S.playing && pro.u >= 1) goStep(S.step >= n - 1 ? 0 : S.step + 1); else renderTimeline(); return; }
   if (S.playing) goStep(S.step >= n - 1 ? 0 : S.step + 1); else renderTimeline();
 };
 
@@ -627,6 +670,7 @@ function loop(ts) {
   }
   if (ins.group.visible) ins.update(dt, t);
   if (jui.active) { jui.frame(renderer, dtReal, t); requestAnimationFrame(loop); return; }
+  if (pro.active) { pro.render(renderer, dtReal, t, insetView); requestAnimationFrame(loop); return; }
   controls.update();
   renderer.render(scene, camera);
   updateTags();
@@ -640,7 +684,7 @@ function loop(ts) {
 let routeReady = false;
 function syncRoute() {
   if (!routeReady) return;
-  const stepish = S.mode === 'molecular' ? S.molTab : S.mode === 'complicaciones' ? S.comp : (S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') ? S.step + 1 : 0;
+  const stepish = S.mode === 'molecular' ? S.molTab : S.mode === 'complicaciones' ? S.comp : (S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error' || S.mode === 'tecnica') ? S.step + 1 : 0;
   writeRoute(['foley', S.mode, stepish, S.brand, S.fr, S.sex + S.vias]);
 }
 function applyRoute(r) {
@@ -659,6 +703,7 @@ function applyRoute(r) {
   if (S.mode === 'molecular' && r.step && MOLECULES[r.step] && r.step !== S.molTab) { S.molTab = r.step; mol.build(S.molTab); }
   else if (S.mode === 'complicaciones' && r.step && COMPLICATIONS.some(c => c.id === r.step) && r.step !== S.comp) { S.comp = r.step; clinicSet({ kind: S.comp, t: COMPLICATIONS.find(x => x.id === r.step).bag ? 0.85 : 0.6 }); }
   else if ((S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') && /^[1-9]\d*$/.test(r.step || '')) goStep(+r.step - 1, true);
+  else if (S.mode === 'tecnica' && /^[1-9]\d*$/.test(r.step || '')) { if (proc && pro.active && procKey === [S.brand, S.fr, S.sex].join('|')) goStep(+r.step - 1, true); else { pro.stop(); startProcedure(+r.step - 1); } }
   renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
 }
 
@@ -670,5 +715,5 @@ applyRoute(readRoute('foley'));
 routeReady = true; syncRoute();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { camera, controls, showcase, prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('foley')), setSex: (x) => { S.sex = x; ins.setSex(x); Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderPanel(); renderTags(); }, ins, device: () => device, bio, mol };
+window.__atlas = { pro, camera, controls, showcase, prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('foley')), setSex: (x) => { S.sex = x; ins.setSex(x); Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderPanel(); renderTags(); }, ins, device: () => device, bio, mol };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

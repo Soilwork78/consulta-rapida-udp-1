@@ -17,6 +17,8 @@ import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
 import { sngJourney } from './journey.js';
 import { arCardHTML, bindAR } from '../shared/ar.js';
+import { createProcedureView } from '../shared/procedure.js';
+import { buildSngProcedure } from './procedure.js';
 import { stackPair, frame, labelAbove, compareCardHTML, bindCompare } from '../shared/compare.js';
 
 const $ = s => document.querySelector(s);
@@ -53,6 +55,17 @@ const pui = createPracticeUI();
 let prac = null;
 function startJourney() { const B = BRANDS[S.brand]; jui.start(sngJourney({ route: S.jRoute || 'eso', fr: S.fr, color: B.material === 'pu' ? 0xf6f1e4 : 0xf3f6f8, clear: B.material !== 'pu' }), { title: 'Viaje en la punta de la sonda', mapLabel: S.jRoute === 'air' ? 'Ruta de error' : 'Narina → estómago', fmt: s => `${(Math.max(0, s - 35) / 10).toFixed(1).replace('.', ',')} cm desde la narina`, onZone: () => renderPanel() }); }
 const showcase = new THREE.Group(); scene.add(showcase);
+const pro = createProcedureView({ canvas });
+let proc = null, procKey = '';
+const TSTEPS = () => proc?.steps || [];
+async function startProcedure(step = 0) {
+  const k = S.brand + '|' + S.fr;
+  if (!proc || procKey !== k) { proc = await buildSngProcedure({ fr: S.fr, tipo: B().tipo }); procKey = k; }
+  if (S.mode !== 'tecnica') return;
+  pro.start(proc, { step, onDone: () => { if (S.playing) setTimeout(() => { if (!S.playing || S.mode !== 'tecnica') return; if (S.step < TSTEPS().length - 1) goStep(S.step + 1); else { S.playing = false; pro.setPlaying(false); renderTimeline(); } }, 1200); } });
+  S.step = step; pro.setPlaying(S.playing);
+  renderTimeline(); renderPanel();
+}
 let device = null, deviceB = null, cmpKey = '';
 const nearFr = (Bb, f) => Bb.calibres.reduce((a, c) => Math.abs(c - f) < Math.abs(a - f) ? c : a, Bb.calibres[0]);
 function layoutCompare() {
@@ -195,6 +208,12 @@ function goStep(i, instant = false) {
     clinicSet(ERRORS[S.step].escena);
     renderTimeline(); renderPanel(); renderTags(); return;
   }
+  if (S.mode === 'tecnica') {
+    if (!pro.active) { startProcedure(i); return; }
+    S.step = Math.max(0, Math.min(TSTEPS().length - 1, i));
+    pro.go(S.step, instant); pro.setPlaying(S.playing);
+    renderTimeline(); renderPanel(); syncRoute(); return;
+  }
   const steps = S.mode === 'interior' ? interiorSteps() : INSERTION_STEPS;
   i = Math.max(0, Math.min(steps.length - 1, i));
   S.step = i;
@@ -237,7 +256,7 @@ function applyVisibility() {
   showcase.visible = m === 'exterior';
   layoutCompare();
   inter.group.visible = m === 'interior' || occl;
-  an.group.visible = m === 'insercion' || m === 'verificacion' || m === 'practica' || (cl && !occl);
+  an.group.visible = m === 'insercion' || m === 'tecnica' || m === 'verificacion' || m === 'practica' || (cl && !occl);
   mols.vvp.group.visible = m === 'molecular' && MOLECULE_TABS[S.molTab].src === 'vvp';
   mols.foley.group.visible = m === 'molecular' && MOLECULE_TABS[S.molTab].src === 'foley';
   scene.background.set(m === 'molecular' ? 0x070b18 : an.group.visible ? 0x0c1220 : 0x0a1020);
@@ -246,12 +265,14 @@ function enterMode(id) {
   S.mode = id; S.step = 0; S.selected = null; clearHighlight(); stepAnim = null;
   if (id !== 'viaje' && jui.active) jui.stop();
   if (id !== 'practica' && pui.active) prac?.stop();
+  if (id !== 'tecnica' && pro.active) pro.stop();
   controls.minDistance = 2; controls.maxDistance = 2500;
   if (id === 'exterior') flyTo(...CAM.exterior);
   if (id === 'interior') { inter.build(B().tipo); Object.assign(inter.st, interiorSteps()[0].st); flyTo(inter.camera.pos, inter.camera.target); }
   if (id === 'molecular') { molScene().build(molMat().kind); flyTo(molScene().camera.pos, molScene().camera.target); }
   if (id === 'insercion') { Object.assign(an.st, insStateAt(0)); goStep(0, true); }
   if (id === 'verificacion') { Object.assign(an.st, verifState()); flyTo(...CAM.overview); }
+  if (id === 'tecnica') { Object.assign(an.st, insStateAt(0)); startProcedure(0); }
   if (id === 'complicaciones') clinicSet({ kind: S.comp, t: 0.7 });
   if (id === 'error') goStep(0, true);
   applyVisibility();
@@ -309,6 +330,7 @@ canvas.addEventListener('pointerup', e => {
 const tagsEl = $('#tags');
 let tags = [];
 function sceneLabels() {
+  if (S.mode === 'tecnica') return [];
   if (an.group.visible) { an.group.updateMatrixWorld(true); return an.labels(); }
   if (inter.group.visible) return inter.labels();
   return [];
@@ -366,10 +388,11 @@ function renderTop() {
     const cal = B().calibres;
     if (!cal.includes(S.fr)) S.fr = cal.reduce((a, c) => Math.abs(c - S.fr) < Math.abs(a - S.fr) ? c : a, cal[0]);
     S.selected = null; rebuildDevice(); renderTop();
+    if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
     if (S.mode === 'interior') enterMode('interior'); else { renderPanel(); renderTags(); }
   });
   document.querySelectorAll('#gauges .gchip').forEach(b => b.onclick = () => {
-    if (b.disabled) return; S.fr = +b.dataset.g; rebuildDevice(); renderTop(); renderPanel(); renderTags();
+    if (b.disabled) return; S.fr = +b.dataset.g; rebuildDevice(); renderTop(); renderPanel(); renderTags(); if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
 }
 function renderNav() {
@@ -453,6 +476,14 @@ function renderPanel() {
     if (S.step === 8) h += `<div class="card note">En la vista: radiografía con la punta en el estómago, bajo el diafragma. Revisa todos los métodos en <b>Verificar posición</b>.</div>`;
     h += `<p class="small muted">Corte sagital esquemático. Tubo de ${esc(b.corto)} ${S.fr} Fr.</p>`;
   }
+  if (m === 'tecnica') {
+    const s = TSTEPS()[S.step];
+    if (!s) h += `<div class="card note">Cargando la escena clínica…</div>`;
+    else {
+      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente)}</p></div>`;
+      h += `<div class="card note">Arrastra para girar la escena. La ventana superior muestra el mismo momento dentro del cuerpo. Maniquí de simulación; sonda de ${S.fr} Fr (${esc(B().corto.toLowerCase())}).</div>`;
+    }
+  }
   if (m === 'verificacion') {
     const [cls, txt] = verifResult();
     h += `<div class="card"><div class="eyebrow">1 · ¿Dónde quedó la punta? (en la vida real no lo sabes)</div><div class="seg" role="group" aria-label="Posición de la punta">${Object.entries(TIPS).map(([k, v]) => `<button data-tip="${k}" class="${k === S.vTip ? 'active' : ''}">${v}</button>`).join('')}</div></div>`;
@@ -491,7 +522,7 @@ function renderPanel() {
 
 function renderTimeline() {
   const tl = $('#timeline');
-  const steps = S.mode === 'interior' ? interiorSteps() : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : null;
+  const steps = S.mode === 'interior' ? interiorSteps() : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : S.mode === 'tecnica' ? TSTEPS() : null;
   tl.hidden = !steps;
   if (!steps) return;
   tl.querySelector('.steps').innerHTML = steps.map((s, i) => `<button class="${i === S.step ? 'active' : i < S.step ? 'done' : ''}" data-i="${i}" title="${esc(s.t)}"><span>${i + 1}</span><em>${esc(s.t)}</em></button>`).join('');
@@ -504,7 +535,8 @@ $('#next').onclick = () => { S.playing = false; goStep(S.step + 1); };
 $('#play').onclick = () => {
   S.playing = !S.playing;
   if (S.mode === 'error') { S.playing = false; goStep((S.step + 1) % ERRORS.length); return; }
-  const n = (S.mode === 'interior' ? interiorSteps() : INSERTION_STEPS).length;
+  const n = (S.mode === 'interior' ? interiorSteps() : S.mode === 'tecnica' ? TSTEPS() : INSERTION_STEPS).length;
+  if (S.mode === 'tecnica') { pro.setPlaying(S.playing); if (S.playing && pro.u >= 1) goStep(S.step >= n - 1 ? 0 : S.step + 1); else renderTimeline(); return; }
   if (S.playing) goStep(S.step >= n - 1 ? 0 : S.step + 1); else renderTimeline();
 };
 
@@ -541,6 +573,15 @@ function resize() {
   renderer.setSize(w, h, false);
   fitCamera(camera, w, h);
 }
+const _iv = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), init: false };
+function insetView(k, dt) {
+  const to = insStateAt(k);
+  const a = Math.min(1, dt * 1.6);
+  if (to.route !== an.st.route) { an.st.route = to.route; an.st.d = Math.min(an.st.d, L[to.route]); }
+  for (const key in to) { const v = to[key]; if (typeof v !== 'number' || key.startsWith('_')) continue; const c = an.st[key] ?? v; an.st[key] = c + (v - c) * a; }
+  _iv.pos.lerp(new THREE.Vector3(...to.cam[0]), _iv.init ? a : 1); _iv.tgt.lerp(new THREE.Vector3(...to.cam[1]), _iv.init ? a : 1); _iv.init = true;
+  return { scene, pos: _iv.pos, tgt: _iv.tgt, fov: 35 };
+}
 function loop(ts) {
   timer.update(ts);
   const dtReal = Math.min(timer.getDelta(), 0.25), dt = Math.min(dtReal, 0.05), t = timer.getElapsed();
@@ -561,6 +602,7 @@ function loop(ts) {
   for (const m of Object.values(mols)) if (m.group.visible) { m.update(dt, t); m.group.rotation.y = Math.sin(t * 0.15) * 0.35; }
   labelT += dt; if (labelT > 0.25) { labelT = 0; refreshLabels(); }
   if (jui.active) { jui.frame(renderer, dtReal, t); requestAnimationFrame(loop); return; }
+  if (pro.active) { pro.render(renderer, dtReal, t, insetView); requestAnimationFrame(loop); return; }
   controls.update();
   renderer.render(scene, camera);
   updateTags();
@@ -573,7 +615,7 @@ function loop(ts) {
 let routeReady = false;
 function syncRoute() {
   if (!routeReady) return;
-  const stepish = S.mode === 'molecular' ? S.molTab : S.mode === 'complicaciones' ? S.comp : S.mode === 'verificacion' ? S.vMethod : (S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') ? S.step + 1 : 0;
+  const stepish = S.mode === 'molecular' ? S.molTab : S.mode === 'complicaciones' ? S.comp : S.mode === 'verificacion' ? S.vMethod : (S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error' || S.mode === 'tecnica') ? S.step + 1 : 0;
   writeRoute(['sng', S.mode, stepish, S.brand, S.fr, S.mode === 'verificacion' ? S.vTip : '']);
 }
 function applyRoute(r) {
@@ -592,6 +634,7 @@ function applyRoute(r) {
   const mode = MODES.some(m => m.id === r.mode) ? r.mode : S.mode;
   if (mode !== S.mode || dev || r.mode) enterMode(mode);
   if ((S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') && /^[1-9]\d*$/.test(r.step || '')) goStep(+r.step - 1, true);
+  if (S.mode === 'tecnica' && /^[1-9]\d*$/.test(r.step || '')) { if (proc && pro.active) goStep(+r.step - 1, true); else startProcedure(+r.step - 1); }
   if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 }
 
@@ -601,5 +644,5 @@ enterMode('exterior');
 applyRoute(readRoute('sng'));
 routeReady = true; syncRoute();
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('sng')), an, inter, device: () => device, clinicSet };
+window.__atlas = { pro, prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('sng')), an, inter, device: () => device, clinicSet };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });
