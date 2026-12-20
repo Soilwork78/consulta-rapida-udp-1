@@ -236,6 +236,7 @@ export const MODES = [
   { id: 'calibre', label: 'Calibre y flujo', escala: '× 10', unidad: 'mm · hemodinámica', pregunta: '¿Por qué importa el calibre?' },
   { id: 'biomaterial', label: 'Biomaterial a 37 °C', escala: '× 20', unidad: 'mm – µm', pregunta: '¿Por qué ese material?' },
   { id: 'molecular', label: 'Molecular', escala: '× 10 000 000', unidad: 'nanómetros', pregunta: '¿Qué pasa a nivel molecular?' },
+  { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se instala correctamente?' },
   { id: 'insercion', label: 'Inserción en la vena', escala: 'in vivo', unidad: 'mm', pregunta: '¿Cómo se usa y por qué cada paso?' },
   { id: 'practica', label: 'Hazlo tú', escala: 'in vivo', unidad: 'tus manos', pregunta: '¿Qué pasa si cambio el ángulo?' },
   { id: 'viaje', label: 'Viaje en la punta', escala: 'primera persona', unidad: 'mm', pregunta: '¿Qué atraviesa el catéter?' },

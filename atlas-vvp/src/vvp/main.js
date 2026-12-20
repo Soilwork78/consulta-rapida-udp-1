@@ -15,6 +15,8 @@ import { createVvpPractice } from './practice.js';
 import { arCardHTML, bindAR } from '../shared/ar.js';
 import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
+import { createProcedureView } from '../shared/procedure.js';
+import { buildVvpProcedure } from './procedure.js';
 
 const $ = s => document.querySelector(s);
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -57,6 +59,10 @@ const clinic = createClinicScene(); scene.add(clinic.group);
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 const jui = createJourneyUI({ canvas });
 const pui = createPracticeUI();
+const pro = createProcedureView({ canvas });
+let proc = null, procKey = '', procLoading = false;
+const TSTEPS = () => proc?.steps || [];
+const isStepMode = m => m === 'interior' || m === 'insercion' || m === 'error' || m === 'tecnica';
 let prac = null;
 function startJourney() { jui.start(vvpJourney({ gauge: S.gauge }), { title: 'Viaje en la punta del catéter', mapLabel: 'Corte: piel → vena', fmt: s => `${s.toFixed(1).replace('.', ',')} mm`, onZone: () => renderPanel() }); }
 
@@ -156,6 +162,12 @@ function goStep(i, instant = false) {
     clinic.set(ERRORS[S.step].escena); S.playing = false;
     renderTimeline(); renderPanel(); renderTags(); return;
   }
+  if (S.mode === 'tecnica') {
+    if (!proc) return;
+    S.step = Math.max(0, Math.min(TSTEPS().length - 1, i));
+    pro.go(S.step, instant); pro.setPlaying(S.playing);
+    renderTimeline(); renderPanel(); return;
+  }
   const steps = S.mode === 'interior' ? INTERIOR_STEPS : INSERTION_STEPS;
   i = Math.max(0, Math.min(steps.length - 1, i));
   S.step = i;
@@ -205,11 +217,12 @@ function applyModeState(keepCamera = false) {
   layoutCompare();
   bio.group.visible = m === 'biomaterial';
   mol.group.visible = m === 'molecular';
-  ins.group.visible = m === 'insercion' || m === 'practica';
+  ins.group.visible = m === 'insercion' || m === 'practica' || m === 'tecnica';
+  if (m !== 'tecnica' && pro.active) { pro.stop(); controls.enabled = true; }
   if (m !== 'practica' && pui.active) prac?.stop();
   clinic.group.visible = m === 'complicaciones' || m === 'error';
   if (m !== 'viaje' && jui.active) jui.stop();
-  scene.background.set(m === 'molecular' ? 0x070b18 : m === 'insercion' ? 0x0c1220 : 0x0a1020);
+  scene.background.set(m === 'molecular' ? 0x070b18 : (m === 'insercion' || m === 'tecnica') ? 0x0c1220 : 0x0a1020);
   if (clinic.group.visible) { controls.minDistance = 2; controls.maxDistance = 400; controls.enabled = true; if (!keepCamera) flyTo(clinic.camera.pos, clinic.camera.target); }
   if (!device) return;
   device.setClip(m === 'interior' ? [clipPlane] : null);
@@ -233,6 +246,18 @@ function applyModeState(keepCamera = false) {
   if (m === 'molecular') flyTo(mol.camera.pos, mol.camera.target);
 }
 
+async function startProcedure(step = 0) {
+  const k = S.gauge + '|' + S.brand;
+  controls.enabled = false;
+  if (!proc || procKey !== k) {
+    if (procLoading) return; procLoading = true; renderPanel();
+    proc = await buildVvpProcedure({ gauge: S.gauge, brand: S.brand }); procKey = k; procLoading = false;
+  }
+  if (S.mode !== 'tecnica') return;
+  pro.start(proc, { step, onDone: () => { if (S.playing) setTimeout(() => { if (!S.playing || S.mode !== 'tecnica') return; if (S.step < TSTEPS().length - 1) goStep(S.step + 1); else { S.playing = false; pro.setPlaying(false); renderTimeline(); } }, 1200); } });
+  S.step = step; pro.setPlaying(S.playing);
+  renderTimeline(); renderPanel();
+}
 function enterMode(id) {
   S.mode = id; S.step = 0; S.selected = null; clearHighlight();
   if (id === 'insercion') { Object.assign(ins.st, insStateAt(0)); ins.st.flash = 0; }
@@ -243,6 +268,7 @@ function enterMode(id) {
   if (id === 'complicaciones') clinic.set({ kind: S.comp, t: 0.4 });
   if (id === 'error') goStep(0, true);
   if (id === 'viaje') startJourney();
+  if (id === 'tecnica') startProcedure();
   if (id === 'practica') {
     prac = prac || createVvpPractice({ ins, ui: pui, brand: () => BRANDS[S.brand], onChange: () => renderPanel() });
     prac.start(); controls.minDistance = 4; flyTo([3, 7, 34], [3, -2.5, 0], 0.01);
@@ -395,10 +421,12 @@ function renderTop() {
     if (!cal.includes(S.gauge)) S.gauge = cal.reduce((a, c) => Math.abs(c - S.gauge) < Math.abs(a - S.gauge) ? c : a, cal[0]);
     S.selected = null; rebuildDevice(); renderTop(); renderPanel(); renderTags(); renderTimeline();
     if (S.mode === 'interior' || S.mode === 'insercion') goStep(S.step, true);
+    if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
   document.querySelectorAll('#gauges .gchip').forEach(b => b.onclick = () => {
     if (b.disabled) return; S.gauge = +b.dataset.g; rebuildDevice(); renderTop(); if (S.mode === 'viaje') startJourney(); renderPanel(); renderTags();
     if (S.mode === 'interior' || S.mode === 'insercion') goStep(S.step, true);
+    if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
 }
 
@@ -577,6 +605,14 @@ function renderPanel() {
   if (m === 'error') h += errorPanelHTML(ERRORS, S.step, S.errAns, S.errFix);
   if (m === 'practica' && prac) h += prac.panelHTML();
   if (m === 'viaje') h += journeyPanelHTML(jui.J, { note: `Catéter ${S.gauge} G (${GAUGES[S.gauge].od} mm) en una vena de ${(1.6 * 2 * 1.19).toFixed(1).replace('.', ',')} mm con ligadura, a 4 mm de profundidad: las mismas medidas de la escena de inserción. Los glóbulos rojos están aumentados unas 30 veces y la sangre se dibuja transparente para poder ver; en la realidad es opaca.` });
+  if (m === 'tecnica') {
+    if (!proc || procLoading) h += `<div class="card"><p>Preparando la escena clínica…</p></div>`;
+    else {
+      const s = TSTEPS()[S.step];
+      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente)}</p></div>`;
+      h += `<div class="card note">Escena 1:1 con catéter ${S.gauge} G. Arrastra para girar la cámara. ${s.inset != null ? 'La ventana superior muestra lo mismo por dentro del brazo.' : ''}</div>`;
+    }
+  }
   if (m === 'insercion') {
     const s = INSERTION_STEPS[S.step];
     h += `<div class="card step"><div class="eyebrow">Paso ${S.step + 1} de ${INSERTION_STEPS.length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p></div>`;
@@ -620,7 +656,7 @@ function legendFor(kind) {
 
 function renderTimeline() {
   const tl = $('#timeline');
-  const steps = S.mode === 'interior' ? INTERIOR_STEPS : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : null;
+  const steps = S.mode === 'interior' ? INTERIOR_STEPS : S.mode === 'insercion' ? INSERTION_STEPS : S.mode === 'error' ? ERRORS : S.mode === 'tecnica' ? TSTEPS() : null;
   tl.hidden = !steps;
   if (!steps) return;
   tl.querySelector('.steps').innerHTML = steps.map((s, i) => `<button class="${i === S.step ? 'active' : i < S.step ? 'done' : ''}" data-i="${i}" title="${esc(s.t)}"><span>${i + 1}</span><em>${esc(s.t)}</em></button>`).join('');
@@ -632,7 +668,8 @@ $('#prev').onclick = () => { S.playing = false; goStep(S.step - 1); };
 $('#next').onclick = () => { S.playing = false; goStep(S.step + 1); };
 $('#play').onclick = () => {
   S.playing = !S.playing;
-  const n = (S.mode === 'interior' ? INTERIOR_STEPS : INSERTION_STEPS).length;
+  const n = (S.mode === 'interior' ? INTERIOR_STEPS : S.mode === 'tecnica' ? TSTEPS() : INSERTION_STEPS).length;
+  pro.setPlaying(S.playing);
   if (S.playing) goStep(S.step >= n - 1 ? 0 : S.step + 1); else renderTimeline();
 };
 
@@ -669,6 +706,15 @@ function resize() {
   renderer.setSize(w, h, false);
   fitCamera(camera, w, h);
 }
+const _iv = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
+function insetView(k, dt) {
+  const to = insStateAt(k);
+  const a = Math.min(1, dt * 2.2);
+  for (const key in to) { if (key === 'cam' || key === 'tgt') continue; const c = ins.st[key] ?? to[key]; ins.st[key] = c + (to[key] - c) * a; }
+  if (k >= 4) ins.st.flash = Math.min(1, (ins.st.flash || 0) + dt);
+  _iv.pos.lerp(new THREE.Vector3(...to.cam), _iv.init ? a : 1); _iv.tgt.lerp(new THREE.Vector3(...to.tgt), _iv.init ? a : 1); _iv.init = true;
+  return { scene, pos: _iv.pos, tgt: _iv.tgt, fov: 35 };
+}
 function loop(ts) {
   timer.update(ts);
   const dtReal = Math.min(timer.getDelta(), 0.25), dt = Math.min(dtReal, 0.05), t = timer.getElapsed();
@@ -699,6 +745,7 @@ function loop(ts) {
   if (ins.group.visible) ins.update(dt, t);
   if (clinic.group.visible) { if (S.mode === 'complicaciones') clinic.st.ratio = GAUGES[S.gauge].od / 4; clinic.update(dt, t); clinicTagT += dt; if (clinicTagT > 0.3) { clinicTagT = 0; refreshClinicTags(); } }
   if (jui.active) { jui.frame(renderer, dtReal, t); requestAnimationFrame(loop); return; }
+  if (pro.active) { pro.render(renderer, dtReal, t, insetView); requestAnimationFrame(loop); return; }
   controls.update();
   renderer.render(scene, camera);
   updateTags();
@@ -712,7 +759,7 @@ function loop(ts) {
 let routeReady = false;
 function syncRoute() {
   if (!routeReady) return;
-  const stepish = S.mode === 'molecular' ? S.molTab : S.mode === 'complicaciones' ? S.comp : (S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') ? S.step + 1 : 0;
+  const stepish = S.mode === 'molecular' ? S.molTab : S.mode === 'complicaciones' ? S.comp : isStepMode(S.mode) ? S.step + 1 : 0;
   writeRoute(['vvp', S.mode, stepish, S.brand, S.gauge]);
 }
 function applyRoute(r) {
@@ -726,6 +773,7 @@ function applyRoute(r) {
   if (S.mode === 'molecular' && r.step && MOLECULES[r.step] && r.step !== S.molTab) {
     S.molTab = r.step; mol.build(S.molTab); if (S.molTab === 'sangre') flyTo([0, 26, 50], [0, 3, 0]);
   } else if (S.mode === 'complicaciones' && r.step && COMPLICATIONS.some(c => c.id === r.step) && r.step !== S.comp) { S.comp = r.step; clinic.set({ kind: S.comp, t: 0.4 }); }
+  else if (S.mode === 'tecnica' && /^[1-9]\d*$/.test(r.step || '')) { if (proc && pro.active) goStep(+r.step - 1, true); else startProcedure(+r.step - 1); }
   else if ((S.mode === 'interior' || S.mode === 'insercion' || S.mode === 'error') && /^[1-9]\d*$/.test(r.step || '')) goStep(+r.step - 1, true);
   renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
 }
@@ -741,5 +789,5 @@ applyRoute(readRoute('vvp'));
 routeReady = true; syncRoute();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { S, setMode, goStep, route: () => applyRoute(readRoute("vvp")), ins, device: () => device, prac: () => prac, camera, controls, showcase };
+window.__atlas = { pro, S, setMode, goStep, route: () => applyRoute(readRoute("vvp")), ins, device: () => device, prac: () => prac, camera, controls, showcase };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

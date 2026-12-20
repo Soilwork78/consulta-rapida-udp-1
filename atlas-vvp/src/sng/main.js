@@ -440,7 +440,7 @@ function renderPanel() {
     h += chainHTML(M.mol.cadena);
     const items = LEGENDS[M.kind] || [];
     h += `<div class="legend">${items.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')}</div>`;
-    h += `<p class="small muted">Modelo ilustrativo: posiciones esquemáticas y escala exagerada. Compara todos los materiales en la <a href="#materiales-${MAT_ID[S.molTab]}">biblioteca de materiales</a>.</p>`;
+    h += `<p class="small muted">Modelo ilustrativo: posiciones esquemáticas y escala exagerada.</p>`;
   }
   if (m === 'insercion') {
     const s = INSERTION_STEPS[S.step];
