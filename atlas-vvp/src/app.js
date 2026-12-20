@@ -5,6 +5,7 @@ const DEVICES = {
   vvp: { label: 'Vía venosa periférica', corto: 'VVP', load: () => import('./vvp/main.js') },
   foley: { label: 'Sonda Foley', corto: 'Foley', load: () => import('./foley/main.js') },
   sng: { label: 'Sonda nasogástrica', corto: 'SNG', load: () => import('./sng/main.js') },
+  asp: { label: 'Aspiración de secreciones por TET', corto: 'Aspiración', load: () => import('./asp/main.js') },
 };
 const h = location.hash.slice(1).split('-')[0].toLowerCase();
 const id = DEVICES[h] && !DEVICES[h].soon ? h : 'vvp';
