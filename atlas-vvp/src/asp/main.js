@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MODES, ETT, FR_SIZES, maxFr, pickFr, occl, INSIDE, PRESION, SRC, DISCLAIMER, FUENTE } from './data.js';
+import { MODES, ETT, FR_SIZES, maxFr, pickFr, occl, INSIDE, PRESION, SRC, DISCLAIMER, FUENTE, PRESION_NTS, NTS_CONTRA, DISCLAIMER_SINTET } from './data.js';
+import { buildSinTetProcedure } from './sintet.js';
+import { createAnatomyScene } from '../sng/scenes.js';
 import { createAirwayScene } from './airway.js';
 import { buildAspProcedure } from './procedure.js';
 import { createProcedureView } from '../shared/procedure.js';
@@ -38,8 +40,8 @@ const pro = createProcedureView({ canvas });
 const procs = {}; let procKey = '';
 const PSTEPS = () => pro.P?.steps || [];
 async function startProcedure(step = 0) {
-  const kind = S.mode, k = kind + '|' + S.ett + '|' + S.fr;
-  if (!procs[k]) procs[k] = buildAspProcedure({ kind, ett: S.ett, fr: S.fr });
+  const kind = S.mode, k = kind === 'sintet' ? 'sintet' : kind + '|' + S.ett + '|' + S.fr;
+  if (!procs[k]) procs[k] = kind === 'sintet' ? buildSinTetProcedure({ fr: 12 }) : buildAspProcedure({ kind, ett: S.ett, fr: S.fr });
   const P = await procs[k];
   if (S.mode !== kind) return;
   procKey = k;
@@ -47,7 +49,7 @@ async function startProcedure(step = 0) {
   S.step = step; pro.setPlaying(S.playing);
   renderTimeline(); renderPanel();
 }
-const isPro = () => S.mode === 'materiales' || S.mode === 'tecnica';
+const isPro = () => S.mode === 'materiales' || S.mode === 'tecnica' || S.mode === 'sintet';
 
 let fly = null;
 function flyTo(pos, target, dur = 1.4) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...pos), t1: new THREE.Vector3(...target), t: 0, dur }; }
@@ -133,6 +135,7 @@ function updateTags() {
 // UI
 function renderTop() {
   $('#brands').hidden = true;
+  if (S.mode === 'sintet') { $('#gauges').innerHTML = '<span class="frlab">Sin vía aérea artificial · sonda 12 Fr</span>'; return; }
   $('#gauges').innerHTML = '<span class="frlab">TET</span>' + ETT.map(m => `<button class="gchip ett ${m === S.ett ? 'active' : ''}" data-g="${m}" title="Tubo endotraqueal de ${n1(m.toFixed(1))} mm de diámetro interno" style="--gc:#7dd3fc">${n1(m.toFixed(1))}</button>`).join('') + '<span class="frlab">mm</span>';
   document.querySelectorAll('#gauges .gchip').forEach(b => b.onclick = () => {
     S.ett = +b.dataset.g; S.fr = pickFr(S.ett); syncAw(); renderTop(); renderPanel(); renderSlider();
@@ -160,12 +163,20 @@ function sizeCard() {
 }
 function renderPanel() {
   const m = S.mode;
-  $('#panelHead').innerHTML = `<div class="eyebrow">Procedimiento · sistema abierto</div><h2>Aspiración por TET</h2><p class="prod">Adulto intubado · técnica a cuatro manos · TET ${n1(S.ett.toFixed(1))} mm, sonda ${S.fr} Fr</p>`;
+  const sin = m === 'sintet';
+  $('#panelHead').innerHTML = sin
+    ? `<div class="eyebrow">Procedimiento · sin vía aérea artificial</div><h2>Aspiración oral y nasofaríngea</h2><p class="prod">Adulto consciente · un operador · Yankauer y sonda estéril 12 Fr</p>`
+    : `<div class="eyebrow">Procedimiento · sistema abierto</div><h2>Aspiración por TET</h2><p class="prod">Adulto intubado · técnica a cuatro manos · TET ${n1(S.ett.toFixed(1))} mm, sonda ${S.fr} Fr</p>`;
   let h = '';
   if (isPro()) {
     const s = PSTEPS()[S.step];
-    if (s) h += `<div class="card step"><div class="eyebrow">${m === 'tecnica' ? 'Técnica' : 'Materiales'} · paso ${S.step + 1} de ${PSTEPS().length}${s.who ? ' · <span class="who">' + esc(s.who) + '</span>' : ''}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente || FUENTE)}</p></div>`;
+    if (s) h += `<div class="card step"><div class="eyebrow">${m === 'tecnica' ? 'Técnica' : m === 'sintet' ? 'Sin TET' : 'Materiales'} · paso ${S.step + 1} de ${PSTEPS().length}${s.who ? ' · <span class="who">' + esc(s.who) + '</span>' : ''}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente || FUENTE)}</p></div>`;
     if (m === 'tecnica') h += `<div class="card note"><b>Cuatro manos:</b> <span class="sw a"></span> operador <b>A</b>, guantes estériles: solo toca la sonda. <span class="sw b"></span> operador <b>B</b>, guantes de procedimiento: circuito, ventilador, vacío y monitor. Arrastra para girar; la ventana superior muestra lo que ocurre dentro del tubo.</div>`;
+    if (sin) {
+      h += `<div class="card"><div class="eyebrow">Presión de aspiración · AARC 2004</div><ul class="feat">${PRESION_NTS.map(([a, b]) => `<li><b>${a}</b><span>${b} mmHg</span></li>`).join('')}</ul><p class="why">Nunca más de 150 mmHg; succión máx. 15 s por pase y solo al retirar.</p></div>`;
+      h += `<div class="card"><div class="eyebrow">Contraindicaciones de la vía nasal</div><p><b>Absoluta:</b> ${esc(NTS_CONTRA.absoluta)}.</p><p><b>Relativas:</b> ${esc(NTS_CONTRA.relativas)}</p></div>`;
+      h += `<div class="card note"><b>Orden:</b> boca primero con Yankauer; nariz con sonda estéril solo si la boca no basta. La sonda que pasó por la boca no vuelve a la nariz.<br><b>Nasotraqueal:</b> llevar la sonda hasta la tráquea es otro procedimiento, a ciegas y con más riesgos (hipoxemia, arritmias, laringoespasmo). La AARC lo reserva para personal entrenado y recomienda una cánula nasofaríngea si se repite con frecuencia.</div>`;
+    }
     if (m === 'materiales') h += `<div class="card note">Recorre el carro de procedimiento: cada insumo explica <b>por qué</b> está ahí. Cambia el TET arriba para ver qué sonda corresponde.</div>`;
   }
   if (m === 'calibre') {
@@ -184,9 +195,11 @@ function renderPanel() {
       <li><b>Suero fisiológico</b><span>en general, no instilar</span></li></ul></div>`;
     h += `<div class="legend"><span><i style="background:#e6d27a"></i>Secreciones</span><span><i style="background:#9fe8ff"></i>Aire que entra alrededor de la sonda</span><span><i style="background:#e8909a"></i>Mucosa traqueal</span></div>`;
   }
-  h += `<div class="card note"><b>Sistema cerrado:</b> la sonda queda dentro de una funda conectada al circuito y no se desconecta el ventilador. La AARC 2022 considera seguros y eficaces ambos sistemas en adultos; el cerrado evita la pérdida de PEEP al desconectar.</div>`;
+  if (!sin) h += `<div class="card note"><b>Sistema cerrado:</b> la sonda queda dentro de una funda conectada al circuito y no se desconecta el ventilador. La AARC 2022 considera seguros y eficaces ambos sistemas en adultos; el cerrado evita la pérdida de PEEP al desconectar.</div>`;
   $('#panelBody').innerHTML = h;
-  $('#panelFoot').innerHTML = `<a href="${SRC.aarc}" target="_blank" rel="noopener">AARC 2022 · Respir Care 67(2):258 ↗</a> · <a href="${SRC.aarc2010}" target="_blank" rel="noopener">AARC 2010 ↗</a><p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = (sin
+    ? `<a href="${SRC.nts}" target="_blank" rel="noopener">AARC 2004 · Respir Care 49(9):1080 ↗</a> · <a href="${SRC.openrn}" target="_blank" rel="noopener">Open RN Nursing Skills, cap. 22 ↗</a><p>${esc(DISCLAIMER_SINTET)}</p>`
+    : `<a href="${SRC.aarc}" target="_blank" rel="noopener">AARC 2022 · Respir Care 67(2):258 ↗</a> · <a href="${SRC.aarc2010}" target="_blank" rel="noopener">AARC 2010 ↗</a><p>${esc(DISCLAIMER)}</p>`) + `${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
 }
 function renderTimeline() {
@@ -228,7 +241,36 @@ function resize() {
   fitCamera(camera, w, h);
 }
 const _iv = { pos: new THREE.Vector3(-70, 30, 170), tgt: new THREE.Vector3(-62, 0, 0) };
+// Inset de la técnica sin TET: corte sagital de cabeza y cuello (mm), con Yankauer o sonda nasal.
+let nas = null;
+function nasal() {
+  if (nas) return nas;
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x0c1220); sc.environment = scene.environment;
+  sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a1420, 0.9));
+  const kl = new THREE.DirectionalLight(0xffffff, 1.6); kl.position.set(60, 200, 160); sc.add(kl);
+  const an = createAnatomyScene(); sc.add(an.group);
+  Object.assign(an.st, { route: 'air', ext: 0, nex: 0, tube: 1, fr: 12, angle: 90, d: 0 });
+  // longitud hasta la orofaringe en el trayecto nasal
+  let dph = 0; const tmp = new THREE.Vector3();
+  for (let s = 0; s < an.lens.air; s += 1) { an.pointAt('air', s, tmp); if (tmp.y < -66) { dph = s; break; } }
+  const yM = new THREE.MeshPhysicalMaterial({ color: 0xf2fbff, roughness: 0.1, clearcoat: 0.8 });
+  const yc = new THREE.CatmullRomCurve3([[150, -46], [118, -36], [96, -28], [66, -19], [38, -19], [16, -30], [6, -50]].map(p => new THREE.Vector3(p[0], p[1], 4)));
+  const yk = new THREE.Mesh(new THREE.TubeGeometry(yc, 80, 3.2, 12), yM); an.body.add(yk);
+  nas = { sc, an, dph, yk };
+  return nas;
+}
+function insetSinTet(k, dt, t, u) {
+  const { sc, an, dph, yk } = nasal();
+  yk.visible = k === 5;
+  an.st.tube = k === 8 || k === 9 ? 1 : 0;
+  if (k === 8) an.st.d = dph * Math.min(1, u * 1.1);
+  if (k === 9) an.st.d = dph * (1 - u);
+  if (k === 5) yk.position.x = u < 0.15 ? 60 * (1 - u / 0.15) : u > 0.85 ? 60 * (u - 0.85) / 0.15 : 0;
+  an.update(dt, t); an.group.updateMatrixWorld(true);
+  return { scene: sc, pos: new THREE.Vector3(46, -24, 330), tgt: new THREE.Vector3(46, -24, 0), fov: 30 };
+}
 function insetView(k, dt, t, u) {
+  if (S.mode === 'sintet') return insetSinTet(k, dt, t, u);
   // estado de la vía aérea según el paso de la técnica
   syncAw();
   const st = aw.st; st.gap = 0; st.mode = 'sup';

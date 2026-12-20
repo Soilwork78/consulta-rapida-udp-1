@@ -8,10 +8,10 @@ import { makeBed, makeTray, labelTexture } from '../shared/props.js';
 import { buildMannequin } from '../shared/mannequin.js';
 import { SUPPLIES, TECH, FUENTE } from './data.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const STERILE = 0xeadcc2, NITRILE = 0x3f6fd1, BARE = 0xd9a07f;
 
-function flexTube(r, mat, radial = 10) {
+export function flexTube(r, mat, radial = 10) {
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat); mesh.castShadow = true;
   let curve = null, key = '';
   return {
@@ -35,18 +35,18 @@ function canvasTex(w, h) {
 }
 
 // Pantalla de un equipo: dibuja con `draw(ctx, w, h, data, time)` cuando cambia `data`.
-function screen(w, h, pxW, pxH, draw) {
+export function screen(w, h, pxW, pxH, draw) {
   const T = canvasTex(pxW, pxH);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: T.t, toneMapped: false }));
   let last = '';
   return { mesh: m, update(data, time, live = false) { const k = JSON.stringify(data) + (live ? Math.floor(time * 12) : ''); if (k === last) return; last = k; draw(T.x, pxW, pxH, data, time); T.t.needsUpdate = true; } };
 }
 
-function box(w, h, d, color, rough = 0.5, metal = 0.1) {
+export function box(w, h, d, color, rough = 0.5, metal = 0.1) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: metal, clearcoat: 0.3 }));
   m.castShadow = true; m.receiveShadow = true; return m;
 }
-function pack(w, d, lines, color = 0xf4f7fb) {
+export function pack(w, d, lines, color = 0xf4f7fb) {
   const g = new THREE.Group();
   const b = box(w, 0.5, d, color, 0.6, 0); g.add(b);
   const lab = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.86, d * 0.6), new THREE.MeshStandardMaterial({ map: labelTexture(lines), roughness: 0.7 }));
@@ -55,7 +55,7 @@ function pack(w, d, lines, color = 0xf4f7fb) {
 }
 
 // Monitor multiparámetro
-function drawMonitor(x, W, H, d, t) {
+export function drawMonitor(x, W, H, d, t) {
   x.fillStyle = '#05080f'; x.fillRect(0, 0, W, H);
   const wave = (y0, col, amp, f, kind) => {
     x.strokeStyle = col; x.lineWidth = 3; x.beginPath();
@@ -103,13 +103,13 @@ function drawVent(x, W, H, d, t) {
   x.fillStyle = '#e2e8f0'; x.font = 'bold 22px system-ui'; x.fillText('PEEP 5', W - 18, H - 22);
 }
 // Manómetro del regulador de vacío: 0 a −300 mmHg, zona roja más allá de −200 (adulto, AARC 2022)
-function gaugeTexture() {
+export function gaugeTexture(redFrom = -200, greenA = -80, greenB = -150) {
   const T = canvasTex(256, 256), x = T.x, W = 256, c = W / 2;
   x.fillStyle = '#f8fafc'; x.beginPath(); x.arc(c, c, 124, 0, Math.PI * 2); x.fill();
   x.lineWidth = 6; x.strokeStyle = '#334155'; x.stroke();
   const ang = v => Math.PI * 0.75 + (-v / 300) * Math.PI * 1.5;
-  x.lineWidth = 14; x.strokeStyle = '#ef4444'; x.beginPath(); x.arc(c, c, 100, ang(-200), ang(-300)); x.stroke();
-  x.strokeStyle = '#22c55e'; x.beginPath(); x.arc(c, c, 100, ang(-80), ang(-150)); x.stroke();
+  x.lineWidth = 14; x.strokeStyle = '#ef4444'; x.beginPath(); x.arc(c, c, 100, ang(redFrom), ang(-300)); x.stroke();
+  x.strokeStyle = '#22c55e'; x.beginPath(); x.arc(c, c, 100, ang(greenA), ang(greenB)); x.stroke();
   x.fillStyle = '#0f172a'; x.font = 'bold 20px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
   for (let v = 0; v >= -300; v -= 50) {
     const a = ang(v); x.lineWidth = 3; x.strokeStyle = '#0f172a';

@@ -6,7 +6,12 @@
 export const SRC = {
   aarc: 'https://doi.org/10.4187/respcare.09548',
   aarc2010: 'https://rc.rcjournal.com/content/55/6/758',
+  nts: 'https://www.aarc.org/wp-content/uploads/2014/08/09.04.1080.pdf',
+  openrn: 'https://www.ncbi.nlm.nih.gov/books/NBK593189/',
 };
+export const FUENTE_NTS = 'AARC 2004, aspiración nasotraqueal';
+export const FUENTE_ORN = 'Open RN Nursing Skills, cap. 22 (2023)';
+export const DISCLAIMER_SINTET = 'Escena esquemática con fines docentes: proporciones simplificadas. Representa a un adulto consciente sin vía aérea artificial. No reemplaza el protocolo local ni la indicación clínica.';
 export const FUENTE = 'AARC 2022 (Blakeman et al.)';
 export const DISCLAIMER = 'Escena esquemática con fines docentes: proporciones simplificadas. Representa a un adulto intubado y la aspiración abierta con dos operadores. No reemplaza el protocolo local ni la indicación clínica.';
 
@@ -15,6 +20,56 @@ export const MODES = [
   { id: 'calibre', label: 'Sonda vs. TET', escala: '× 6', unidad: 'milímetros · corte', pregunta: '¿Qué sonda corresponde a este tubo?' },
   { id: 'tecnica', label: 'Técnica a cuatro manos', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se aspira correctamente?' },
   { id: 'dentro', label: 'Dentro de la vía aérea', escala: '× 2', unidad: 'tráquea · carina', pregunta: '¿Qué pasa dentro del tubo?' },
+  { id: 'sintet', label: 'Sin TET: boca y nariz', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Y si el paciente no está intubado?' },
+];
+
+// Presión de aspiración sin vía aérea artificial (AARC 2004, nasotraqueal): no superar 150 mmHg.
+export const PRESION_NTS = [
+  ['Adultos', '100–150'], ['Niños', '100–120'], ['Lactantes', '80–100'], ['Neonatos', '60–80'],
+];
+export const NTS_CONTRA = {
+  absoluta: 'Epiglotitis o crup',
+  relativas: 'Fosas nasales obstruidas, epistaxis, trauma agudo de cabeza, cara o cuello, coagulopatía, laringoespasmo, vía aérea irritable o broncoespasmo, cirugía traqueal o gástrica alta reciente, infarto agudo de miocardio.',
+};
+
+// Técnica sin TET: oral con Yankauer y, si no basta, nasofaríngea con sonda estéril. Un operador.
+export const SINTET = [
+  { t: 'Valorar: ¿no puede toser las secreciones?', f: 'nts',
+    d: 'Se aspira cuando hay secreciones audibles o visibles que persisten pese al mejor esfuerzo de tos: gorgoteo, roncus, más trabajo respiratorio, inquietud o caída de la SpO₂. Primero se pide al paciente que tosa.',
+    porque: 'Aspirar sin vía aérea artificial es un procedimiento a ciegas y molesto, con riesgo de trauma, hipoxemia y arritmias. La guía lo reserva para cuando los métodos menos invasivos fallan.' },
+  { t: 'Descartar contraindicaciones de la vía nasal', f: 'nts',
+    d: 'Contraindicación absoluta: epiglotitis o crup. Relativas: fosas nasales obstruidas, epistaxis, trauma facial o de cráneo, coagulopatía, laringoespasmo, broncoespasmo.',
+    porque: 'La sonda roza los cornetes y la mucosa: sangra fácil en un paciente con coagulopatía, y en una epiglotitis o crup puede desencadenar un laringoespasmo y cerrar la vía aérea.' },
+  { t: 'Posición y protección', f: 'orn',
+    d: 'Paciente consciente en semi-Fowler; si está inconsciente, en decúbito lateral mirando al operador. Toalla sobre el pecho, monitor de SpO₂ y FC a la vista, elementos de protección personal.',
+    porque: 'La semi-Fowler facilita la tos y la expansión pulmonar; el decúbito lateral evita que el paciente inconsciente aspire si vomita. La aspiración puede provocar náuseas y salpicaduras.' },
+  { t: 'Ajustar el vacío: adulto 100–150 mmHg', f: 'nts',
+    d: 'Con la tubería ocluida, se ajusta el regulador: adultos 100–150 mmHg, niños 100–120, lactantes 80–100, neonatos 60–80. Nunca más de 150 mmHg.',
+    porque: 'Sin un tubo que proteja la mucosa, la succión actúa directo sobre ella. Por encima de 150 mmHg aumentan el trauma, la hipoxemia y las atelectasias.' },
+  { t: 'Oxigenar antes de aspirar', f: 'orn',
+    d: 'Se aumenta el oxígeno suplementario según protocolo y se pide al paciente que respire profundo varias veces.',
+    porque: 'La succión retira aire junto con las secreciones. Llegar con una reserva de oxígeno mayor reduce la hipoxemia, la causa principal de bradicardia y arritmias durante el procedimiento.' },
+  { t: 'Boca primero: Yankauer por el costado', f: 'orn',
+    d: 'La cánula Yankauer, rígida y con varios orificios, entra por el costado de la boca y avanza hacia la orofaringe sin presionar el fondo de la garganta. Succión máximo 15 s.',
+    porque: 'Las secreciones de la boca suelen ser espesas y la Yankauer las arrastra bien. Por el costado se evita el reflejo nauseoso y el vómito; la punta roma protege la mucosa.' },
+  { t: 'Si no basta: sonda estéril por la nariz', f: 'orn',
+    d: 'Se abre la sonda estéril y se calzan guantes estériles. La mano dominante es estéril y solo toca la sonda; la otra es limpia y controla la válvula y la tubería.',
+    porque: 'La sonda nasal puede llegar a la vía aérea baja, que es estéril, mientras la boca está colonizada. Por eso la sonda es estéril y una sonda que ya pasó por la boca no vuelve a la nariz.' },
+  { t: 'Comprobar succión y lubricar', f: 'orn',
+    d: 'Se humedece la sonda en agua estéril con la válvula ocluida para comprobar la succión. Luego se lubrican sus primeros 5–8 cm con lubricante hidrosoluble.',
+    porque: 'El lubricante hidrosoluble reduce la fricción con los cornetes y, si llega a la vía aérea, no causa neumonía lipoidea como uno oleoso.' },
+  { t: 'Introducir sin aspirar por el piso de la fosa nasal', f: 'orn',
+    d: 'Se retira la mascarilla. La sonda avanza sin succión por el piso de la fosa nasal, paralela al paladar y girándola entre los dedos, unos 13–15 cm en el adulto hasta la faringe.',
+    porque: 'El piso de la fosa nasal es el paso más amplio, bajo los cornetes. Dirigirla hacia arriba choca con ellos y hace sangrar. Sin succión al entrar no se lesiona la mucosa ni se roba oxígeno.' },
+  { t: 'Aspirar al retirar, girando: máx. 15 s', f: 'nts',
+    d: 'Se ocluye la válvula y se retira la sonda girándola. La succión dura como máximo 10–15 s por pase.',
+    porque: 'La guía aplica la succión solo al retirar. Girar la sonda reparte los orificios sobre toda la pared y evita que uno se adhiera a la mucosa. El límite de 15 s acota la hipoxemia.' },
+  { t: 'Reoxigenar y decidir otro pase', f: 'orn',
+    d: 'Se repone la mascarilla y se pide al paciente que respire profundo. Si persisten las secreciones, se espera 30–60 s antes de otro pase, hasta tres en total.',
+    porque: 'Entre pases la SpO₂ debe recuperarse. Pases seguidos sin pausa suman hipoxemia y estimulación vagal.' },
+  { t: 'Evaluar y registrar', f: 'nts',
+    d: 'Se ausculta de nuevo y se controlan SpO₂, FC y patrón respiratorio. Se registran cantidad, color y consistencia de las secreciones, sangrado y tolerancia.',
+    porque: 'La eficacia se mide por mejores ruidos respiratorios, mejor SpO₂ y menos trabajo respiratorio. El sangrado o las secreciones purulentas cambian el plan de cuidados.' },
 ];
 
 // Diámetro interno del TET (mm) disponible en el selector superior.
