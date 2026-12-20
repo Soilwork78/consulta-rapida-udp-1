@@ -36,6 +36,6 @@ export function bindLinkButton() {
 }
 
 // Trazabilidad: cuándo se contrastó el contenido con las fichas oficiales.
-export const VERIFIED = '19-12-2026';
+export const VERIFIED = '19 y 20-12-2026';
 export const REVIEW = 'pendiente';
 export const verifHTML = () => `<p class="verif">Fichas de fabricante y guías verificadas el ${VERIFIED}. Revisión por par experto: ${REVIEW}.</p>`;

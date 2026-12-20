@@ -3,7 +3,7 @@ import { isOwnWrite } from './route.js';
 const DEVICES = {
   vvp: { label: 'Vía venosa periférica', corto: 'VVP', load: () => import('./vvp/main.js') },
   foley: { label: 'Sonda Foley', corto: 'Foley', load: () => import('./foley/main.js') },
-  sng: { label: 'Sonda nasogástrica', corto: 'SNG', soon: true },
+  sng: { label: 'Sonda nasogástrica', corto: 'SNG', load: () => import('./sng/main.js') },
   materiales: { label: 'Biblioteca de materiales', corto: 'Materiales', load: () => import('./materiales/main.js') },
 };
 const h = location.hash.slice(1).split('-')[0].toLowerCase();

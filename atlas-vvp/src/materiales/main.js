@@ -79,7 +79,7 @@ function renderPanel() {
   $('#panelHead').innerHTML = `<div class="eyebrow">Biblioteca de materiales</div><h2>${esc(m.mol.nombre)}</h2><p class="prod">${esc(m.mol.sub)}</p>`;
   const items = LEGENDS[m.kind] || [];
   let h = items.length ? `<div class="legend">${items.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')}</div>` : '';
-  h += `<div class="card"><div class="eyebrow">Dónde aparece</div><p>${esc(m.rol)}.</p><p><b>Ventaja:</b> ${esc(m.ventaja)}.<br><b>Límite:</b> ${esc(m.limite)}.</p>${m.links.length ? `<div class="row2">${m.links.map(l => `<a class="chip" href="#${l.hash}">${esc(l.label)} →</a>`).join('')}</div>` : '<p class="muted">La sonda nasogástrica es el próximo dispositivo del atlas.</p>'}</div>`;
+  h += `<div class="card"><div class="eyebrow">Dónde aparece</div><p>${esc(m.rol)}.</p><p><b>Ventaja:</b> ${esc(m.ventaja)}.<br><b>Límite:</b> ${esc(m.limite)}.</p>${m.links.length ? `<div class="row2">${m.links.map(l => `<a class="chip" href="#${l.hash}">${esc(l.label)} →</a>`).join('')}</div>` : ''}</div>`;
   h += chainHTML(m.mol.cadena);
   h += `<div class="card"><div class="eyebrow">Comparación</div><div class="mtable"><table><thead><tr><th>Material</th><th>A 37 °C</th><th>Límite</th></tr></thead><tbody>${
     MATERIALS.map(x => `<tr class="${x.id === m.id ? 'on' : ''}" data-m="${x.id}"><th>${esc(x.corto)}<small>${esc(x.donde.join(' · '))}</small></th><td>${esc(x.rig37)}</td><td>${esc(x.limite)}</td></tr>`).join('')
