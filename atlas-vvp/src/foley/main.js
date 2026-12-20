@@ -11,6 +11,7 @@ import { createJourneyUI } from '../shared/journey-ui.js';
 import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
 import { foleyJourney } from './journey.js';
+import { stackPair, frame, labelAbove, compareCardHTML, bindCompare } from '../shared/compare.js';
 import { createPracticeUI } from '../shared/practice-ui.js';
 import { createFoleyPractice } from './practice.js';
 import { createCalibreScene, createBioScene, createMoleculeScene, createInsertionScene } from './scenes.js';
@@ -43,7 +44,7 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado
 // ---------------------------------------------------------------------------
-const S = { brand: 'folysil', fr: 16, vias: 2, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm', comp: 'uretra', errAns: null, errFix: false };
+const S = { brand: 'folysil', fr: 16, vias: 2, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm', comp: 'uretra', errAns: null, errFix: false, cmp: null };
 const canvasJ = document.querySelector('#scene');
 const jui = createJourneyUI({ canvas: canvasJ });
 const pui = createPracticeUI();
@@ -56,7 +57,22 @@ function startPractice() {
 }
 function startJourney() { const B = BRANDS[S.brand]; jui.start(foleyJourney({ sex: S.sex, fr: S.fr, color: new THREE.Color(B.color || '#f4e3c3').getHex(), silicone: B.base === 'silicona' }), { title: 'Viaje en la punta de la sonda', mapLabel: S.sex === 'm' ? 'Uretra masculina' : 'Uretra femenina', fmt: s => `${(Math.max(0, s - 60) / 10).toFixed(1).replace('.', ',')} cm desde el meato`, onZone: () => renderPanel() }); }
 const showcase = new THREE.Group(); scene.add(showcase);
-let device = null;
+let device = null, deviceB = null, cmpKey = '';
+const nearFr = (Bb, f) => Bb.calibres.reduce((a, c) => Math.abs(c - f) < Math.abs(a - f) ? c : a, Bb.calibres[0]);
+function layoutCompare() {
+  if (!device) return;
+  const key = [S.mode === 'exterior' && S.cmp, device.outer.uuid].join('|'); if (key === cmpKey) return; cmpKey = key;
+  if (deviceB) { showcase.remove(deviceB.outer); deviceB = null; }
+  device.outer.position.y = 0;
+  if (S.mode !== 'exterior' || !S.cmp) return;
+  deviceB = buildFoley(S.cmp, nearFr(BRANDS[S.cmp], S.fr), 2);
+  showcase.add(deviceB.outer); stackPair(device.outer, deviceB.outer, 1.6, 8);
+}
+function setCompare(v) {
+  S.cmp = v; layoutCompare();
+  if (S.cmp) { controls.maxDistance = 1500; const f = frame(showcase, 2.05, 2.3, 30); flyTo(f[0], f[1], 0.9); } else flyTo([12, 70, 470], [8, 0, 0], 0.9);
+  renderPanel(); renderTags();
+}
 const calibre = createCalibreScene(); scene.add(calibre.group);
 const bio = createBioScene(); scene.add(bio.group);
 const mol = createMoleculeScene(); scene.add(mol.group);
@@ -72,6 +88,8 @@ function rebuildDevice() {
   const bb = new THREE.Box3().setFromObject(device.outer);
   device.outer.position.x = -(bb.min.x + bb.max.x) / 2;
   showcase.add(device.outer);
+  if (S.cmp === S.brand) S.cmp = null;
+  layoutCompare();
   calibre.set(S.fr, S.brand, S.vias);
   ins.setDevice(S.brand, S.fr);
   highlightCache.clear();
@@ -187,6 +205,7 @@ function applyModeState(keepCamera = false) {
   if (m !== 'viaje' && jui.active) jui.stop();
   if (m !== 'practica' && pui.active) prac?.stop();
   showcase.visible = m === 'exterior' || m === 'interior';
+  layoutCompare();
   calibre.group.visible = m === 'calibre';
   bio.group.visible = m === 'biomaterial';
   mol.group.visible = m === 'molecular';
@@ -278,6 +297,10 @@ let tags = [];
 function renderTags() {
   tagsEl.innerHTML = ''; tags = [];
   if (!device) return;
+  if (S.mode === 'exterior' && deviceB) {
+    for (const [d, k] of [[device, S.brand], [deviceB, S.cmp]]) { const t = labelAbove(d.outer, `<b>${esc(BRANDS[k].corto)}</b><small>${d === device ? S.fr : nearFr(BRANDS[k], S.fr)} Fr · ${esc(BRANDS[k].base === 'silicona' ? 'silicona' : 'látex')}</small>`); tagsEl.appendChild(t.el); tags.push(t); }
+    return;
+  }
   if (S.mode === 'exterior' || S.mode === 'interior') {
     const order = ['tip', 'eyes', 'balloon', 'shaft', 'xray', 'drain', 'inflation', 'funnel', 'valve', 'irrigation'];
     let n = 1;
@@ -371,6 +394,22 @@ function partCard(k) {
   return `<div class="card part"><div class="eyebrow">Pieza seleccionada</div><h3>${esc(p.nombre)}</h3><p>${esc(p.que)}</p>
     <p class="mat"><b>Material:</b> ${esc(p.material)}</p>${note ? `<p class="note"><b>En ${esc(BRANDS[S.brand].corto)}:</b> ${esc(note)}</p>` : ''}${chainHTML(p.cadena)}</div>`;
 }
+function foleyCompareCard() {
+  const A = BRANDS[S.brand], Bb = S.cmp && BRANDS[S.cmp], fb = Bb && nearFr(Bb, S.fr);
+  return compareCardHTML({ key: 'cmp', title: 'Comparar lado a lado', none: 'Solo esta', cur: S.cmp,
+    opts: Object.keys(BRANDS).filter(k => k !== S.brand).map(k => [k, BRANDS[k].corto]),
+    heads: Bb ? [A.corto, Bb.corto] : null,
+    rows: Bb && [
+      ['Calibre mostrado', `${S.fr} Fr`, `${fb} Fr${fb !== S.fr ? ' (más cercano)' : ''}`],
+      ['Material', A.material, Bb.material],
+      ['Contiene látex', A.latex ? 'sí' : 'no', Bb.latex ? 'sí' : 'no'],
+      ['Balón', A.balon(S.fr, 2), Bb.balon(fb, 2)],
+      ['Vías disponibles', A.vias.join(' y '), Bb.vias.join(' y ')],
+      ['Calibres', A.calibres.join(' · ') + ' Fr', Bb.calibres.join(' · ') + ' Fr'],
+      ['Permanencia declarada', A.permanencia, Bb.permanencia],
+    ],
+    note: 'Resaltado: lo que cambia. Datos de las fichas oficiales enlazadas abajo; la alergia al látex obliga a usar silicona.' });
+}
 function frBox() {
   const B = BRANDS[S.brand], f = FR[S.fr];
   return `<div class="gbox"><span class="dot" style="background:${f.color}"></span><div><b>${S.fr} Fr · ${frMM(S.fr).toFixed(2).replace('.', ',')} mm de diámetro externo</b> — embudo ${esc(f.nombre)}${S.vias === 3 ? ' · 3 vías' : ' · 2 vías'}<br>
@@ -392,6 +431,7 @@ function renderPanel() {
   if (m === 'exterior') {
     h += frBox() + viasToggle();
     h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${B.rasgos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`;
+    h += foleyCompareCard();
     h += `<div class="card note">${esc(OPENFLO)}</div>`;
     h += `<p class="hint">Gira el modelo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así. El tubo está acortado: una sonda adulta mide ~40 cm.</p>`;
   }
@@ -464,6 +504,7 @@ function renderPanel() {
   if (m === 'practica' && prac) h += prac.panelHTML();
   if (m === 'viaje') h += journeyPanelHTML(jui.J, { note: `Sonda ${S.fr} Fr (${(S.fr / 3).toFixed(1).replace('.', ',')} mm) en un corte esquemático de la uretra ${S.sex === 'm' ? 'masculina (~20 cm, con el pene sostenido a 90°)' : 'femenina (~4 cm)'}. El diámetro de la uretra se dibuja distendido y la orina se ve transparente para poder mirar.`, extra: `<div class="seg" id="jsex"><button type="button" data-s="m" class="${S.sex === 'm' ? 'active' : ''}">Hombre</button><button type="button" data-s="f" class="${S.sex === 'f' ? 'active' : ''}">Mujer</button></div>` });
   $('#panelBody').innerHTML = h;
+  bindCompare((k, v) => setCompare(v));
   if (m === 'practica') document.querySelectorAll('#psex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex(S.sex); startPractice(); renderPanel(); });
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jsex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex?.(S.sex); startJourney(); renderPanel(); }); }
   $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="https://www.cdc.gov/infection-control/hcp/cauti/index.html" target="_blank" rel="noopener">Guía CDC/HICPAC ITU-CA ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion' || m === 'practica') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
@@ -562,6 +603,7 @@ function loop(ts) {
   if (showcase.visible && device) {
     if (S.mode === 'exterior' && !S.selected) showcase.rotation.y = Math.sin(t * 0.25) * 0.2; else showcase.rotation.y *= 0.95;
     device.apply(dt, t);
+    if (deviceB) deviceB.apply(dt, t);
   }
   if (bio.group.visible) {
     bio.update(dt, t); bioPanelT += dt;
@@ -624,5 +666,5 @@ applyRoute(readRoute('foley'));
 routeReady = true; syncRoute();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('foley')), setSex: (x) => { S.sex = x; ins.setSex(x); Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderPanel(); renderTags(); }, ins, device: () => device, bio, mol };
+window.__atlas = { camera, controls, showcase, prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('foley')), setSex: (x) => { S.sex = x; ins.setSex(x); Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderPanel(); renderTags(); }, ins, device: () => device, bio, mol };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

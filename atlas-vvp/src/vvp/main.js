@@ -42,12 +42,13 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado global
 // ---------------------------------------------------------------------------
-const S = { brand: 'cathena', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false };
+const S = { brand: 'cathena', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false, cmp: null, cmpG: null };
 
 // Escenarios
 const showcase = new THREE.Group(); scene.add(showcase);
-let device = null;
+let device = null, deviceB = null;
 const calibre = createCalibreScene(); scene.add(calibre.group);
+const calibreB = createCalibreScene(); scene.add(calibreB.group); calibreB.group.visible = false;
 const bio = createBioScene(); scene.add(bio.group);
 const mol = createMoleculeScene(); scene.add(mol.group);
 const ins = createInsertionScene(); scene.add(ins.group);
@@ -58,12 +59,49 @@ const pui = createPracticeUI();
 let prac = null;
 function startJourney() { jui.start(vvpJourney({ gauge: S.gauge }), { title: 'Viaje en la punta del catéter', mapLabel: 'Corte: piel → vena', fmt: s => `${s.toFixed(1).replace('.', ',')} mm`, onZone: () => renderPanel() }); }
 
+// Comparación lado a lado: segundo modelo (exterior) o segundo calibre (calibre)
+const nearestGauge = (B, g) => B.calibres.reduce((a, c) => Math.abs(c - g) < Math.abs(a - g) ? c : a, B.calibres[0]);
+let cmpKey = '';
+function layoutCompare() {
+  if (!device) return;
+  const key = [S.mode === 'exterior' && S.cmp, S.brand, S.gauge, device.outer.uuid].join('|');
+  if (key !== cmpKey) {
+  cmpKey = key;
+  if (deviceB) { showcase.remove(deviceB.outer); deviceB = null; }
+  device.outer.position.y = 0;
+  if (S.cmp && S.mode === 'exterior') {
+    deviceB = buildDevice(S.cmp, nearestGauge(BRANDS[S.cmp], S.gauge));
+    const ba = new THREE.Box3().setFromObject(device.outer), bb = new THREE.Box3().setFromObject(deviceB.outer);
+    const gap = Math.max(ba.max.y - ba.min.y, bb.max.y - bb.min.y) * 1.25 + 5;
+    deviceB.outer.position.x = -(bb.min.x + bb.max.x) / 2 + deviceB.outer.position.x;
+    device.outer.position.y = gap - (ba.min.y + ba.max.y) / 2;
+    deviceB.outer.position.y = -gap - (bb.min.y + bb.max.y) / 2;
+    showcase.add(deviceB.outer);
+  }
+  }
+  const cg = S.mode === 'calibre' && S.cmpG;
+  calibreB.group.visible = !!cg;
+  calibre.group.position.y = cg ? 5.5 : 0; calibreB.group.position.y = -5.5;
+  if (cg) { calibreB.setGauge(S.cmpG); calibreB.vein.D = calibre.vein.D; }
+}
+function setCompare(k, v) {
+  S[k] = v; layoutCompare();
+  if (S.mode === 'exterior') {
+    if (S.cmp) { controls.maxDistance = 400; const bb = new THREE.Box3().setFromObject(showcase), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); flyTo([c.x + 6, c.y + 10, Math.max(sz.x * 1.3, sz.y * 2.4) + 24], [c.x, c.y, 0], 0.9); }
+    else flyTo([8, 20, 92], [0, 0, 0], 0.9);
+  }
+  if (S.mode === 'calibre') flyTo(S.cmpG ? [16, 8, 62] : calibre.camera.pos, calibre.camera.target, 0.9);
+  renderPanel(); renderTags();
+}
 function rebuildDevice() {
+  if (S.cmp === S.brand) S.cmp = null;
+  if (S.cmpG === S.gauge) S.cmpG = null;
   if (device) showcase.remove(device.outer);
   device = buildDevice(S.brand, S.gauge);
   const bb = new THREE.Box3().setFromObject(device.outer);
   device.outer.position.x = -(bb.min.x + bb.max.x) / 2;
   showcase.add(device.outer);
+  layoutCompare();
   ins.setDevice(S.brand, S.gauge);
   if (S.mode === 'practica' && prac) prac.reset();
   calibre.setGauge(S.gauge);
@@ -163,6 +201,7 @@ function applyModeState(keepCamera = false) {
   const m = S.mode;
   showcase.visible = ['exterior', 'despiece', 'interior'].includes(m);
   calibre.group.visible = m === 'calibre';
+  layoutCompare();
   bio.group.visible = m === 'biomaterial';
   mol.group.visible = m === 'molecular';
   ins.group.visible = m === 'insercion' || m === 'practica';
@@ -272,6 +311,24 @@ let tags = [];
 function renderTags() {
   tagsEl.innerHTML = ''; tags = [];
   if (!device) return;
+  if (S.mode === 'exterior' && deviceB) {
+    for (const [d, k, g] of [[device, S.brand, S.gauge], [deviceB, S.cmp, nearestGauge(BRANDS[S.cmp], S.gauge)]]) {
+      const el = document.createElement('div'); el.className = 'lane-tag cmp';
+      el.innerHTML = `<b>${esc(BRANDS[k].corto)}</b><small>${g} G · ${esc(BRANDS[k].material)}</small>`;
+      const an = d.anchors.housing || d.anchors.hub;
+      showcase.updateMatrixWorld(true);
+      const w = an[0].localToWorld(an[1].clone()); w.y += 7;
+      tagsEl.appendChild(el); tags.push({ el, obj: d.outer, off: d.outer.worldToLocal(w) });
+    }
+    return;
+  }
+  if (S.mode === 'calibre' && S.cmpG) {
+    for (const [g, y] of [[S.gauge, 5.5], [S.cmpG, -5.5]]) {
+      const el = document.createElement('div'); el.className = 'lane-tag cmp';
+      el.innerHTML = `<b>${g} G · ${GAUGES[g].nombre}</b><small>Ø ${GAUGES[g].od.toFixed(1)} mm · ~${GAUGES[g].flujo} mL/min</small>`;
+      tagsEl.appendChild(el); tags.push({ el, world: new THREE.Vector3(-14, y + 3.4, 0) });
+    }
+  }
   if (S.mode === 'exterior' || S.mode === 'despiece' || S.mode === 'interior') {
     const order = ['tip', 'bevel', 'cannula', 'hub', 'wings', 'tab', 'septum', 'actuator', 'safety', 'extension', 'housing', 'vent'];
     let n = 1;
@@ -388,6 +445,45 @@ function gaugeBox() {
   const g = GAUGES[S.gauge], B = BRANDS[S.brand], f = flowFor(B, S.gauge), inj = injFor(B, S.gauge);
   return `<div class="gbox"><span class="dot" style="background:${g.color}"></span><div><b>${S.gauge} G · ${g.nombre}</b> — Ø ext ${g.od.toFixed(1)} mm · ${f.src ? '' : '~'}${f.v} mL/min por gravedad${f.src ? '' : ' (referencia)'}<br><small>Inyector: <span class="inj ${inj.cls}">${esc(inj.txt)}</span></small><br><small>${esc(g.usos)}</small></div></div>`;
 }
+const yes = v => v ? 'sí' : 'no';
+function compareBrandCard() {
+  const opts = Object.keys(BRANDS).filter(k => k !== S.brand);
+  let h = `<div class="card cmpcard"><div class="eyebrow">Comparar lado a lado</div><div class="chips" data-cmp="cmp"><button data-v="" class="${!S.cmp ? 'active' : ''}">Solo este</button>${opts.map(k => `<button data-v="${k}" class="${S.cmp === k ? 'active' : ''}">${esc(BRANDS[k].corto)}</button>`).join('')}</div>`;
+  if (S.cmp && BRANDS[S.cmp]) {
+    const A = BRANDS[S.brand], Bb = BRANDS[S.cmp], gA = S.gauge, gB = nearestGauge(Bb, S.gauge);
+    const fa = flowFor(A, gA), fb = flowFor(Bb, gB), ia = injFor(A, gA), ib = injFor(Bb, gB);
+    const rows = [
+      ['Calibre mostrado', `${gA} G`, `${gB} G${gB !== gA ? ' (más cercano)' : ''}`],
+      ['Material del catéter', A.material, Bb.material],
+      ['Flujo por gravedad', `${fa.src ? '' : '~'}${fa.v} mL/min`, `${fb.src ? '' : '~'}${fb.v} mL/min`],
+      ['Control de sangre', yes(A.controlSangre), yes(Bb.controlSangre)],
+      ['Extensión integrada', yes(A.extension), yes(Bb.extension)],
+      ['Inyector (TC)', ia.txt, ib.txt],
+      ['Calibres', A.calibres.join(' · ') + ' G', Bb.calibres.join(' · ') + ' G'],
+    ];
+    h += `<table class="cmpt"><thead><tr><th></th><th>${esc(A.corto)}</th><th>${esc(Bb.corto)}</th></tr></thead><tbody>${rows.map(([k, a, b]) => `<tr class="${a !== b ? 'diff' : ''}"><th>${esc(k)}</th><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>
+      <p class="small">Resaltado: lo que cambia entre ambos. Flujos con «~» son la referencia general del calibre, no un dato del fabricante.</p>`;
+  }
+  return h + '</div>';
+}
+function compareGaugeCard(mt) {
+  const opts = Object.keys(GAUGES).map(Number).filter(g => g !== S.gauge);
+  let h = `<div class="card cmpcard"><div class="eyebrow">Comparar dos calibres en la misma vena</div><div class="chips" data-cmp="cmpG"><button data-v="" class="${!S.cmpG ? 'active' : ''}">Solo ${S.gauge} G</button>${opts.map(g => `<button data-v="${g}" class="${S.cmpG === g ? 'active' : ''}"><i style="background:${GAUGES[g].color}"></i>${g} G</button>`).join('')}</div>`;
+  if (S.cmpG) {
+    const a = GAUGES[S.gauge], b = GAUGES[S.cmpG], D = calibre.vein.D;
+    const ra = a.od / D, rb = b.od / D;
+    const r4 = Math.pow(b.od / a.od, 4);
+    const rows = [
+      ['Diámetro externo', `${a.od.toFixed(1)} mm`, `${b.od.toFixed(1)} mm`],
+      ['Ocupa de la vena', `${Math.round(ra * 100)} %`, `${Math.round(rb * 100)} %`],
+      ['Flujo de referencia', `${a.flujo} mL/min`, `${b.flujo} mL/min`],
+      ['Largo típico', `${a.len} mm`, `${b.len} mm`],
+    ];
+    h += `<table class="cmpt"><thead><tr><th></th><th>${S.gauge} G (arriba)</th><th>${S.cmpG} G (abajo)</th></tr></thead><tbody>${rows.map(([k, x, y]) => `<tr class="diff"><th>${esc(k)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
+      <p class="small">Solo por el diámetro externo, Poiseuille predice ×${r4.toFixed(2).replace('.', ',')} de flujo (r⁴); la tabla del fabricante da ×${(b.flujo / a.flujo).toFixed(2).replace('.', ',')}, porque el lumen interno y el largo también cambian. Mira cuánta sangre pasa alrededor de cada uno.</p>`;
+  }
+  return h + '</div>';
+}
 function injectorCard() {
   const rows = Object.values(BRANDS).map(b => {
     const r = b.calibres.includes(S.gauge) ? injFor(b, S.gauge) : { cls: 'na', txt: `No se fabrica en ${S.gauge} G` };
@@ -422,6 +518,7 @@ function renderPanel() {
     if (B.flujoNota && B.flujos?.[S.gauge] != null) h += `<p class="small src">Flujo: ${esc(B.flujoNota)}.</p>`;
     h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${B.rasgos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`;
     h += `<p class="hint">Gira el modelo con el mouse o el dedo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así.</p>`;
+    h += compareBrandCard();
   }
   if (m === 'despiece') {
     if (!S.selected) h += `<p class="hint">Cada componente responde a un problema clínico. Toca una pieza para ver su cadena: <b>molécula → propiedad → diseño → vena → clínica</b>.</p>`;
@@ -453,6 +550,7 @@ function renderPanel() {
     h += `<div class="card"><div class="eyebrow">Ley de Poiseuille · Q = π·ΔP·r⁴ / (8·η·L)</div>
       <div class="bars">${Object.entries(GAUGES).map(([k, d]) => `<div class="bar ${+k === S.gauge ? 'cur' : ''}"><span style="width:${(d.flujo / 360) * 100}%;background:${d.color}"></span><em>${k}G · ${d.flujo} mL/min</em></div>`).join('')}</div>
       <p class="small">Flujos de referencia por gravedad (tabla ICU Medical, Jelco ViaValve). ${S.gauge} G entrega ×${rel.toFixed(2)} lo de un 20 G. Cada marca y largo cambia el valor${BRANDS[S.brand].flujos?.[S.gauge] != null ? `: en ${esc(BRANDS[S.brand].corto)} ${S.gauge} G son ${BRANDS[S.brand].flujos[S.gauge]} mL/min (${esc(BRANDS[S.brand].flujoNota)})` : ''}.</p></div>`;
+    h += compareGaugeCard(mt);
     h += injectorCard();
     h += chainHTML([
       ['Física', 'El flujo depende del radio a la cuarta potencia: si el radio se reduce a la mitad, el flujo cae a 1/16. Un catéter más largo y un líquido más viscoso (sangre, coloides) reducen el flujo.'],
@@ -516,6 +614,7 @@ function renderPanel() {
   });
   if (m === 'viaje') bindJourneyPanel(jui.J);
   document.querySelectorAll('#panelBody .plist button').forEach(b => b.onclick = () => selectPart(b.dataset.p));
+  document.querySelectorAll('#panelBody [data-cmp] button').forEach(b => b.onclick = () => { const k = b.closest('[data-cmp]').dataset.cmp; const v = b.dataset.v; setCompare(k, v === '' ? null : k === 'cmpG' ? +v : v); });
   document.querySelectorAll('#panelBody .tabs button').forEach(b => b.onclick = () => {
     const wasBlood = S.molTab === 'sangre';
     S.molTab = b.dataset.t; mol.build(S.molTab); renderPanel(); renderSlider();
@@ -604,6 +703,8 @@ function loop(ts) {
     device.apply(dt, t);
   }
   if (calibre.group.visible) calibre.update(dt, t);
+  if (calibreB.group.visible) { calibreB.vein.D = calibre.vein.D; calibreB.update(dt, t); }
+  if (deviceB && showcase.visible) deviceB.apply(dt, t);
   if (bio.group.visible) { bio.update(dt, t); bioPanelT += dt; if (bioPanelT > 0.4) { bioPanelT = 0; const c = bio.contact(); const ms = document.querySelectorAll('#panelBody .meter i'); if (ms[0]) { ms[0].style.setProperty('--v', Math.round(c.pu * 100) + '%'); ms[1].style.setProperty('--v', Math.round(c.fep * 100) + '%'); } } }
   if (mol.group.visible) { mol.update(dt, t); mol.group.rotation.y = Math.sin(t * 0.15) * 0.35; }
   if (S.mode === 'practica' && prac) {
@@ -655,5 +756,5 @@ applyRoute(readRoute('vvp'));
 routeReady = true; syncRoute();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { S, setMode, goStep, route: () => applyRoute(readRoute('vvp')), ins, device: () => device, prac: () => prac };
+window.__atlas = { S, setMode, goStep, route: () => applyRoute(readRoute("vvp")), ins, device: () => device, prac: () => prac, camera, controls, showcase };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

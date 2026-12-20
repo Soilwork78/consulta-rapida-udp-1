@@ -16,6 +16,7 @@ import { createJourneyUI } from '../shared/journey-ui.js';
 import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
 import { sngJourney } from './journey.js';
+import { stackPair, frame, labelAbove, compareCardHTML, bindCompare } from '../shared/compare.js';
 
 const $ = s => document.querySelector(s);
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -44,14 +45,29 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado y escenas
 // ---------------------------------------------------------------------------
-const S = { brand: 'salem', fr: 16, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pvc', comp: 'aerea', errAns: null, errFix: false, cs: null, vMethod: 'ph', vTip: 'stomach' };
+const S = { brand: 'salem', fr: 16, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pvc', comp: 'aerea', errAns: null, errFix: false, cs: null, vMethod: 'ph', vTip: 'stomach', cmp: null };
 const canvasJ = document.querySelector('#scene');
 const jui = createJourneyUI({ canvas: canvasJ });
 const pui = createPracticeUI();
 let prac = null;
 function startJourney() { const B = BRANDS[S.brand]; jui.start(sngJourney({ route: S.jRoute || 'eso', fr: S.fr, color: B.material === 'pu' ? 0xf6f1e4 : 0xf3f6f8, clear: B.material !== 'pu' }), { title: 'Viaje en la punta de la sonda', mapLabel: S.jRoute === 'air' ? 'Ruta de error' : 'Narina → estómago', fmt: s => `${(Math.max(0, s - 35) / 10).toFixed(1).replace('.', ',')} cm desde la narina`, onZone: () => renderPanel() }); }
 const showcase = new THREE.Group(); scene.add(showcase);
-let device = null;
+let device = null, deviceB = null, cmpKey = '';
+const nearFr = (Bb, f) => Bb.calibres.reduce((a, c) => Math.abs(c - f) < Math.abs(a - f) ? c : a, Bb.calibres[0]);
+function layoutCompare() {
+  if (!device) return;
+  const key = [S.mode === 'exterior' && S.cmp, device.root.uuid].join('|'); if (key === cmpKey) return; cmpKey = key;
+  if (deviceB) { showcase.remove(deviceB.root); deviceB = null; }
+  device.root.position.set(0, 0, 0);
+  if (S.mode !== 'exterior' || !S.cmp) return;
+  deviceB = buildTube(S.cmp, nearFr(BRANDS[S.cmp], S.fr));
+  showcase.add(deviceB.root); stackPair(device.root, deviceB.root, 1.3, 10);
+}
+function setCompare(v) {
+  S.cmp = v; layoutCompare();
+  if (S.cmp) { controls.maxDistance = 2500; const f = frame(showcase, 2.0, 2.1, 30); flyTo(f[0], f[1], 0.9); } else flyTo(...CAM.exterior, 0.9);
+  renderPanel(); renderTags();
+}
 const an = createAnatomyScene(); scene.add(an.group);
 const inter = createInteriorScene(); scene.add(inter.group);
 const mols = { vvp: vvpMolecules(), foley: foleyMolecules() };
@@ -65,6 +81,8 @@ function rebuildDevice() {
   if (device) showcase.remove(device.root);
   device = buildTube(S.brand, S.fr);
   showcase.add(device.root);
+  if (S.cmp === S.brand) S.cmp = null;
+  layoutCompare();
   an.st.fr = S.fr;
   highlightCache.clear();
 }
@@ -216,6 +234,7 @@ function applyVisibility() {
   const m = S.mode, cl = m === 'complicaciones' || m === 'error';
   const occl = cl && S.cs?.kind === 'oclusion';
   showcase.visible = m === 'exterior';
+  layoutCompare();
   inter.group.visible = m === 'interior' || occl;
   an.group.visible = m === 'insercion' || m === 'verificacion' || m === 'practica' || (cl && !occl);
   mols.vvp.group.visible = m === 'molecular' && MOLECULE_TABS[S.molTab].src === 'vvp';
@@ -295,7 +314,9 @@ function sceneLabels() {
 }
 function renderTags() {
   tagsEl.innerHTML = ''; tags = [];
-  if (S.mode === 'exterior' && device) {
+  if (S.mode === 'exterior' && deviceB) {
+    for (const [d, k] of [[device, S.brand], [deviceB, S.cmp]]) { const t = labelAbove(d.root, `<b>${esc(BRANDS[k].corto)}</b><small>${d === device ? S.fr : nearFr(BRANDS[k], S.fr)} Fr · ${BRANDS[k].material === 'pu' ? 'poliuretano' : 'PVC'}</small>`); tagsEl.appendChild(t.el); tags.push(t); }
+  } else if (S.mode === 'exterior' && device) {
     let n = 1;
     for (const k of ['tip', 'eyes', 'xray', 'marks', 'vent', 'connector', 'stylet']) {
       const a = device.anchors[k]; if (!a) continue;
@@ -360,6 +381,22 @@ function renderNav() {
 function chainHTML(cadena, title = '¿Por qué? · cadena causal') {
   return `<div class="chain"><div class="chain-title">${esc(title)}</div><ol>${cadena.map(([k, v]) => `<li><span class="ck">${esc(k)}</span><p>${esc(v)}</p></li>`).join('')}</ol></div>`;
 }
+function sngCompareCard() {
+  const A = BRANDS[S.brand], Bb = S.cmp && BRANDS[S.cmp], fb = Bb && nearFr(Bb, S.fr);
+  const mat = x => x.material === 'pu' ? 'Poliuretano' : 'PVC';
+  return compareCardHTML({ key: 'cmp', title: 'Comparar lado a lado', none: 'Solo esta', cur: S.cmp,
+    opts: Object.keys(BRANDS).filter(k => k !== S.brand).map(k => [k, BRANDS[k].corto]),
+    heads: Bb ? [A.corto, Bb.corto] : null,
+    rows: Bb && [
+      ['Calibre mostrado', `${S.fr} Fr`, `${fb} Fr${fb !== S.fr ? ' (más cercano)' : ''}`],
+      ['Familia', A.tipo === 'sump' ? 'Descompresión (doble lumen)' : 'Alimentación', Bb.tipo === 'sump' ? 'Descompresión (doble lumen)' : 'Alimentación'],
+      ['Material', mat(A), mat(Bb)],
+      ['Uso', A.uso, Bb.uso],
+      ['Calibres', A.calibres.join(' · ') + ' Fr', Bb.calibres.join(' · ') + ' Fr'],
+      ['Largo', A.largo, Bb.largo],
+    ],
+    note: 'Resaltado: lo que cambia. Datos de las fichas oficiales enlazadas abajo.' });
+}
 function frBox() {
   const f = FR[S.fr];
   return `<div class="gbox"><span class="dot" style="background:${f.color}"></span><div><b>${S.fr} Fr · ${frMM(S.fr).toFixed(2).replace('.', ',')} mm de diámetro externo</b><br>
@@ -381,6 +418,7 @@ function renderPanel() {
     if (S.selected) { const p = PARTS[S.selected]; h += `<div class="card part"><div class="eyebrow">Pieza seleccionada</div><h3>${esc(p.nombre)}</h3><p>${esc(p.que)}</p><p class="mat"><b>Material:</b> ${esc(p.material)}</p>${chainHTML(p.cadena)}</div>`; }
     h += frBox();
     h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${b.rasgos.map(([x, y]) => `<li><b>${esc(x)}</b><span>${esc(y)}</span></li>`).join('')}</ul></div>`;
+    h += sngCompareCard();
     h += `<div class="card note"><b>Dos familias de SNG:</b> las de <b>descompresión</b> (Salem Sump™, PVC, 12–18 Fr) sacan aire y líquido del estómago; las de <b>alimentación</b> (Kangaroo™, Freka®, poliuretano, 8–12 Fr) son finas y blandas para quedarse semanas. Cambia de marca arriba para compararlas.</div>`;
     h += `<p class="hint">Gira el modelo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así. El tubo está acortado: una SNG adulta mide 90–120 cm.</p>`;
   }
@@ -432,6 +470,7 @@ function renderPanel() {
   if (m === 'practica' && prac) h += prac.panelHTML();
   if (m === 'viaje') h += journeyPanelHTML(jui.J, { note: `Sonda ${S.fr} Fr (${(S.fr / 3).toFixed(1).replace('.', ',')} mm) en un corte sagital esquemático; las distancias son aproximadas. La mucosa se ilumina como en una endoscopía.`, extra: `<div class="seg" id="jroute"><button type="button" data-r="eso" class="${(S.jRoute || 'eso') === 'eso' ? 'active' : ''}">Ruta correcta: esófago</button><button type="button" data-r="air" class="${S.jRoute === 'air' ? 'active' : ''}">Desvío: vía aérea</button></div>` });
   $('#panelBody').innerHTML = h;
+  bindCompare((k, v) => setCompare(v));
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jroute button').forEach(b => b.onclick = () => { if ((S.jRoute || 'eso') === b.dataset.r) return; S.jRoute = b.dataset.r; startJourney(); renderPanel(); }); }
   $('#panelFoot').innerHTML = `<a href="${esc(b.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="${SRC.nhs}" target="_blank" rel="noopener">NHS England: verificación inicial ↗</a> · <a href="${SRC.rch}" target="_blank" rel="noopener">Guía RCH 2024 ↗</a> · <a href="${SRC.bapen}" target="_blank" rel="noopener">BAPEN ↗</a><p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();

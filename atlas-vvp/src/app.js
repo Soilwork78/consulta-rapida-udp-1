@@ -1,4 +1,5 @@
 import { isOwnWrite } from './route.js';
+import { initClassMode } from './shared/classmode.js';
 // Atlas virtual de dispositivos: elige el módulo según el hash (#vvp, #foley) y lo carga.
 const DEVICES = {
   vvp: { label: 'Vía venosa periférica', corto: 'VVP', load: () => import('./vvp/main.js') },
@@ -27,3 +28,4 @@ window.addEventListener('hashchange', () => {
   else window.__atlas?.route?.();
 });
 D.load();
+initClassMode();
