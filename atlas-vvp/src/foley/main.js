@@ -11,6 +11,7 @@ import { createJourneyUI } from '../shared/journey-ui.js';
 import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
 import { foleyJourney } from './journey.js';
+import { arCardHTML, bindAR } from '../shared/ar.js';
 import { stackPair, frame, labelAbove, compareCardHTML, bindCompare } from '../shared/compare.js';
 import { createPracticeUI } from '../shared/practice-ui.js';
 import { createFoleyPractice } from './practice.js';
@@ -432,6 +433,7 @@ function renderPanel() {
     h += frBox() + viasToggle();
     h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${B.rasgos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`;
     h += foleyCompareCard();
+    h += arCardHTML('Escala 1:1 en diámetro; el tubo está acortado respecto de una sonda real (~40 cm).');
     h += `<div class="card note">${esc(OPENFLO)}</div>`;
     h += `<p class="hint">Gira el modelo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así. El tubo está acortado: una sonda adulta mide ~40 cm.</p>`;
   }
@@ -505,6 +507,7 @@ function renderPanel() {
   if (m === 'viaje') h += journeyPanelHTML(jui.J, { note: `Sonda ${S.fr} Fr (${(S.fr / 3).toFixed(1).replace('.', ',')} mm) en un corte esquemático de la uretra ${S.sex === 'm' ? 'masculina (~20 cm, con el pene sostenido a 90°)' : 'femenina (~4 cm)'}. El diámetro de la uretra se dibuja distendido y la orina se ve transparente para poder mirar.`, extra: `<div class="seg" id="jsex"><button type="button" data-s="m" class="${S.sex === 'm' ? 'active' : ''}">Hombre</button><button type="button" data-s="f" class="${S.sex === 'f' ? 'active' : ''}">Mujer</button></div>` });
   $('#panelBody').innerHTML = h;
   bindCompare((k, v) => setCompare(v));
+  if (S.mode === 'exterior') bindAR(() => device.outer, 'Foley-' + S.brand + '-' + S.fr + 'Fr');
   if (m === 'practica') document.querySelectorAll('#psex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex(S.sex); startPractice(); renderPanel(); });
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jsex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex?.(S.sex); startJourney(); renderPanel(); }); }
   $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="https://www.cdc.gov/infection-control/hcp/cauti/index.html" target="_blank" rel="noopener">Guía CDC/HICPAC ITU-CA ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion' || m === 'practica') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;

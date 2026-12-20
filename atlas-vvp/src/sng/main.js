@@ -16,6 +16,7 @@ import { createJourneyUI } from '../shared/journey-ui.js';
 import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
 import { sngJourney } from './journey.js';
+import { arCardHTML, bindAR } from '../shared/ar.js';
 import { stackPair, frame, labelAbove, compareCardHTML, bindCompare } from '../shared/compare.js';
 
 const $ = s => document.querySelector(s);
@@ -419,6 +420,7 @@ function renderPanel() {
     h += frBox();
     h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${b.rasgos.map(([x, y]) => `<li><b>${esc(x)}</b><span>${esc(y)}</span></li>`).join('')}</ul></div>`;
     h += sngCompareCard();
+    h += arCardHTML('Escala 1:1 en diámetro; el tubo está acortado respecto de una SNG real (90–120 cm).');
     h += `<div class="card note"><b>Dos familias de SNG:</b> las de <b>descompresión</b> (Salem Sump™, PVC, 12–18 Fr) sacan aire y líquido del estómago; las de <b>alimentación</b> (Kangaroo™, Freka®, poliuretano, 8–12 Fr) son finas y blandas para quedarse semanas. Cambia de marca arriba para compararlas.</div>`;
     h += `<p class="hint">Gira el modelo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así. El tubo está acortado: una SNG adulta mide 90–120 cm.</p>`;
   }
@@ -471,6 +473,7 @@ function renderPanel() {
   if (m === 'viaje') h += journeyPanelHTML(jui.J, { note: `Sonda ${S.fr} Fr (${(S.fr / 3).toFixed(1).replace('.', ',')} mm) en un corte sagital esquemático; las distancias son aproximadas. La mucosa se ilumina como en una endoscopía.`, extra: `<div class="seg" id="jroute"><button type="button" data-r="eso" class="${(S.jRoute || 'eso') === 'eso' ? 'active' : ''}">Ruta correcta: esófago</button><button type="button" data-r="air" class="${S.jRoute === 'air' ? 'active' : ''}">Desvío: vía aérea</button></div>` });
   $('#panelBody').innerHTML = h;
   bindCompare((k, v) => setCompare(v));
+  if (S.mode === 'exterior') bindAR(() => device.root, 'SNG-' + S.brand + '-' + S.fr + 'Fr');
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jroute button').forEach(b => b.onclick = () => { if ((S.jRoute || 'eso') === b.dataset.r) return; S.jRoute = b.dataset.r; startJourney(); renderPanel(); }); }
   $('#panelFoot').innerHTML = `<a href="${esc(b.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="${SRC.nhs}" target="_blank" rel="noopener">NHS England: verificación inicial ↗</a> · <a href="${SRC.rch}" target="_blank" rel="noopener">Guía RCH 2024 ↗</a> · <a href="${SRC.bapen}" target="_blank" rel="noopener">BAPEN ↗</a><p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();

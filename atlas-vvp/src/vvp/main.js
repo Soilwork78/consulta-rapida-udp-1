@@ -12,6 +12,7 @@ import { createJourneyUI } from '../shared/journey-ui.js';
 import { vvpJourney } from './journey.js';
 import { createPracticeUI } from '../shared/practice-ui.js';
 import { createVvpPractice } from './practice.js';
+import { arCardHTML, bindAR } from '../shared/ar.js';
 import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
 
@@ -519,6 +520,7 @@ function renderPanel() {
     h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${B.rasgos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`;
     h += `<p class="hint">Gira el modelo con el mouse o el dedo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así.</p>`;
     h += compareBrandCard();
+    h += arCardHTML('El catéter aparece a escala 1:1. La aguja se ve como el resto del modelo: no es una réplica exacta del producto.');
   }
   if (m === 'despiece') {
     if (!S.selected) h += `<p class="hint">Cada componente responde a un problema clínico. Toca una pieza para ver su cadena: <b>molécula → propiedad → diseño → vena → clínica</b>.</p>`;
@@ -614,6 +616,7 @@ function renderPanel() {
   });
   if (m === 'viaje') bindJourneyPanel(jui.J);
   document.querySelectorAll('#panelBody .plist button').forEach(b => b.onclick = () => selectPart(b.dataset.p));
+  if (S.mode === 'exterior') bindAR(() => device.outer, 'VVP-' + S.brand + '-' + S.gauge + 'G');
   document.querySelectorAll('#panelBody [data-cmp] button').forEach(b => b.onclick = () => { const k = b.closest('[data-cmp]').dataset.cmp; const v = b.dataset.v; setCompare(k, v === '' ? null : k === 'cmpG' ? +v : v); });
   document.querySelectorAll('#panelBody .tabs button').forEach(b => b.onclick = () => {
     const wasBlood = S.molTab === 'sangre';
