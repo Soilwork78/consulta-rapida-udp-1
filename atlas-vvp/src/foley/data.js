@@ -226,6 +226,8 @@ export const MODES = [
   { id: 'biomaterial', label: 'Biofilm e incrustación', escala: '× 20', unidad: 'mm – µm', pregunta: '¿Por qué se tapa una sonda?' },
   { id: 'molecular', label: 'Molecular', escala: '× 10 000 000', unidad: 'nanómetros', pregunta: '¿Qué pasa a nivel molecular?' },
   { id: 'insercion', label: 'Instalación paso a paso', escala: 'in vivo', unidad: 'cm', pregunta: '¿Cómo se instala y por qué cada paso?' },
+  { id: 'practica', label: 'Hazlo tú', escala: 'in vivo', unidad: 'tus manos', pregunta: '¿Cuándo es seguro inflar el balón?' },
+  { id: 'viaje', label: 'Viaje en la punta', escala: 'primera persona', unidad: 'cm', pregunta: '¿Qué atraviesa la sonda?' },
   { id: 'complicaciones', label: 'Complicaciones', escala: 'in vivo', unidad: 'segundos – semanas', pregunta: '¿Qué puede salir mal y por qué?' },
   { id: 'error', label: 'Encuentra el error', escala: 'in vivo', unidad: 'casos', pregunta: '¿Qué está mal en esta escena?' },
 ];

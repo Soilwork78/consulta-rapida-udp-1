@@ -8,6 +8,12 @@ import { COMPLICATIONS, ERRORS, VIP, VIP_NOTE, INS_URL } from './clinic-data.js'
 import { compPanelHTML, bindCompPanel, scaleHTML, errorPanelHTML, bindErrorPanel } from '../clinic-ui.js';
 import { readRoute, writeRoute, linkButtonHTML, bindLinkButton, verifHTML } from '../route.js';
 import { createCalibreScene, createBioScene, createMoleculeScene, createInsertionScene } from './scenes.js';
+import { createJourneyUI } from '../shared/journey-ui.js';
+import { vvpJourney } from './journey.js';
+import { createPracticeUI } from '../shared/practice-ui.js';
+import { createVvpPractice } from './practice.js';
+import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
+import { fitCamera, viewLayout } from '../shared/layout.js';
 
 const $ = s => document.querySelector(s);
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -47,6 +53,10 @@ const mol = createMoleculeScene(); scene.add(mol.group);
 const ins = createInsertionScene(); scene.add(ins.group);
 const clinic = createClinicScene(); scene.add(clinic.group);
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+const jui = createJourneyUI({ canvas });
+const pui = createPracticeUI();
+let prac = null;
+function startJourney() { jui.start(vvpJourney({ gauge: S.gauge }), { title: 'Viaje en la punta del catéter', mapLabel: 'Corte: piel → vena', fmt: s => `${s.toFixed(1).replace('.', ',')} mm`, onZone: () => renderPanel() }); }
 
 function rebuildDevice() {
   if (device) showcase.remove(device.outer);
@@ -55,6 +65,7 @@ function rebuildDevice() {
   device.outer.position.x = -(bb.min.x + bb.max.x) / 2;
   showcase.add(device.outer);
   ins.setDevice(S.brand, S.gauge);
+  if (S.mode === 'practica' && prac) prac.reset();
   calibre.setGauge(S.gauge);
   highlightCache.clear();
   if (S.mode === 'interior') device.setClip([clipPlane]);
@@ -154,8 +165,10 @@ function applyModeState(keepCamera = false) {
   calibre.group.visible = m === 'calibre';
   bio.group.visible = m === 'biomaterial';
   mol.group.visible = m === 'molecular';
-  ins.group.visible = m === 'insercion';
+  ins.group.visible = m === 'insercion' || m === 'practica';
+  if (m !== 'practica' && pui.active) prac?.stop();
   clinic.group.visible = m === 'complicaciones' || m === 'error';
+  if (m !== 'viaje' && jui.active) jui.stop();
   scene.background.set(m === 'molecular' ? 0x070b18 : m === 'insercion' ? 0x0c1220 : 0x0a1020);
   if (clinic.group.visible) { controls.minDistance = 2; controls.maxDistance = 400; controls.enabled = true; if (!keepCamera) flyTo(clinic.camera.pos, clinic.camera.target); }
   if (!device) return;
@@ -189,6 +202,12 @@ function enterMode(id) {
   if (id === 'interior') goStep(0, true);
   if (id === 'complicaciones') clinic.set({ kind: S.comp, t: 0.4 });
   if (id === 'error') goStep(0, true);
+  if (id === 'viaje') startJourney();
+  if (id === 'practica') {
+    prac = prac || createVvpPractice({ ins, ui: pui, brand: () => BRANDS[S.brand], onChange: () => renderPanel() });
+    prac.start(); controls.minDistance = 4; flyTo([3, 7, 34], [3, -2.5, 0], 0.01);
+    if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
+  }
   renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
 }
 let transitioning = false;
@@ -319,7 +338,7 @@ function renderTop() {
     if (S.mode === 'interior' || S.mode === 'insercion') goStep(S.step, true);
   });
   document.querySelectorAll('#gauges .gchip').forEach(b => b.onclick = () => {
-    if (b.disabled) return; S.gauge = +b.dataset.g; rebuildDevice(); renderTop(); renderPanel(); renderTags();
+    if (b.disabled) return; S.gauge = +b.dataset.g; rebuildDevice(); renderTop(); if (S.mode === 'viaje') startJourney(); renderPanel(); renderTags();
     if (S.mode === 'interior' || S.mode === 'insercion') goStep(S.step, true);
   });
 }
@@ -473,6 +492,8 @@ function renderPanel() {
     h += compPanelHTML(COMPLICATIONS, S.comp, extra, 'Fuente: INS Infusion Therapy Standards of Practice, 9.ª ed. (2024). Entre paréntesis, el nivel de evidencia que asigna INS (I = más alto, V = opinión de expertos).');
   }
   if (m === 'error') h += errorPanelHTML(ERRORS, S.step, S.errAns, S.errFix);
+  if (m === 'practica' && prac) h += prac.panelHTML();
+  if (m === 'viaje') h += journeyPanelHTML(jui.J, { note: `Catéter ${S.gauge} G (${GAUGES[S.gauge].od} mm) en una vena de ${(1.6 * 2 * 1.19).toFixed(1).replace('.', ',')} mm con ligadura, a 4 mm de profundidad: las mismas medidas de la escena de inserción. Los glóbulos rojos están aumentados unas 30 veces y la sangre se dibuja transparente para poder ver; en la realidad es opaca.` });
   if (m === 'insercion') {
     const s = INSERTION_STEPS[S.step];
     h += `<div class="card step"><div class="eyebrow">Paso ${S.step + 1} de ${INSERTION_STEPS.length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p></div>`;
@@ -493,6 +514,7 @@ function renderPanel() {
     onFix: () => { S.errFix = !S.errFix; clinic.set(S.errFix ? ERRORS[S.step].correcto : ERRORS[S.step].escena); renderPanel(); renderTags(); },
     onRetry: () => { S.errAns = null; S.errFix = false; clinic.set(ERRORS[S.step].escena); renderPanel(); renderTags(); },
   });
+  if (m === 'viaje') bindJourneyPanel(jui.J);
   document.querySelectorAll('#panelBody .plist button').forEach(b => b.onclick = () => selectPart(b.dataset.p));
   document.querySelectorAll('#panelBody .tabs button').forEach(b => b.onclick = () => {
     const wasBlood = S.molTab === 'sangre';
@@ -558,15 +580,10 @@ let bioPanelT = 0, clinicTagT = 0;
 let lastSize = '';
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  const left = w > 1180 ? 250 : w > 820 ? 70 : 0, right = w > 820 ? 394 : 0;
-  const sig = w + 'x' + h;
+  const sig = viewLayout(w, h).sig;
   if (sig === lastSize) return; lastSize = sig;
-  renderer.setSize(w, h, false); camera.aspect = w / h;
-  // en pantallas verticales se amplía el campo horizontal para que el dispositivo quepa
-  camera.zoom = Math.min(1, camera.aspect / 0.85);
-  // centra la escena en el área libre entre la navegación y el panel
-  camera.setViewOffset(w, h, (right - left) / 2, w > 820 ? 0 : h * 0.1, w, h);
-  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  fitCamera(camera, w, h);
 }
 function loop(ts) {
   timer.update(ts);
@@ -589,8 +606,13 @@ function loop(ts) {
   if (calibre.group.visible) calibre.update(dt, t);
   if (bio.group.visible) { bio.update(dt, t); bioPanelT += dt; if (bioPanelT > 0.4) { bioPanelT = 0; const c = bio.contact(); const ms = document.querySelectorAll('#panelBody .meter i'); if (ms[0]) { ms[0].style.setProperty('--v', Math.round(c.pu * 100) + '%'); ms[1].style.setProperty('--v', Math.round(c.fep * 100) + '%'); } } }
   if (mol.group.visible) { mol.update(dt, t); mol.group.rotation.y = Math.sin(t * 0.15) * 0.35; }
+  if (S.mode === 'practica' && prac) {
+    prac.update(dtReal);
+    if (!fly) { const d = prac.focus().sub(controls.target).multiplyScalar(Math.min(1, dtReal * 2)); controls.target.add(d); camera.position.add(d); }
+  }
   if (ins.group.visible) ins.update(dt, t);
   if (clinic.group.visible) { if (S.mode === 'complicaciones') clinic.st.ratio = GAUGES[S.gauge].od / 4; clinic.update(dt, t); clinicTagT += dt; if (clinicTagT > 0.3) { clinicTagT = 0; refreshClinicTags(); } }
+  if (jui.active) { jui.frame(renderer, dtReal, t); requestAnimationFrame(loop); return; }
   controls.update();
   renderer.render(scene, camera);
   updateTags();
@@ -633,5 +655,5 @@ applyRoute(readRoute('vvp'));
 routeReady = true; syncRoute();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { S, setMode, goStep, route: () => applyRoute(readRoute('vvp')), ins, device: () => device };
+window.__atlas = { S, setMode, goStep, route: () => applyRoute(readRoute('vvp')), ins, device: () => device, prac: () => prac };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

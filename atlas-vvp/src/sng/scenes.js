@@ -203,7 +203,7 @@ export function createAnatomyScene() {
     return L.map(([n, p]) => [n, p.clone().applyMatrix4(body.matrixWorld)]);
   }
 
-  return { group, st, update, labels, tipPos, regionAt, lens, nexLength: () => NOSE.distanceTo(EAR.clone().setZ(0)) + EAR.clone().setZ(0).distanceTo(XIPH) };
+  return { group, body, st, update, labels, tipPos, regionAt, lens, pointAt: (r, s, out = V()) => out.copy(curves[r].getPointAt(Math.min(1, Math.max(0, s) / lens[r]))), nexLength: () => NOSE.distanceTo(EAR.clone().setZ(0)) + EAR.clone().setZ(0).distanceTo(XIPH) };
 }
 
 // ===========================================================================

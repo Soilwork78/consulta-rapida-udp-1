@@ -10,6 +10,12 @@ import { createMoleculeScene as foleyMolecules } from '../foley/scenes.js';
 import { MATERIALS, LEGENDS } from '../materiales/data.js';
 import { compPanelHTML, bindCompPanel, errorPanelHTML, bindErrorPanel } from '../clinic-ui.js';
 import { readRoute, writeRoute, linkButtonHTML, bindLinkButton, verifHTML } from '../route.js';
+import { createPracticeUI } from '../shared/practice-ui.js';
+import { createSngPractice } from './practice.js';
+import { createJourneyUI } from '../shared/journey-ui.js';
+import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
+import { fitCamera, viewLayout } from '../shared/layout.js';
+import { sngJourney } from './journey.js';
 
 const $ = s => document.querySelector(s);
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -39,6 +45,11 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // Estado y escenas
 // ---------------------------------------------------------------------------
 const S = { brand: 'salem', fr: 16, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pvc', comp: 'aerea', errAns: null, errFix: false, cs: null, vMethod: 'ph', vTip: 'stomach' };
+const canvasJ = document.querySelector('#scene');
+const jui = createJourneyUI({ canvas: canvasJ });
+const pui = createPracticeUI();
+let prac = null;
+function startJourney() { const B = BRANDS[S.brand]; jui.start(sngJourney({ route: S.jRoute || 'eso', fr: S.fr, color: B.material === 'pu' ? 0xf6f1e4 : 0xf3f6f8, clear: B.material !== 'pu' }), { title: 'Viaje en la punta de la sonda', mapLabel: S.jRoute === 'air' ? 'Ruta de error' : 'Narina → estómago', fmt: s => `${(Math.max(0, s - 35) / 10).toFixed(1).replace('.', ',')} cm desde la narina`, onZone: () => renderPanel() }); }
 const showcase = new THREE.Group(); scene.add(showcase);
 let device = null;
 const an = createAnatomyScene(); scene.add(an.group);
@@ -206,13 +217,15 @@ function applyVisibility() {
   const occl = cl && S.cs?.kind === 'oclusion';
   showcase.visible = m === 'exterior';
   inter.group.visible = m === 'interior' || occl;
-  an.group.visible = m === 'insercion' || m === 'verificacion' || (cl && !occl);
+  an.group.visible = m === 'insercion' || m === 'verificacion' || m === 'practica' || (cl && !occl);
   mols.vvp.group.visible = m === 'molecular' && MOLECULE_TABS[S.molTab].src === 'vvp';
   mols.foley.group.visible = m === 'molecular' && MOLECULE_TABS[S.molTab].src === 'foley';
   scene.background.set(m === 'molecular' ? 0x070b18 : an.group.visible ? 0x0c1220 : 0x0a1020);
 }
 function enterMode(id) {
   S.mode = id; S.step = 0; S.selected = null; clearHighlight(); stepAnim = null;
+  if (id !== 'viaje' && jui.active) jui.stop();
+  if (id !== 'practica' && pui.active) prac?.stop();
   controls.minDistance = 2; controls.maxDistance = 2500;
   if (id === 'exterior') flyTo(...CAM.exterior);
   if (id === 'interior') { inter.build(B().tipo); Object.assign(inter.st, interiorSteps()[0].st); flyTo(inter.camera.pos, inter.camera.target); }
@@ -223,6 +236,8 @@ function enterMode(id) {
   if (id === 'error') goStep(0, true);
   applyVisibility();
   if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
+  if (id === 'viaje') startJourney();
+  if (id === 'practica') { prac = prac || createSngPractice({ an, ui: pui, L, onChange: () => renderPanel() }); prac.start(); controls.minDistance = 60; flyTo(...CAM.neck, 0.01); }
   renderNav(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
 }
 let transitioning = false;
@@ -414,7 +429,10 @@ function renderPanel() {
     h += phResult(o);
     if (o?.xray && an.group.visible) h += `<div class="card note">Radiografía: la punta está en <b>${esc(an.regionAt(an.st.route, an.st.d))}</b>.</div>`;
   }
+  if (m === 'practica' && prac) h += prac.panelHTML();
+  if (m === 'viaje') h += journeyPanelHTML(jui.J, { note: `Sonda ${S.fr} Fr (${(S.fr / 3).toFixed(1).replace('.', ',')} mm) en un corte sagital esquemático; las distancias son aproximadas. La mucosa se ilumina como en una endoscopía.`, extra: `<div class="seg" id="jroute"><button type="button" data-r="eso" class="${(S.jRoute || 'eso') === 'eso' ? 'active' : ''}">Ruta correcta: esófago</button><button type="button" data-r="air" class="${S.jRoute === 'air' ? 'active' : ''}">Desvío: vía aérea</button></div>` });
   $('#panelBody').innerHTML = h;
+  if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jroute button').forEach(b => b.onclick = () => { if ((S.jRoute || 'eso') === b.dataset.r) return; S.jRoute = b.dataset.r; startJourney(); renderPanel(); }); }
   $('#panelFoot').innerHTML = `<a href="${esc(b.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="${SRC.nhs}" target="_blank" rel="noopener">NHS England: verificación inicial ↗</a> · <a href="${SRC.rch}" target="_blank" rel="noopener">Guía RCH 2024 ↗</a> · <a href="${SRC.bapen}" target="_blank" rel="noopener">BAPEN ↗</a><p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinicSet({ kind: id, t: 0.7 }); renderPanel(); renderSlider(); renderTags(); });
@@ -475,13 +493,10 @@ const timer = new THREE.Timer();
 let labelT = 0, lastSize = '';
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  const left = w > 1180 ? 250 : w > 820 ? 70 : 0, right = w > 820 ? 394 : 0;
-  const sig = w + 'x' + h;
+  const sig = viewLayout(w, h).sig;
   if (sig === lastSize) return; lastSize = sig;
-  renderer.setSize(w, h, false); camera.aspect = w / h;
-  camera.zoom = Math.min(1, camera.aspect / 0.85);
-  camera.setViewOffset(w, h, (right - left) / 2, w > 820 ? 0 : h * 0.1, w, h);
-  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  fitCamera(camera, w, h);
 }
 function loop(ts) {
   timer.update(ts);
@@ -494,10 +509,15 @@ function loop(ts) {
   }
   tickStep(dtReal);
   if (showcase.visible) showcase.rotation.y = S.selected ? showcase.rotation.y * 0.95 : Math.sin(t * 0.25) * 0.25;
+  if (S.mode === 'practica' && prac) {
+    prac.update(dtReal);
+    if (!fly) { const d = prac.focus().sub(controls.target).multiplyScalar(Math.min(1, dtReal * 1.2)); controls.target.add(d); camera.position.add(d); }
+  }
   if (an.group.visible) an.update(dt, t);
   if (inter.group.visible) inter.update(dt, t);
   for (const m of Object.values(mols)) if (m.group.visible) { m.update(dt, t); m.group.rotation.y = Math.sin(t * 0.15) * 0.35; }
   labelT += dt; if (labelT > 0.25) { labelT = 0; refreshLabels(); }
+  if (jui.active) { jui.frame(renderer, dtReal, t); requestAnimationFrame(loop); return; }
   controls.update();
   renderer.render(scene, camera);
   updateTags();
@@ -538,5 +558,5 @@ enterMode('exterior');
 applyRoute(readRoute('sng'));
 routeReady = true; syncRoute();
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { S, setMode, goStep, route: () => applyRoute(readRoute('sng')), an, inter, device: () => device, clinicSet };
+window.__atlas = { prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('sng')), an, inter, device: () => device, clinicSet };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });
