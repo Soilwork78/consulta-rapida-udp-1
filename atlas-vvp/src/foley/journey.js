@@ -40,7 +40,7 @@ export function foleyJourney({ sex, fr, color, silicone }) {
     { s0: Lu - 66, s1: Lu - 46, name: 'Uretra bulbar', sub: 'Se curva hacia arriba. Sostener el pene perpendicular al cuerpo rectifica la curva peno-escrotal y facilita el paso.', fog: [0x2a0f14, 0.03], map: '#f472b6' },
     { s0: Lu - 46, s1: Lu - 31, name: 'Esfínter uretral externo (uretra membranosa)', sub: 'Zona de resistencia: no forzar. Pedir al paciente que tosa o puje suavemente ayuda a que el esfínter se relaje.', fog: [0x2a0f14, 0.03], alert: true, map: '#ef4444' },
     { s0: Lu - 31, s1: Lu, name: 'Uretra prostática', sub: 'Atraviesa la próstata; con hiperplasia prostática puede estrecharse. El relieve de la pared posterior es el veru montanum.', fog: [0x2a0f14, 0.03], map: '#a855f7' },
-    { s0: Lu, s1: 1e9, name: 'Vejiga', sub: 'Sale orina por la sonda. Se avanza 2–5 cm más (RCN 2025; BD/Bard indica hasta la bifurcación) para que el balón quede en la vejiga y no en la uretra.', fog: [0x3a2c0e, 0.012], map: '#eab308' },
+    { s0: Lu, s1: 1e9, name: 'Vejiga', sub: 'Sale orina por la sonda. Se avanza 2–5 cm más (RCN 2025; en el hombre, hasta la bifurcación) para que el balón quede en la vejiga y no en la uretra.', fog: [0x3a2c0e, 0.012], map: '#eab308' },
   ] : [
     { s0: -60, s1: 4, name: 'Meato uretral externo', sub: 'Entre el clítoris y el introito vaginal. Separar los labios menores para verlo antes de introducir la sonda.', fog: [0x1a0a0e, 0.012], map: '#f59e0b' },
     { s0: 4, s1: Lu, name: 'Uretra femenina (~4 cm)', sub: 'Corta y casi recta: se avanza 5–6 cm hasta que sale orina.', fog: [0x2a0f14, 0.03], map: '#fb7185' },

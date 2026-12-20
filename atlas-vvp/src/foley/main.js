@@ -45,7 +45,7 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado
 // ---------------------------------------------------------------------------
-const S = { brand: 'folysil', fr: 16, vias: 2, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm', comp: 'uretra', errAns: null, errFix: false, cmp: null };
+const S = { brand: 'silicona', fr: 16, vias: 2, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm', comp: 'uretra', errAns: null, errFix: false, cmp: null };
 const canvasJ = document.querySelector('#scene');
 const jui = createJourneyUI({ canvas: canvasJ });
 const pui = createPracticeUI();
@@ -360,6 +360,7 @@ function updateTags() {
 // UI
 // ---------------------------------------------------------------------------
 function renderTop() {
+  $('#brands').hidden = Object.keys(BRANDS).length < 2;
   $('#brands').innerHTML = Object.entries(BRANDS).map(([k, b]) => `<button class="chip ${k === S.brand ? 'active' : ''}" data-b="${k}">${esc(b.corto)}</button>`).join('');
   const avail = BRANDS[S.brand].calibres;
   $('#gauges').innerHTML = Object.entries(FR).map(([f, d]) => {
@@ -491,7 +492,7 @@ function renderPanel() {
   if (m === 'complicaciones') {
     const c = COMPLICATIONS.find(x => x.id === S.comp);
     const extra = c.male ? `<p class="note">Escena en anatomía masculina: es donde ocurre con más frecuencia.</p>` : '';
-    h += compPanelHTML(COMPLICATIONS, S.comp, extra, 'Fuentes: CDC/HICPAC 2009 (ITU-CA), RCN Catheter Care 2025, EAUN 2012, guía de inflado BD/Bard.');
+    h += compPanelHTML(COMPLICATIONS, S.comp, extra, 'Fuentes: CDC/HICPAC 2009 (ITU-CA), RCN Catheter Care 2025, EAUN 2012, guías de inflado de fabricantes.');
   }
   if (m === 'error') h += errorPanelHTML(ERRORS, S.step, S.errAns, S.errFix);
   if (m === 'insercion') {
@@ -510,7 +511,7 @@ function renderPanel() {
   if (S.mode === 'exterior') bindAR(() => device.outer, 'Foley-' + S.brand + '-' + S.fr + 'Fr');
   if (m === 'practica') document.querySelectorAll('#psex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex(S.sex); startPractice(); renderPanel(); });
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jsex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex?.(S.sex); startJourney(); renderPanel(); }); }
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="https://www.cdc.gov/infection-control/hcp/cauti/index.html" target="_blank" rel="noopener">Guía CDC/HICPAC ITU-CA ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion' || m === 'practica') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion' || m === 'practica') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinicSet({ kind: id, t: COMPLICATIONS.find(x => x.id === id).bag ? 0.85 : 0.6 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({

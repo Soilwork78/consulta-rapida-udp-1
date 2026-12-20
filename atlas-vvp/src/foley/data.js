@@ -16,66 +16,50 @@ export const FR = {
 };
 export const frMM = fr => fr / 3; // 1 Fr (Charrière) = 1/3 mm de diámetro EXTERNO
 
+// Dos tipos genéricos según el material (sin marcas, para no confundir).
+// Datos comunes a los productos vigentes, verificados en fichas de fabricantes y guías.
 export const BRANDS = {
-  bardex: {
-    fabricante: 'BD (Bard)',
-    corto: 'Bardex I.C.',
-    producto: 'BARDEX® I.C. Infection Control Foley Catheter',
-    material: 'Látex con recubrimiento Bactiguard® (aleación de metales nobles con plata) + hidrogel Bard, por dentro y por fuera',
-    base: 'latex', color: 0xd6a35c, gloss: 1,
-    calibres: [12, 14, 16, 18, 20, 22, 24], // ficha BD: 12–30 Fr (el atlas muestra hasta 24)
-    vias: [2],
-    balon: () => 'Volumen indicado en el embudo de cada referencia',
-    permanencia: 'Hasta 28 días (ficha BD Reino Unido)',
-    latex: true,
-    rasgos: [
-      ['Recubrimiento de metales nobles', 'Bactiguard® (aleación con plata) busca reducir la adhesión bacteriana en la superficie. Ver la evidencia en la escala Molecular: reduce bacteriuria en metaanálisis, pero no se ha demostrado de forma consistente que reduzca la ITU sintomática.'],
-      ['Hidrogel Bard', 'Capa hidrofílica que absorbe agua y deja una superficie blanda y resbaladiza, por dentro y por fuera.'],
-      ['Base de látex', 'Elástico y resistente, pero contiene látex: contraindicado en alergia al látex.'],
-      ['Uso transuretral o suprapúbico', 'Según la ficha de BD.'],
-      ['Advertencia del fabricante', 'No usar lubricantes derivados del petróleo (vaselina): dañan el catéter y pueden romper el balón.'],
-    ],
-    source: 'https://www.bd.com/en-uk/products-and-solutions/products/product-families/bardex-ic-infection-control-foley-catheters',
-  },
-  folysil: {
-    fabricante: 'Coloplast',
-    corto: 'Folysil®',
-    producto: 'Folysil® 100 % silicone Foley catheter',
-    material: '100 % silicona, tubo transparente con línea radiopaca',
-    base: 'silicona', color: 0xf3f7fb, gloss: 0.6,
+  silicona: {
+    fabricante: 'Tipo genérico',
+    corto: 'Silicona',
+    producto: 'Sonda Foley de silicona 100 %',
+    material: '100 % silicona; tubo transparente, a menudo con línea radiopaca',
+    base: 'silicona', color: 0xf3f7fb, gloss: 0.6, radiopaca: true,
     calibres: [8, 10, 12, 14, 16, 18, 20, 22, 24],
-    vias: [2],
-    balon: fr => fr <= 10 ? '3 mL (pediátrica, con estilete introductor y punta cerrada)' : fr >= 18 ? '10 mL o 30 mL según referencia' : '10 mL',
-    permanencia: 'Hasta 30 días en adultos y niños (versión Long Term en Reino Unido: hasta 12 semanas)',
+    vias: [2, 3], vias3: [16, 18, 20, 22, 24],
+    balon: (fr, v) => v === 3 ? 'Según referencia (habitualmente 30 mL en 3 vías)' : fr <= 10 ? 'Pediátricas: el indicado en el embudo (habitualmente 3–5 mL)' : 'Adultos: el indicado en el embudo (habitualmente 10 mL)',
+    permanencia: 'La que indique el fabricante (habitualmente hasta 28–30 días; algunas de larga duración, hasta 12 semanas)',
     latex: false,
     rasgos: [
-      ['100 % silicona', 'Sin látex: reduce el riesgo de alergia al látex. Material biocompatible e inerte.'],
-      ['Canal de drenaje mayor', 'Coloplast declara un canal de drenaje más grande que el de un catéter de látex del mismo calibre, lo que permite un flujo mayor.'],
-      ['Línea radiopaca', 'El tubo es transparente y lleva una línea visible en radiografía.'],
-      ['Puntas', 'Recta (Nélaton) y Tiemann (punta curva y afilada para uretras difíciles, uso especializado), además de versiones de punta abierta para guía.'],
-      ['Pediátricas 6–10 Fr', 'Vienen con estilete introductor, por eso tienen punta cerrada.'],
+      ['Sin látex', 'Opción para pacientes con alergia al látex. Material biocompatible y químicamente inerte.'],
+      ['Pared delgada, lumen mayor', 'La silicona permite una pared más delgada para el mismo Fr: canal de drenaje más amplio que una de látex del mismo calibre.'],
+      ['Transparente y radiopaca', 'Se ven la orina y los depósitos; la línea radiopaca permite ubicarla en una radiografía.'],
+      ['Larga duración', 'Se prefiere en sondajes prolongados o en pacientes que se obstruyen a menudo (CDC 2009: la silicona podría reducir la incrustación).'],
+      ['Puntas', 'Recta (Nélaton) en el uso general; la punta curva (Tiemann) es de uso especializado.'],
     ],
-    source: 'https://iu.coloplast.us/products/folysil-silicone-catheters/',
+    source: 'https://www.cdc.gov/infection-control/hcp/cauti/index.html',
+    sourceLabel: 'Guía CDC/HICPAC ITU-CA',
   },
-  rusch: {
-    fabricante: 'Teleflex',
-    corto: 'Rüsch® Gold',
-    producto: 'Rüsch® Gold Siliconized Coated Foley',
-    material: 'Látex recubierto de silicona (siliconizado)',
-    base: 'latex', color: 0xe3b340, gloss: 0.9,
-    calibres: [12, 14, 16, 18, 20, 22, 24], // Teleflex: 2 vías 12–30 Fr; 3 vías 16–26 Fr
-    vias: [2, 3],
-    vias3: [16, 18, 20, 22, 24],
-    balon: (fr, v) => v === 3 ? '5–15 mL o 30–50 mL según referencia' : fr <= 14 ? '5–10 mL (o 30 mL según referencia)' : '5–15 mL (o 30–50 mL según referencia)',
-    permanencia: 'No declarada en la página consultada',
+  latex: {
+    fabricante: 'Tipo genérico',
+    corto: 'Látex recubierto',
+    producto: 'Sonda Foley de látex con recubrimiento (silicona o hidrogel)',
+    material: 'Látex natural recubierto por silicona o hidrogel; algunos modelos agregan plata o metales nobles',
+    base: 'latex', color: 0xe0ac55, gloss: 0.9, radiopaca: false,
+    calibres: [12, 14, 16, 18, 20, 22, 24],
+    vias: [2, 3], vias3: [16, 18, 20, 22, 24],
+    balon: (fr, v) => v === 3 ? 'Según referencia (habitualmente 30 mL en 3 vías)' : 'Adultos: el indicado en el embudo (habitualmente 10 mL)',
+    permanencia: 'La que indique el fabricante (habitualmente hasta 28 días)',
     latex: true,
     rasgos: [
-      ['Látex siliconizado', 'La capa de silicona suaviza la superficie del látex; la base sigue siendo látex: contraindicado en alergia al látex.'],
-      ['2 y 3 vías', 'La versión de 3 vías (16–26 Fr) agrega un lumen para irrigación vesical continua, por ejemplo en hematuria.'],
-      ['Balones de distinto volumen', '5–10 / 5–15 mL y 30 o 30–50 mL según la referencia. El volumen a usar es el que indica el embudo.'],
-      ['Estéril, un solo uso', 'Largo 16" (≈ 41 cm) en la línea adulto.'],
+      ['Base de látex', 'Elástico y resistente, pero contiene látex: contraindicado en alergia al látex.'],
+      ['Recubrimiento', 'La capa de silicona o hidrogel suaviza la superficie y evita que el látex toque directamente la mucosa.'],
+      ['Recubrimientos antimicrobianos', 'Algunos modelos agregan plata o metales nobles: reducen la bacteriuria, pero no se ha demostrado de forma consistente que reduzcan la ITU sintomática (ver escala Molecular).'],
+      ['Pared más gruesa', 'Para el mismo Fr, el lumen de drenaje es menor que en una de silicona.'],
+      ['Nunca vaselina', 'Los lubricantes derivados del petróleo debilitan el látex y pueden romper el balón: usar gel hidrosoluble.'],
     ],
-    source: 'https://www.teleflex.com/usa/en/product-areas/urology/indwelling-catheters/index.html',
+    source: 'https://www.cdc.gov/infection-control/hcp/cauti/index.html',
+    sourceLabel: 'Guía CDC/HICPAC ITU-CA',
   },
 };
 
@@ -111,9 +95,9 @@ export const PARTS = {
     cadena: [
       ['Molécula', 'Al inflarse, las cadenas del elastómero se estiran y tienden a volver a su forma: esa tensión elástica mantiene el agua a presión.'],
       ['Propiedad', 'Por esa tensión, al conectar una jeringa vacía el agua sale sola: desinflado pasivo.'],
-      ['Diseño', 'Se infla con el volumen indicado en el embudo y con agua estéril. El suero fisiológico puede cristalizar en el lumen de inflado e impedir el desinflado (guía Bard). Un balón mal inflado puede causar problemas de drenaje.'],
+      ['Diseño', 'Se infla con el volumen indicado en el embudo y con agua estéril. El suero fisiológico puede cristalizar en el lumen de inflado e impedir el desinflado (guías de los fabricantes). Un balón mal inflado puede causar problemas de drenaje.'],
       ['Cuerpo', 'Apoya en el cuello vesical y el trígono, una zona muy sensible. Inflado dentro de la uretra, la desgarra.'],
-      ['Clínica', 'Inflar solo si sale orina y tras avanzar 2–5 cm más (RCN 2025); en el hombre, BD/Bard indica avanzar hasta la bifurcación. Si duele al inflar: detener, desinflar y avanzar. Nunca traccionar la sonda con el balón inflado.'],
+      ['Clínica', 'Inflar solo si sale orina y tras avanzar 2–5 cm más (RCN 2025); en el hombre, las guías de los fabricantes indican avanzar hasta la bifurcación. Si duele al inflar: detener, desinflar y avanzar. Nunca traccionar la sonda con el balón inflado.'],
     ],
   },
   shaft: {
@@ -123,7 +107,7 @@ export const PARTS = {
     cadena: [
       ['Molécula', 'Látex: caucho natural (poliisopreno) con proteínas residuales del árbol. Silicona: cadena de silicio y oxígeno, muy flexible y químicamente inerte.'],
       ['Propiedad', 'La silicona permite una pared más delgada para el mismo diámetro externo. El látex sin recubrir puede irritar la mucosa y provocar alergia.'],
-      ['Diseño', 'Mismo Fr externo, distinto lumen interno: Coloplast declara que Folysil tiene un canal de drenaje mayor que un catéter de látex.'],
+      ['Diseño', 'Mismo Fr externo, distinto lumen interno: una sonda de silicona tiene un canal de drenaje mayor que una de látex del mismo calibre.'],
       ['Cuerpo', 'El tubo está días o semanas en contacto con la mucosa uretral: su material influye en la inflamación, la adhesión bacteriana y la rapidez con que se obstruye.'],
       ['Clínica', 'Preguntar siempre por alergia al látex. Si un paciente con sonda prolongada se obstruye a menudo, la guía CDC 2009 indica que la silicona podría ser preferible para reducir la incrustación.'],
     ],
@@ -146,10 +130,10 @@ export const PARTS = {
     material: 'Hueco dentro de la pared del tubo.',
     cadena: [
       ['Física', 'Es tan estrecho que el agua avanza lentamente y cualquier depósito lo puede tapar.'],
-      ['Propiedad', 'Con suero fisiológico, la sal puede cristalizar dentro del canal (guía Bard) y el balón queda inflado.'],
+      ['Propiedad', 'Con suero fisiológico, la sal puede cristalizar dentro del canal (guías de los fabricantes) y el balón queda inflado.'],
       ['Diseño', 'Un extremo termina en un orificio dentro del balón; el otro, en la válvula del brazo lateral.'],
       ['Cuerpo', 'Un balón que no se desinfla obliga a maniobras especializadas para retirar la sonda.'],
-      ['Clínica', 'Para desinflar, dejar que el agua salga sola con una jeringa vacía: aspirar con fuerza puede colapsar el lumen e impedir el desinflado (guía Bard). Registrar el volumen inflado.'],
+      ['Clínica', 'Para desinflar, dejar que el agua salga sola con una jeringa vacía: aspirar con fuerza puede colapsar el lumen e impedir el desinflado (guías de los fabricantes). Registrar el volumen inflado.'],
     ],
   },
   funnel: {
@@ -182,7 +166,7 @@ export const PARTS = {
     material: 'Lumen adicional en la pared y un brazo extra en el embudo.',
     cadena: [
       ['Física', 'El suero entra por este lumen y sale por el de drenaje, arrastrando sangre y coágulos.'],
-      ['Propiedad', 'Necesita un lumen más, por eso las sondas de 3 vías son de mayor calibre (Rüsch Gold 3 vías: 16–26 Fr).'],
+      ['Propiedad', 'Necesita un lumen más, por eso las sondas de 3 vías son de mayor calibre (habitualmente desde 16 Fr).'],
       ['Diseño', 'Brazo adicional en el embudo. El lumen termina cerca de la punta, más allá del balón.'],
       ['Cuerpo', 'Se usa en hematuria (por ejemplo, tras cirugía prostática o vesical) para que los coágulos no obstruyan la sonda.'],
       ['Clínica', 'Balance estricto: diuresis real = volumen drenado − volumen irrigado. Si el drenaje se detiene, suspender la irrigación de inmediato para no sobredistender la vejiga.'],
@@ -190,7 +174,7 @@ export const PARTS = {
   },
   xray: {
     nombre: 'Línea radiopaca',
-    que: 'Línea visible en radiografía, integrada en el tubo transparente de Folysil.',
+    que: 'Línea visible en radiografía, integrada en el tubo transparente de muchas sondas de silicona.',
     material: 'Material con contraste radiológico dentro de la silicona.',
     cadena: [
       ['Molécula', 'La silicona sola deja pasar los rayos X. La línea contiene un material que los absorbe.'],
@@ -203,20 +187,8 @@ export const PARTS = {
 };
 
 export const BRAND_PART_NOTES = {
-  bardex: {
-    shaft: 'Látex recubierto por dentro y por fuera con Bactiguard® (metales nobles con plata) e hidrogel Bard. No usar vaselina (advertencia BD).',
-    balloon: 'Guía de inflado de Bard: su balón de 5 mL se infla con 10 mL de agua estéril, porque parte del volumen queda en el lumen de inflado y así el balón queda simétrico.',
-  },
-  folysil: {
-    shaft: 'Silicona 100 %, transparente: se ve la orina y cualquier depósito. Canal de drenaje mayor que uno de látex, según Coloplast.',
-    tip: 'Folysil también existe con punta Tiemann (curva) y de punta abierta para inserción sobre guía.',
-    balloon: '10 mL en adultos (12–24 Fr); también hay referencias de 30 mL en 18–24 Fr. Pediátricas 8–10 Fr: 3 mL.',
-  },
-  rusch: {
-    shaft: 'Base de látex con recubrimiento de silicona (siliconizado), color dorado característico.',
-    balloon: 'Según la referencia: 5–10 mL (12–14 Fr), 5–15 mL (16–30 Fr) o balones de 30 y 30–50 mL.',
-    irrigation: 'Rüsch Gold 3 vías: 16–26 Fr, balón 5–15 o 30–50 mL.',
-  },
+  latex: { shaft: 'Base de látex con recubrimiento de silicona o hidrogel. No usar vaselina: debilita el látex y puede romper el balón.' },
+  silicona: { shaft: 'Silicona 100 %, transparente: se ve la orina y cualquier depósito. Canal de drenaje mayor que uno de látex del mismo Fr.' },
 };
 
 export const MODES = [
@@ -234,15 +206,15 @@ export const MODES = [
 
 export const INTERIOR_STEPS = [
   { t: 'Dos lúmenes en un tubo', d: 'En el corte se ven el lumen de drenaje (grande) y el de inflado (muy fino, dentro de la pared). El de inflado termina dentro del balón.', porque: 'Cada canal tiene una sola función. El brazo de inflado nunca se usa para drenar ni para administrar nada.' },
-  { t: 'Inflado: el agua recorre el lumen fino', d: 'El agua estéril entra por la válvula, recorre el lumen de inflado por dentro de la pared y sale por un orificio dentro del balón.', porque: 'Por ser un canal tan estrecho se inyecta lento y con agua estéril: los cristales de sal del suero lo pueden tapar (guía Bard).' },
-  { t: 'Balón inflado', d: 'El elastómero se estira de forma pareja alrededor del tubo. La punta y los ojos quedan por encima del balón.', porque: 'La tensión elástica mantiene el agua a presión: eso permite el desinflado pasivo. Inflado incompleto = balón deforme y problemas de drenaje (guía Bard).' },
+  { t: 'Inflado: el agua recorre el lumen fino', d: 'El agua estéril entra por la válvula, recorre el lumen de inflado por dentro de la pared y sale por un orificio dentro del balón.', porque: 'Por ser un canal tan estrecho se inyecta lento y con agua estéril: los cristales de sal del suero lo pueden tapar (guías de los fabricantes).' },
+  { t: 'Balón inflado', d: 'El elastómero se estira de forma pareja alrededor del tubo. La punta y los ojos quedan por encima del balón.', porque: 'La tensión elástica mantiene el agua a presión: eso permite el desinflado pasivo. Inflado incompleto = balón deforme y problemas de drenaje (guías de los fabricantes).' },
   { t: 'Drenaje', d: 'La orina entra por los ojos, baja por el lumen de drenaje y sale por el embudo hacia la bolsa.', porque: 'Bajo los ojos siempre queda orina en la vejiga, porque el balón los mantiene elevados: la sonda no vacía la vejiga por completo.' },
-  { t: 'Desinflado pasivo', d: 'Se conecta una jeringa vacía a la válvula y la tensión del balón empuja el agua de vuelta.', porque: 'Aspirar con fuerza puede colapsar el lumen de inflado e impedir el desinflado (guía Bard). Retirar solo con el balón completamente desinflado.' },
+  { t: 'Desinflado pasivo', d: 'Se conecta una jeringa vacía a la válvula y la tensión del balón empuja el agua de vuelta.', porque: 'Aspirar con fuerza puede colapsar el lumen de inflado e impedir el desinflado (guías de los fabricantes). Retirar solo con el balón completamente desinflado.' },
 ];
 export const IRRIGATION_STEP = { t: 'Irrigación continua (3 vías)', d: 'El suero entra por el tercer brazo, recorre su lumen, sale cerca de la punta y vuelve con la orina por el lumen de drenaje.', porque: 'Arrastra sangre y coágulos. Diuresis real = drenado − irrigado. Si el drenaje se detiene, cerrar la irrigación de inmediato.' };
 
 // Paso a paso según RCN Catheter Care 2025, Apéndice 3 (procedimiento masculino y femenino),
-// CDC/HICPAC 2009 y guía de inflado BD/Bard. "ph": fase de la escena 3D (0 a 8).
+// CDC/HICPAC 2009 y guías de inflado de fabricantes. "ph": fase de la escena 3D (0 a 8).
 export const INSERTION_STEPS = [
   { ph: 0, t: 'Indicación', d: 'Confirmar que la sonda es necesaria: retención u obstrucción, medición exacta de diuresis en paciente crítico, cirugías seleccionadas, lesión sacra o perineal en paciente incontinente, inmovilización prolongada o confort al final de la vida (CDC 2009). Elegir el menor calibre que drene bien.',
     porque: 'Cada día con sonda aumenta el riesgo de bacteriuria. La mejor prevención de la ITU asociada a catéter es no instalar una sonda innecesaria y retirarla lo antes posible. RCN usa la regla HOUDINI para revisar la indicación.' },
@@ -255,13 +227,13 @@ export const INSERTION_STEPS = [
   { ph: 1, t: 'Limpiar el meato', d: { m: 'Con una gasa estéril, sostener el pene y retraer el prepucio si existe. Limpiar el meato con suero fisiológico 0,9 % sin que los dedos toquen el glande.', f: 'Separar los labios menores con una mano y mantenerla así hasta terminar. Limpiar con suero 0,9 % en trazos únicos hacia abajo: labios mayores, labios menores y meato.' },
     porque: { m: 'Retraer el prepucio deja expuesto el meato, que es la puerta de entrada de la vía extraluminal.', f: 'Los trazos únicos de arriba hacia abajo no arrastran bacterias desde el ano hacia el meato. Mantener los labios separados evita contaminar el meato ya limpio.' } },
   { ph: 2, t: 'Gel anestésico y esperar', d: { m: 'Instilar lentamente el gel estéril dentro de la uretra (RCN: 11 mL), comprimir suavemente el pene y esperar 3–5 minutos, según el fabricante. Cambiar a un segundo par de guantes estériles.', f: 'Instilar el gel estéril en la uretra (RCN: 6 mL) y esperar 3–5 minutos, según el fabricante. Cambiar a un segundo par de guantes estériles.' },
-    porque: 'El gel lubrica toda la uretra y el anestésico necesita unos minutos para actuar: menos dolor y menos trauma de la mucosa. Con sondas de látex, nunca vaselina: debilita el látex y puede romper el balón (advertencia BD).' },
+    porque: 'El gel lubrica toda la uretra y el anestésico necesita unos minutos para actuar: menos dolor y menos trauma de la mucosa. Con sondas de látex, nunca vaselina: debilita el látex y puede romper el balón (advertencia de los fabricantes).' },
   { ph: 3, t: 'Avanzar la sonda', d: { m: 'Pene a 90° del cuerpo, extendido hacia adelante. Avanzar 15–25 cm sin tocar el glande. Si hay resistencia en el esfínter externo, pedir que tosa o puje suave, como para orinar (RCN 2025). Nunca forzar.', f: 'Introducir la punta en el meato hacia arriba y atrás y avanzar 5–6 cm (RCN 2025). Si entra a la vagina, dejarla allí como referencia y usar una sonda estéril nueva.' },
     porque: { m: 'La uretra masculina tiene dos curvas; al levantar el pene queda una sola. Toser o pujar relaja el esfínter externo.', f: 'La uretra femenina mide ~4 cm y el meato está bajo el clítoris y sobre el introito vaginal. Una sonda que pasó por la vagina ya no es estéril.' } },
-  { ph: 4, t: 'Sale orina: avanzar un poco más', d: { m: 'Cuando fluya orina, avanzar 2–5 cm más (RCN 2025). La guía de inflado de BD/Bard indica, en el hombre, avanzar hasta la bifurcación antes de inflar.', f: 'Cuando fluya orina, avanzar 2–5 cm más (RCN 2025).' },
+  { ph: 4, t: 'Sale orina: avanzar un poco más', d: { m: 'Cuando fluya orina, avanzar 2–5 cm más (RCN 2025). Las guías de inflado de los fabricantes indican, en el hombre, avanzar hasta la bifurcación antes de inflar.', f: 'Cuando fluya orina, avanzar 2–5 cm más (RCN 2025).' },
     porque: 'La orina aparece apenas los ojos entran a la vejiga, pero el balón está detrás de los ojos y podría quedar aún en la uretra. Inflarlo ahí la desgarra.' },
   { ph: 5, t: 'Inflar el balón lentamente', d: 'Inflar despacio con agua estéril y el volumen que indica el fabricante, observando la cara del paciente. Si hay molestia, detener y revisar la posición (RCN 2025).',
-    porque: 'El dolor al inflar sugiere que el balón está en la uretra. El suero fisiológico puede cristalizar en el lumen de inflado y dificultar el desinflado (guía Bard).' },
+    porque: 'El dolor al inflar sugiere que el balón está en la uretra. El suero fisiológico puede cristalizar en el lumen de inflado y dificultar el desinflado (guías de los fabricantes).' },
   { ph: 6, t: 'Retraer con suavidad', d: 'Retirar la sonda suavemente hasta sentir que el balón apoya en el cuello vesical y comprobar que quede firme.',
     porque: 'Así los ojos quedan en la parte más baja de la vejiga y la sonda no se sale.' },
   { ph: 6, t: { m: 'Reponer el prepucio', f: 'Dejar limpio y seco' }, d: { m: 'Comprobar que el glande esté limpio y devolver el prepucio a su posición. Dejar al paciente cómodo y seco.', f: 'Comprobar que la zona del meato esté limpia y que la paciente quede cómoda y seca.' },
@@ -283,7 +255,7 @@ export const MOLECULES = {
       ['Propiedad', 'Las cadenas enrolladas se estiran y los puentes de azufre las hacen volver: gran elasticidad. Por eso sirve tan bien para el balón. Arrastra proteínas residuales del árbol (naranjo).'],
       ['Diseño', 'Se recubre con hidrogel, silicona o metales para mejorar la superficie que toca la mucosa.'],
       ['Cuerpo', 'Las proteínas del látex pueden causar alergia inmediata (incluso anafilaxia) en personas sensibilizadas; los aditivos de vulcanización, dermatitis de contacto. La superficie del látex sin recubrir puede irritar la mucosa uretral.'],
-      ['Clínica', 'Preguntar por alergia al látex antes de instalar. La vaselina es un hidrocarburo apolar que penetra y debilita la red de poliisopreno: por eso BD advierte que puede romper el balón.'],
+      ['Clínica', 'Preguntar por alergia al látex antes de instalar. La vaselina es un hidrocarburo apolar que penetra y debilita la red de poliisopreno: por eso los fabricantes advierten que puede romper el balón.'],
     ],
   },
   pdms: {
@@ -292,7 +264,7 @@ export const MOLECULES = {
     cadena: [
       ['Molécula', 'El enlace Si–O–Si es largo y gira con facilidad: la cadena es muy flexible. Los grupos metilo hacia afuera la hacen hidrofóbica.'],
       ['Propiedad', 'Químicamente inerte, estable en orina y sin proteínas de látex. Su resistencia permite paredes más delgadas que el látex.'],
-      ['Diseño', 'Pared más delgada = lumen de drenaje mayor para el mismo Fr (lo que declara Coloplast para Folysil). Puede ser transparente.'],
+      ['Diseño', 'Pared más delgada = lumen de drenaje mayor para el mismo Fr (lo que declaran los fabricantes de sondas de silicona). Puede ser transparente.'],
       ['Cuerpo', 'Menos irritación de la mucosa y sin riesgo de alergia al látex. La silicona es más permeable al agua que el látex: se ha descrito que un balón de silicona puede perder volumen con el tiempo.'],
       ['Clínica', 'Primera opción en alergia al látex y en cateterismo prolongado. La guía CDC 2009 sugiere que podría ser preferible si el paciente se obstruye a menudo por incrustación.'],
     ],
@@ -303,7 +275,7 @@ export const MOLECULES = {
     cadena: [
       ['Molécula', 'Cadenas con grupos polares (–OH, C=O) unidas en red. Forman puentes de hidrógeno con el agua.'],
       ['Propiedad', 'Al hidratarse, la red se hincha y queda una capa blanda y resbaladiza: baja la fricción.'],
-      ['Diseño', 'En Bardex I.C. el hidrogel Bard cubre el látex por dentro y por fuera, junto con el recubrimiento de metales nobles.'],
+      ['Diseño', 'En algunas sondas de látex, el hidrogel cubre el látex por dentro y por fuera, a veces junto con un recubrimiento de metales nobles.'],
       ['Cuerpo', 'Menos roce con la mucosa uretral, y el látex no queda expuesto directamente al tejido.'],
       ['Clínica', 'Un recubrimiento no previene la infección por sí solo: la prevención depende de la indicación, la técnica aséptica, el sistema cerrado y el retiro precoz.'],
     ],
@@ -314,7 +286,7 @@ export const MOLECULES = {
     cadena: [
       ['Molécula', 'La plata metálica en contacto con la orina libera iones Ag⁺.'],
       ['Propiedad', 'El Ag⁺ se une a los grupos tiol (–SH) de las proteínas bacterianas y a su ADN: altera enzimas y membranas.'],
-      ['Diseño', 'Bardex I.C. usa Bactiguard®, una aleación de metales nobles con plata, para reducir la adhesión bacteriana.'],
+      ['Diseño', 'Algunas sondas de látex llevan una aleación de metales nobles con plata para reducir la adhesión bacteriana.'],
       ['Cuerpo · evidencia', 'Metaanálisis: los recubrimientos de plata o metales nobles reducen la bacteriuria (PLOS ONE 2020). Pero el ensayo CATHETER (Pickard 2012, Lancet; ~7 000 adultos, cateterismo corto) no mostró una reducción clínicamente relevante de ITU sintomática con catéter de aleación de plata frente al estándar.'],
       ['Clínica', 'CDC 2009: considerar catéteres antimicrobianos solo si la tasa de ITU-CA no baja tras aplicar todas las medidas de prevención. Bacteriuria no es lo mismo que infección sintomática.'],
     ],
@@ -332,6 +304,6 @@ export const MOLECULES = {
   },
 };
 
-export const OPENFLO = 'Lo más reciente: en octubre de 2026 la FDA autorizó por vía 510(k) la sonda OpenFlo (Urolution Medical), de silicona, que modifica la punta y la configuración de drenaje para uso de hasta 30 días en adultos. Aún no hay ensayos clínicos comparativos publicados: es una promesa de diseño, no evidencia de beneficio (Medical Device Network).';
+export const OPENFLO = 'Lo más reciente: se están autorizando sondas de silicona que rediseñan la punta y los orificios de drenaje para reducir la orina residual bajo el balón. Aún no hay ensayos clínicos comparativos publicados: es una promesa de diseño, no evidencia de beneficio.';
 
 export const DISCLAIMER = 'Modelos esquemáticos con fines docentes: proporciones simplificadas y tubo acortado; los lúmenes internos son ilustrativos. El diámetro externo sí corresponde al Fr. No reemplaza las instrucciones del producto ni el protocolo local.';

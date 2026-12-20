@@ -43,7 +43,7 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado global
 // ---------------------------------------------------------------------------
-const S = { brand: 'cathena', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false, cmp: null, cmpG: null };
+const S = { brand: 'generico', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false, cmp: null, cmpG: null };
 
 // Escenarios
 const showcase = new THREE.Group(); scene.add(showcase);
@@ -353,7 +353,7 @@ function renderTags() {
   if (S.mode === 'biomaterial') {
     for (const [i, ln] of bio.lanes.entries()) {
       const el = document.createElement('div'); el.className = 'lane-tag ' + ln.kind;
-      el.innerHTML = ln.kind === 'pu' ? `<b>Poliuretano</b><small>${esc(BRANDS[S.brand].material)}</small>` : '<b>FEP (Teflon®)</b><small>referencia rígida</small>';
+      el.innerHTML = ln.kind === 'pu' ? `<b>Poliuretano</b><small>${esc(BRANDS[S.brand].material)}</small>` : '<b>FEP (fluoropolímero)</b><small>referencia rígida</small>';
       tagsEl.appendChild(el); tags.push({ el, world: new THREE.Vector3(-14, ln.y + 3.6, 0) });
     }
   }
@@ -382,6 +382,7 @@ function isVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; 
 // UI: barra superior, navegación, panel, línea de tiempo, control deslizante
 // ---------------------------------------------------------------------------
 function renderTop() {
+  $('#brands').hidden = Object.keys(BRANDS).length < 2;
   $('#brands').innerHTML = Object.entries(BRANDS).map(([k, b]) => `<button class="chip ${k === S.brand ? 'active' : ''}" data-b="${k}">${esc(b.corto)}</button>`).join('');
   const avail = BRANDS[S.brand].calibres;
   $('#gauges').innerHTML = Object.entries(GAUGES).map(([g, d]) => {
@@ -435,6 +436,7 @@ function flowFor(B, gauge) {
 // inyector de alta presión (TC): lo que declara el fabricante, sin extrapolar
 function injFor(B, gauge) {
   const i = B.inyector;
+  if (i?.generico) return { cls: 'na', txt: 'solo si el catéter lo declara (habitual 300–325 psi)' };
   if (!i || i.psi == null) return { cls: 'na', txt: 'No declarado por el fabricante' };
   if (i.noApto?.includes(gauge)) return { cls: 'bad', txt: `${gauge} G: no apto para inyector` };
   if (i.noIndicado?.includes(gauge)) return { cls: 'bad', txt: `${gauge} G: sin indicación para inyector` };
@@ -481,32 +483,15 @@ function compareGaugeCard(mt) {
       ['Largo típico', `${a.len} mm`, `${b.len} mm`],
     ];
     h += `<table class="cmpt"><thead><tr><th></th><th>${S.gauge} G (arriba)</th><th>${S.cmpG} G (abajo)</th></tr></thead><tbody>${rows.map(([k, x, y]) => `<tr class="diff"><th>${esc(k)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
-      <p class="small">Solo por el diámetro externo, Poiseuille predice ×${r4.toFixed(2).replace('.', ',')} de flujo (r⁴); la tabla del fabricante da ×${(b.flujo / a.flujo).toFixed(2).replace('.', ',')}, porque el lumen interno y el largo también cambian. Mira cuánta sangre pasa alrededor de cada uno.</p>`;
+      <p class="small">Solo por el diámetro externo, Poiseuille predice ×${r4.toFixed(2).replace('.', ',')} de flujo (r⁴); la tabla de referencia da ×${(b.flujo / a.flujo).toFixed(2).replace('.', ',')}, porque el lumen interno y el largo también cambian. Mira cuánta sangre pasa alrededor de cada uno.</p>`;
   }
   return h + '</div>';
 }
 function injectorCard() {
-  const rows = Object.values(BRANDS).map(b => {
-    const r = b.calibres.includes(S.gauge) ? injFor(b, S.gauge) : { cls: 'na', txt: `No se fabrica en ${S.gauge} G` };
-    return `<li class="${b === BRANDS[S.brand] ? 'cur' : ''}"><b>${esc(b.corto)}</b><span class="inj ${r.cls}">${esc(r.txt)}</span></li>`;
-  }).join('');
   return `<div class="card"><div class="eyebrow">Inyección con presión (contraste en TC) · ${S.gauge} G</div>
-    <ul class="injl">${rows}</ul>
-    <p class="small">${esc(BRANDS[S.brand].inyector?.nota || '')}</p>
-    <p class="small">El valor en psi es el límite de presión que se programa en el inyector, no la presión dentro de la vena. Superarlo puede romper el catéter o la conexión y provocar extravasación de contraste. Antes de inyectar: comprobar retorno venoso, lavar con SF y verificar las instrucciones del producto exacto (lote y modelo).</p></div>`;
+    <p>${esc(BRANDS[S.brand].inyector.nota)}</p>
+    <p class="small">El valor en psi es el límite de presión que se programa en el inyector, no la presión dentro de la vena. Superarlo puede romper el catéter o la conexión y provocar extravasación de contraste. Antes de inyectar: comprobar retorno venoso, lavar con SF y verificar las instrucciones del catéter.</p></div>`;
 }
-
-// Nexiva: sistema cerrado con extensión lateral. Su flash y su vía de infusión son distintos.
-const NEXIVA_STEPS = {
-  1: { t: 'Flash en el catéter (Instaflash™)', d: 'La sangre entra por el bisel al lumen de la aguja y sale por un orificio de la aguja al espacio entre aguja y catéter: se ve en el catéter. La Nexiva no tiene cámara de flash en la empuñadura.',
-    porque: 'Confirma la entrada al vaso apenas ocurre. Como la aguja sobresale 1–2 mm del catéter, igual se baja el ángulo y se avanza un poco antes de deslizar el catéter.' },
-  2: { t: 'Flash secundario en la extensión', d: 'Desde el hub, la sangre pasa al puerto lateral y sube por la extensión. El aire sale por el tapón de venteo del extremo, que se sella al contacto con la sangre.',
-    porque: 'Confirma que el catéter está en la vena y deja la sangre contenida dentro del sistema cerrado, sin salida al exterior.' },
-  3: { t: 'Retiro de la aguja', d: 'Al tirar hacia atrás del componente blanco, la aguja sale a través del septum trasero, que se cierra detrás de ella, y la punta queda encapsulada por el mecanismo pasivo. La sangre queda en el catéter y en la extensión.',
-    porque: 'El septum trasero es solo el paso de la aguja: nunca es una vía de entrada ni de salida. Por eso no hay derrame ni hay que comprimir la vena.' },
-  4: { t: 'Conexión por la extensión', d: 'Con la pinza cerrada, se retira el tapón de venteo y la línea se conecta al conector sin aguja del extremo; luego se abre la pinza y se purga con SF. La infusión entra por el conector, recorre la extensión y entra al hub por el puerto lateral hasta la cánula.',
-    porque: 'Las conexiones quedan lejos del sitio de punción y el septum trasero nunca se abre. Manipular la línea no tracciona el catéter dentro de la vena.' },
-};
 
 function renderPanel() {
   const B = BRANDS[S.brand];
@@ -519,7 +504,6 @@ function renderPanel() {
     if (B.flujoNota && B.flujos?.[S.gauge] != null) h += `<p class="small src">Flujo: ${esc(B.flujoNota)}.</p>`;
     h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${B.rasgos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`;
     h += `<p class="hint">Gira el modelo con el mouse o el dedo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así.</p>`;
-    h += compareBrandCard();
     h += arCardHTML('El catéter aparece a escala 1:1. La aguja se ve como el resto del modelo: no es una réplica exacta del producto.');
   }
   if (m === 'despiece') {
@@ -529,7 +513,6 @@ function renderPanel() {
   }
   if (m === 'interior') {
     let s = INTERIOR_STEPS[S.step];
-    if (B.extension && NEXIVA_STEPS[S.step]) s = NEXIVA_STEPS[S.step];
     if (S.step === 3 && !B.controlSangre) s = { t: 'Retiro de la aguja', d: 'Al retirar la aguja no hay septum que contenga la sangre: sale libremente por el hub hasta conectar algo. Tampoco hay protector: la aguja queda expuesta.', porque: 'Compara con los modelos con control de sangre y seguridad pasiva: ese es el problema que esas tecnologías resuelven.' };
     h += `<div class="card step"><div class="eyebrow">Paso ${S.step + 1} de ${INTERIOR_STEPS.length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué importa:</b> ${esc(s.porque)}</p></div>`;
     if (S.step === 3 && !B.controlSangre) h += `<div class="card warn"><b>Este modelo no tiene control de sangre.</b> Al retirar la aguja la sangre sale por el hub: hay que comprimir la vena por sobre la punta del catéter y, como no hay protector, desechar de inmediato la aguja expuesta.</div>`;
@@ -551,7 +534,7 @@ function renderPanel() {
       </div></div>`;
     h += `<div class="card"><div class="eyebrow">Ley de Poiseuille · Q = π·ΔP·r⁴ / (8·η·L)</div>
       <div class="bars">${Object.entries(GAUGES).map(([k, d]) => `<div class="bar ${+k === S.gauge ? 'cur' : ''}"><span style="width:${(d.flujo / 360) * 100}%;background:${d.color}"></span><em>${k}G · ${d.flujo} mL/min</em></div>`).join('')}</div>
-      <p class="small">Flujos de referencia por gravedad (tabla ICU Medical, Jelco ViaValve). ${S.gauge} G entrega ×${rel.toFixed(2)} lo de un 20 G. Cada marca y largo cambia el valor${BRANDS[S.brand].flujos?.[S.gauge] != null ? `: en ${esc(BRANDS[S.brand].corto)} ${S.gauge} G son ${BRANDS[S.brand].flujos[S.gauge]} mL/min (${esc(BRANDS[S.brand].flujoNota)})` : ''}.</p></div>`;
+      <p class="small">Flujos de referencia por gravedad publicados por fabricantes. ${S.gauge} G entrega ×${rel.toFixed(2)} lo de un 20 G. El producto y el largo del catéter cambian el valor exacto.</p></div>`;
     h += compareGaugeCard(mt);
     h += injectorCard();
     h += chainHTML([
@@ -569,7 +552,7 @@ function renderPanel() {
       <div class="meter"><span>Contacto FEP</span><i style="--v:${Math.round(c.fep * 100)}%"></i></div></div>`;
     h += chainHTML([
       ['Molécula', 'Los segmentos blandos del PU ganan movilidad con el calor corporal y el agua absorbida; el FEP es una hélice de C–F rígida que no cambia a 37 °C.'],
-      ['Propiedad', 'El PU se ablanda dentro de la vena (BD declara hasta 70 % en Vialon™); el FEP conserva su rigidez.'],
+      ['Propiedad', 'El PU se ablanda dentro de la vena (según los fabricantes, hasta ~70 % en algunos poliuretanos); el FEP conserva su rigidez.'],
       ['Diseño', 'Rígido para atravesar la piel, blando para quedarse. Sin necesidad de dos materiales.'],
       ['Vaso', 'Cada flexión del brazo hace que un catéter rígido "palanquee" contra la íntima: microtrauma endotelial → inflamación → flebitis mecánica → trombosis.'],
       ['Clínica', 'Menos flebitis mecánica y mayor permanencia con PU. Igual se debe evitar puncionar en zonas de flexión y estabilizar el catéter.'],
@@ -601,12 +584,11 @@ function renderPanel() {
       const ratio = GAUGES[S.gauge].od / (ins.R0 * 2.38);
       h += `<div class="card"><div class="eyebrow">En esta simulación</div><p>Vena de ${(ins.R0 * 2).toFixed(1)} mm (${(ins.R0 * 2.38).toFixed(1)} mm con ligadura) a ~${Math.abs(C).toFixed(0)} mm de profundidad. Con ${S.gauge} G, la relación catéter/vena es ${Math.round(ratio * 100)} % con ligadura.</p></div>`;
     }
-    if (S.step === 7 && BRANDS[S.brand].extension) h += `<div class="card note">Nexiva: la línea se conecta al conector sin aguja del extremo de la extensión integrada, no al hub. La infusión entra al catéter por el puerto lateral.</div>`;
     if (S.step === 6 && !BRANDS[S.brand].controlSangre) h += `<div class="card warn">Modelo sin control de sangre: comprimir la vena por sobre la punta del catéter al retirar la aguja.</div>`;
     h += `<div class="card note"><b>INS 2024:</b> máximo 2 intentos por profesional y 4 en total; ante acceso venoso difícil, ecografía o derivar al equipo de accesos vasculares.</div>`;
   }
   $('#panelBody').innerHTML = h;
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinic.set({ kind: id, t: 0.4 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({

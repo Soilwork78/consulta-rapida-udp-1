@@ -46,7 +46,7 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado y escenas
 // ---------------------------------------------------------------------------
-const S = { brand: 'salem', fr: 16, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pvc', comp: 'aerea', errAns: null, errFix: false, cs: null, vMethod: 'ph', vTip: 'stomach', cmp: null };
+const S = { brand: 'descompresion', fr: 16, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pvc', comp: 'aerea', errAns: null, errFix: false, cs: null, vMethod: 'ph', vTip: 'stomach', cmp: null };
 const canvasJ = document.querySelector('#scene');
 const jui = createJourneyUI({ canvas: canvasJ });
 const pui = createPracticeUI();
@@ -354,6 +354,7 @@ function updateTags() {
 // UI
 // ---------------------------------------------------------------------------
 function renderTop() {
+  $('#brands').hidden = Object.keys(BRANDS).length < 2;
   $('#brands').innerHTML = Object.entries(BRANDS).map(([k, b]) => `<button class="chip ${k === S.brand ? 'active' : ''}" data-b="${k}">${esc(b.corto)}</button>`).join('');
   const avail = B().calibres;
   $('#gauges').innerHTML = Object.entries(FR).map(([f, d]) => {
@@ -404,9 +405,9 @@ function frBox() {
     <small>${esc(B().uso)}</small><br><small>Largo: ${esc(B().largo)}</small><br><small>Calibres: ${B().calibres.join(', ')} Fr</small></div></div>`;
 }
 const MOL_NOTE = {
-  pvc: 'En la SNG: Salem Sump™ y Levin son de PVC. Es firme y barato, bueno para aspirar y para uso corto. Si el fabricante no indica otra cosa, el RCH recomienda cambiar una sonda de PVC a las 4 semanas como máximo.',
-  pu: 'En la SNG: las sondas finas de alimentación (Kangaroo™, Freka®) son de poliuretano. Su pared delgada deja un lumen mayor para el mismo Fr y se ablandan a 37 °C. El RCH indica cambiarlas a las 8 semanas si el fabricante no da otro plazo.',
-  pdms: 'En la SNG: existen sondas de descompresión de silicona (p. ej., Salem Sump™ de silicona). Son muy blandas y no tienen plastificante, pero su pared es más gruesa para el mismo Fr.',
+  pvc: 'En la SNG: las sondas de descompresión (doble lumen y Levin) suelen ser de PVC. Es firme y barato, bueno para aspirar y para uso corto. Si el fabricante no indica otra cosa, el RCH recomienda cambiar una sonda de PVC a las 4 semanas como máximo.',
+  pu: 'En la SNG: las sondas finas de alimentación son de poliuretano. Su pared delgada deja un lumen mayor para el mismo Fr y se ablandan a 37 °C. El RCH indica cambiarlas a las 8 semanas si el fabricante no da otro plazo.',
+  pdms: 'En la SNG: existen sondas de descompresión de silicona. Son muy blandas y no tienen plastificante, pero su pared es más gruesa para el mismo Fr.',
 };
 
 function renderPanel() {
@@ -421,7 +422,7 @@ function renderPanel() {
     h += `<div class="card"><div class="eyebrow">Diseño · qué resuelve cada rasgo</div><ul class="feat">${b.rasgos.map(([x, y]) => `<li><b>${esc(x)}</b><span>${esc(y)}</span></li>`).join('')}</ul></div>`;
     h += sngCompareCard();
     h += arCardHTML('Escala 1:1 en diámetro; el tubo está acortado respecto de una SNG real (90–120 cm).');
-    h += `<div class="card note"><b>Dos familias de SNG:</b> las de <b>descompresión</b> (Salem Sump™, PVC, 12–18 Fr) sacan aire y líquido del estómago; las de <b>alimentación</b> (Kangaroo™, Freka®, poliuretano, 8–12 Fr) son finas y blandas para quedarse semanas. Cambia de marca arriba para compararlas.</div>`;
+    h += `<div class="card note"><b>Dos familias de SNG:</b> las de <b>descompresión</b> (doble lumen, PVC, 12–18 Fr) sacan aire y líquido del estómago; las de <b>alimentación</b> (poliuretano, 8–12 Fr) son finas y blandas para quedarse semanas. Cambia de tipo arriba para compararlas.</div>`;
     h += `<p class="hint">Gira el modelo. Toca una pieza o un número para ver <b>por qué</b> está diseñada así. El tubo está acortado: una SNG adulta mide 90–120 cm.</p>`;
   }
   if (m === 'interior') {
@@ -430,7 +431,7 @@ function renderPanel() {
     h += b.tipo === 'sump'
       ? `<div class="legend"><span><i style="background:#d9c25a"></i>Contenido gástrico</span><span><i style="background:#bae6fd"></i>Aire (ventilación)</span><span><i style="background:#d46a7e"></i>Mucosa gástrica</span></div>`
       : `<div class="legend"><span><i style="background:#f5e6c8"></i>Fórmula</span><span><i style="background:#cbd5e1"></i>Estilete</span></div>`;
-    h += `<p class="hint">Corte longitudinal del extremo distal, ampliado. Cambia de marca arriba para ver ${b.tipo === 'sump' ? 'una sonda de alimentación' : 'la sonda de doble lumen'}.</p>`;
+    h += `<p class="hint">Corte longitudinal del extremo distal, ampliado. Cambia de tipo arriba para ver ${b.tipo === 'sump' ? 'una sonda de alimentación' : 'la sonda de doble lumen'}.</p>`;
   }
   if (m === 'molecular') {
     const M = molMat();
@@ -475,7 +476,7 @@ function renderPanel() {
   bindCompare((k, v) => setCompare(v));
   if (S.mode === 'exterior') bindAR(() => device.root, 'SNG-' + S.brand + '-' + S.fr + 'Fr');
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jroute button').forEach(b => b.onclick = () => { if ((S.jRoute || 'eso') === b.dataset.r) return; S.jRoute = b.dataset.r; startJourney(); renderPanel(); }); }
-  $('#panelFoot').innerHTML = `<a href="${esc(b.source)}" target="_blank" rel="noopener">Fuente: ficha oficial del fabricante ↗</a> · <a href="${SRC.nhs}" target="_blank" rel="noopener">NHS England: verificación inicial ↗</a> · <a href="${SRC.rch}" target="_blank" rel="noopener">Guía RCH 2024 ↗</a> · <a href="${SRC.bapen}" target="_blank" rel="noopener">BAPEN ↗</a><p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${SRC.nhs}" target="_blank" rel="noopener">NHS England: verificación inicial ↗</a> · <a href="${SRC.rch}" target="_blank" rel="noopener">Guía RCH 2024 ↗</a> · <a href="${SRC.bapen}" target="_blank" rel="noopener">BAPEN ↗</a><p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinicSet({ kind: id, t: 0.7 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({

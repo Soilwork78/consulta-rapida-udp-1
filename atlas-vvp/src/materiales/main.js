@@ -54,6 +54,7 @@ function showMaterial(id, instant) {
 // ---------------------------------------------------------------------------
 const FILTERS = [['todos', 'Todos'], ['VVP', 'En VVP'], ['Foley', 'En Foley'], ['SNG', 'En SNG']];
 function renderTop() {
+  $('#brands').hidden = false;
   $('#brands').innerHTML = FILTERS.map(([k, l]) => `<button class="chip ${k === S.filter ? 'active' : ''}" data-f="${k}">${esc(l)}</button>`).join('');
   $('#gauges').innerHTML = '';
   document.querySelectorAll('#brands .chip').forEach(b => b.onclick = () => {

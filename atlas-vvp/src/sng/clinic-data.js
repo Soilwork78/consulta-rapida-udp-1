@@ -48,7 +48,7 @@ export const COMPLICATIONS = [
     cadena: [
       ['Física', 'Los líquidos bajan por gravedad: con el tórax elevado, el estómago queda por debajo del esófago.'],
       ['Propiedad', 'Con el paciente plano, el estómago con fórmula ya no queda "abajo": el contenido puede regurgitar hacia el esófago y la faringe.'],
-      ['Diseño', 'Algunas Salem Sump™ ofrecen una válvula antirreflujo (Cardinal Health), pero ninguna válvula reemplaza la posición del paciente.'],
+      ['Diseño', 'Algunas sondas de descompresión ofrecen una válvula antirreflujo, pero ninguna válvula reemplaza la posición del paciente.'],
       ['Cuerpo', 'El reflujo llega a la faringe y puede aspirarse: neumonía aspirativa.'],
       ['Clínica', 'Mantener la cabecera a 30–45°, salvo contraindicación (AACN).'],
     ],

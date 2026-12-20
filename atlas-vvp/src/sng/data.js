@@ -11,57 +11,45 @@ export const SRC = {
   fda: 'https://www.fda.gov/media/115846/download',
 };
 
-// Fr = diámetro externo en mm × 3 (12 Fr = 4,0 mm según las tablas de Cardinal Health)
+// Fr = diámetro externo en mm × 3 (12 Fr = 4,0 mm)
 export const FR = {
   8: { color: '#60a5fa' }, 10: { color: '#22c55e' }, 12: { color: '#f8fafc' },
   14: { color: '#a3e635' }, 16: { color: '#fb923c' }, 18: { color: '#f87171' },
 };
 export const frMM = f => f / 3;
 
+// Dos tipos genéricos según la función (sin marcas, para no confundir).
 export const BRANDS = {
-  salem: {
-    corto: 'Salem Sump™', fabricante: 'Cardinal Health', producto: 'Salem Sump™ Tube · doble lumen de PVC',
-    tipo: 'sump', material: 'pvc', calibres: [8, 10, 12, 14, 16, 18], uso: 'Descompresión y drenaje gástrico (también alimentación y medicamentos)',
-    largo: '61 cm (6–8 Fr) · 91 cm (10 Fr) · 122 cm (12–18 Fr)',
-    source: 'https://www.cardinalhealth.com/en/product-solutions/medical/enteral-feeding/gastrointestinal-products/nasogastric-tubes/salem-sump-tube.html',
+  descompresion: {
+    corto: 'Descompresión', fabricante: 'Tipo genérico', producto: 'Sonda nasogástrica de doble lumen (sump) · PVC',
+    tipo: 'sump', material: 'pvc', calibres: [8, 10, 12, 14, 16, 18], uso: 'Descompresión y drenaje gástrico (también alimentación y medicamentos de corta duración)',
+    largo: 'Habitualmente ~120 cm en adultos (12–18 Fr); más corta en calibres pediátricos',
+    source: SRC.nhs, sourceLabel: 'NHS England: verificación inicial',
     rasgos: [
-      ['Doble lumen', 'Un lumen para la aspiración y otro más delgado de ventilación ("sump"), que se abre al exterior por la cola azul.'],
-      ['Lumen de ventilación', 'Deja entrar aire cuando el estómago ya se vació: iguala el vacío y evita que los ojos de aspiración se peguen a la mucosa gástrica y la dañen (ficha Cardinal Health).'],
-      ['Sentinel Line™ y Sentinel Eye™', 'Línea radiopaca a lo largo del tubo para verlo en la radiografía.'],
-      ['Marcas en cm', 'Permiten saber cuánto tubo se ha introducido y registrar la marca a la salida de la narina (10 Fr no las trae).'],
-      ['PVC', 'Firme para calibres grandes y uso de corta duración. Cardinal también fabrica versiones de silicona y con válvula antirreflujo.'],
+      ['Doble lumen', 'Un lumen para la aspiración y otro más delgado de ventilación ("sump"), que se abre al exterior por una cola de otro color.'],
+      ['Lumen de ventilación', 'Deja entrar aire cuando el estómago ya se vació: iguala el vacío y evita que los ojos de aspiración se peguen a la mucosa gástrica y la dañen.'],
+      ['Línea radiopaca', 'Franja a lo largo del tubo para verlo en la radiografía.'],
+      ['Marcas en cm', 'Permiten saber cuánto tubo se ha introducido y registrar la marca a la salida de la narina.'],
+      ['PVC', 'Firme para calibres grandes y uso de corta duración. También existen versiones de silicona y con válvula antirreflujo.'],
     ],
   },
-  kangaroo: {
-    corto: 'Kangaroo™', fabricante: 'Cardinal Health', producto: 'Kangaroo™ Feeding Tube, punta estándar con peso · poliuretano',
-    tipo: 'feed', material: 'pu', calibres: [8, 10, 12], uso: 'Alimentación enteral nasogástrica o nasoduodenal',
-    largo: '91, 109 o 140 cm',
-    source: 'https://www.cardinalhealth.com/en/product-solutions/medical/enteral-feeding/adult-nasogastric-feeding-tubes/kangaroo-feeding-tubes-with-standard-tip.html',
+  alimentacion: {
+    corto: 'Alimentación', fabricante: 'Tipo genérico', producto: 'Sonda nasogástrica fina de alimentación · poliuretano',
+    tipo: 'feed', material: 'pu', calibres: [8, 10, 12], uso: 'Alimentación enteral nasogástrica de mediana o larga duración',
+    largo: 'Habitualmente 90–140 cm según la referencia',
+    source: SRC.nhs, sourceLabel: 'NHS England: verificación inicial',
     rasgos: [
-      ['Poliuretano radiopaco', 'Tubo blando y fino para alimentación prolongada; todo el material se ve en la radiografía. Sin DEHP.'],
-      ['Punta con peso (3 g o 5 g)', 'Una punta más pesada y delgada para facilitar la inserción, según el fabricante.'],
-      ['Estilete de flujo (opcional)', 'Da la rigidez que el poliuretano no tiene para pasar la sonda. Se retira después de instalar; la sonda es compatible con RM solo sin estilete.'],
-      ['Conector enteral (ENFit®)', 'Puerto morado incompatible con conexiones Luer o IV: evita administrar alimentación por una vía venosa.'],
+      ['Poliuretano radiopaco', 'Tubo blando y fino para alimentación prolongada; el material se ve en la radiografía. Sin DEHP.'],
+      ['Estilete (guía)', 'Da la rigidez que el poliuretano no tiene para pasar la sonda. Se retira después de confirmar la posición y nunca se reintroduce con la sonda instalada.'],
+      ['Conector enteral (ENFit)', 'Conector según ISO 80369-3, incompatible con conexiones Luer o IV: evita administrar alimentación por una vía venosa.'],
       ['Marcas en cm', 'Para guiar la profundidad y registrar la marca a la salida de la narina.'],
-    ],
-  },
-  freka: {
-    corto: 'Freka®', fabricante: 'Fresenius Kabi', producto: 'Freka® sonda nasogástrica de alimentación · poliuretano',
-    tipo: 'feed', material: 'pu', calibres: [8, 10, 12], uso: 'Alimentación enteral',
-    largo: 'según referencia',
-    source: 'https://www.fresenius-kabi.com/content/dam/fresenius-kabi/gb/products/product-documents/enteral-nutrition/en-datacards/freka-peg-gastric-feeding-tube/EN02027%20Freka%20Tube%20Range%20Booklet.pdf.coredownload.inline.pdf',
-    rasgos: [
-      ['Poliuretano', 'Material compatible con los tejidos para alimentación de larga duración. Sin PVC ni DEHP.'],
-      ['3 franjas radiopacas', 'Mejor visibilidad de la sonda en la radiografía.'],
-      ['Marcas cada 1 cm', 'Para guiar la inserción y vigilar desplazamientos.'],
-      ['Conector ENFit®', 'Conector enteral según ISO 80369-3, que no encaja en sistemas IV.'],
     ],
   },
 };
 
 export const PARTS = {
-  tip: { nombre: 'Punta', que: 'Extremo distal cerrado y redondeado que avanza por la narina, la faringe y el esófago.', material: 'Mismo material del tubo (PVC o poliuretano); en Kangaroo™ con peso.',
-    cadena: [['Forma', 'Redondeada y cerrada: avanza sin cortar la mucosa.'], ['Diseño', 'En sondas de alimentación, la punta con peso ayuda a la inserción (Cardinal Health).'], ['Clínica', 'Ante resistencia se detiene el avance y se corrige la dirección: nunca se fuerza (RCH 2024).']] },
+  tip: { nombre: 'Punta', que: 'Extremo distal cerrado y redondeado que avanza por la narina, la faringe y el esófago.', material: 'Mismo material del tubo (PVC o poliuretano); algunas sondas de alimentación llevan peso en la punta.',
+    cadena: [['Forma', 'Redondeada y cerrada: avanza sin cortar la mucosa.'], ['Diseño', 'En algunas sondas de alimentación, una punta con peso ayuda a la inserción.'], ['Clínica', 'Ante resistencia se detiene el avance y se corrige la dirección: nunca se fuerza (RCH 2024).']] },
   eyes: { nombre: 'Ojos laterales', que: 'Orificios cerca de la punta por donde entra o sale el contenido.', material: 'Perforaciones del tubo.',
     cadena: [['Física', 'La salida no está en la punta: se mide la longitud hasta el último orificio (RCH: puede estar a 5–20 mm de la punta).'], ['Diseño', 'Varios ojos: si uno se tapa o se apoya en la mucosa, otro sigue funcionando.'], ['Clínica', 'Con aspiración continua sin ventilación, la mucosa puede succionarse dentro del ojo (ver Interior).']] },
   xray: { nombre: 'Línea radiopaca', que: 'Franja o material que se ve en la radiografía.', material: 'Aditivo radiopaco en el polímero.',
@@ -69,9 +57,9 @@ export const PARTS = {
   marks: { nombre: 'Marcas en cm', que: 'Graduación a lo largo del tubo.', material: 'Impresas en el tubo.',
     cadena: [['Diseño', 'Permiten saber cuánto se introdujo y registrar la marca exacta en la narina.'], ['Límite', 'Una marca externa sin cambios no descarta un desplazamiento interno: la sonda puede enrollarse por dentro (NHS England).'], ['Clínica', 'Registrar la marca en cm a la salida de la narina y revisarla antes de cada uso.']] },
   vent: { nombre: 'Lumen de ventilación (cola azul)', que: 'Segundo lumen, delgado, abierto al aire.', material: 'PVC.',
-    cadena: [['Física', 'Al vaciarse el estómago, la aspiración genera vacío. Si entra aire por la ventilación, la presión se iguala.'], ['Propiedad', 'Sin vacío, los ojos de aspiración no se pegan a la pared gástrica (ficha Cardinal Health).'], ['Clínica', 'Es una vía de aire, no de administración: no se usa para dar medicamentos ni alimentación.']] },
-  connector: { nombre: 'Conector', que: 'Extremo proximal donde se conectan la aspiración, la jeringa o la línea de alimentación.', material: 'Plástico rígido; versiones ENFit®.',
-    cadena: [['Riesgo', 'Conectar alimentación a un catéter IV puede matar o causar daño grave (FDA).'], ['Diseño', 'ISO 80369-3 (ENFit®) define conectores enterales que no encajan en sistemas Luer o IV.'], ['Clínica', 'Usar jeringas enterales y revisar el trayecto de la línea desde el paciente hasta la bolsa.']] },
+    cadena: [['Física', 'Al vaciarse el estómago, la aspiración genera vacío. Si entra aire por la ventilación, la presión se iguala.'], ['Propiedad', 'Sin vacío, los ojos de aspiración no se pegan a la pared gástrica (fichas de fabricantes).'], ['Clínica', 'Es una vía de aire, no de administración: no se usa para dar medicamentos ni alimentación.']] },
+  connector: { nombre: 'Conector', que: 'Extremo proximal donde se conectan la aspiración, la jeringa o la línea de alimentación.', material: 'Plástico rígido; versiones ENFit.',
+    cadena: [['Riesgo', 'Conectar alimentación a un catéter IV puede matar o causar daño grave (FDA).'], ['Diseño', 'ISO 80369-3 (ENFit) define conectores enterales que no encajan en sistemas Luer o IV.'], ['Clínica', 'Usar jeringas enterales y revisar el trayecto de la línea desde el paciente hasta la bolsa.']] },
   stylet: { nombre: 'Estilete (guía)', que: 'Alambre interno, flexible pero más rígido que el poliuretano.', material: 'Metal o polímero rígido.',
     cadena: [['Propiedad', 'Las sondas finas son muy blandas: el estilete les da rigidez para pasar (NHS England).'], ['Riesgo', 'Esa misma rigidez puede llevar la sonda a la vía aérea sin resistencia.'], ['Clínica', 'Se retira antes de usar la sonda. Nunca se reintroduce con la sonda instalada (advertencia del fabricante).']] },
 };
@@ -90,10 +78,10 @@ export const MODES = [
 
 export const INTERIOR = {
   sump: [
-    { t: 'Dos lúmenes', d: 'Corte del Salem Sump™: un lumen grande de aspiración y uno pequeño de ventilación, que se abre al aire por la cola azul.', porque: 'Separar las funciones permite aspirar por un lado mientras entra aire por el otro.', st: { suction: 0, empty: 0, vent: 1 } },
+    { t: 'Dos lúmenes', d: 'Corte de una sonda de doble lumen: un lumen grande de aspiración y uno pequeño de ventilación, que se abre al aire por la cola azul.', porque: 'Separar las funciones permite aspirar por un lado mientras entra aire por el otro.', st: { suction: 0, empty: 0, vent: 1 } },
     { t: 'Aspiración', d: 'Con la aspiración conectada, el contenido gástrico entra por los ojos y sale por el lumen grande.', porque: 'La sonda de descompresión saca aire y líquido del estómago (p. ej., en obstrucción intestinal o íleo).', st: { suction: 1, empty: 0, vent: 1 } },
     { t: 'Estómago vacío sin ventilación', d: 'Si no entra aire, la aspiración sigue tirando cuando ya no queda líquido: se forma vacío y la mucosa se pega a los ojos.', porque: 'Es lo que pasa con una sonda de un solo lumen bajo aspiración continua: la mucosa queda atrapada y la sonda deja de drenar.', st: { suction: 1, empty: 1, vent: 0 } },
-    { t: 'Con ventilación', d: 'Por el lumen pequeño entra aire (celeste): iguala la presión y la mucosa se suelta.', porque: 'Según la ficha de Cardinal Health, así se evita que los ojos de aspiración se adhieran a la pared gástrica y la dañen.', st: { suction: 1, empty: 1, vent: 1 } },
+    { t: 'Con ventilación', d: 'Por el lumen pequeño entra aire (celeste): iguala la presión y la mucosa se suelta.', porque: 'Según las fichas de los fabricantes, así se evita que los ojos de aspiración se adhieran a la pared gástrica y la dañen.', st: { suction: 1, empty: 1, vent: 1 } },
   ],
   feed: [
     { t: 'Un lumen fino', d: 'Corte de una sonda de alimentación de poliuretano: un solo lumen, pared delgada y blanda.', porque: 'Para alimentar no se necesita aspiración: basta un lumen pequeño, más cómodo para el paciente.', st: { stylet: 1, flow: 0, clog: 0 } },

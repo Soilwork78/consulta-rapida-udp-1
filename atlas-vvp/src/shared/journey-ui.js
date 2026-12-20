@@ -40,6 +40,7 @@ export function createJourneyUI({ canvas }) {
     if (!J) return;
     const w = canvas.clientWidth, h = canvas.clientHeight, sig = w + 'x' + h + document.body.className;
     if (sig !== lastSig) { lastSig = sig; fitCamera(J.camera, w, h); J.camera.zoom = 1; J.camera.updateProjectionMatrix(); }
+    if (!Number.isFinite(J.st.s)) J.st.s = 0;
     J.update(dt, t);
     renderer.render(J.scene, J.camera);
     const s = J.st.s, sr = Math.min(s, J.rail.L);

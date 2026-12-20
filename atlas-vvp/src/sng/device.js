@@ -14,7 +14,7 @@ export function buildTube(brandKey, fr) {
   const anchors = {};
   const pvc = B.material === 'pvc';
   const bodyMat = pvc ? mat(0xeef6ff, { transmission: 0.55, transparent: true, opacity: 0.85, roughness: 0.15, thickness: 1 })
-    : mat(B.tipo === 'feed' && brandKey === 'kangaroo' ? 0xf4f1ea : 0xf3f6fa, { transmission: 0.2, transparent: true, opacity: 0.95 });
+    : mat(B.tipo === 'feed' ? 0xf4f1ea : 0xf3f6fa, { transmission: 0.2, transparent: true, opacity: 0.95 });
 
   // cuerpo: de X0 hasta la punta (X1 - R)
   const body = tag(new THREE.Mesh(new THREE.CylinderGeometry(R, R, L - R, 40, 1, true), bodyMat), 'body');
@@ -23,8 +23,8 @@ export function buildTube(brandKey, fr) {
   tip.rotation.z = -Math.PI / 2; tip.position.x = X1 - R; root.add(tip);
   anchors.tip = [tip, new THREE.Vector3(0, R * 0.6, 0)];
 
-  // punta con peso (Kangaroo): bloque interno oscuro
-  if (brandKey === 'kangaroo') {
+  // punta con peso: bloque interno oscuro (no se usa en el tipo genérico)
+  if (false) { // punta con peso: no se modela en el tipo genérico
     const w = tag(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.55, 14, 24), mat(0x6b7280, { metalness: 0.8, roughness: 0.3 })), 'tip');
     w.rotation.z = Math.PI / 2; w.position.x = X1 - 10; root.add(w);
   }
@@ -44,7 +44,7 @@ export function buildTube(brandKey, fr) {
 
   // línea(s) radiopaca(s)
   const lineMat = mat(pvc ? 0x60a5fa : 0xe2e8f0, { roughness: 0.4 });
-  const nLines = brandKey === 'freka' ? 3 : brandKey === 'salem' ? 1 : 0;
+  const nLines = B.tipo === 'sump' ? 1 : 0;
   for (let i = 0; i < nLines; i++) {
     const a = Math.PI / 2 + (i - (nLines - 1) / 2) * 0.7;
     const s = tag(new THREE.Mesh(new THREE.BoxGeometry(L - 14, 0.35, Math.max(0.5, R * 0.28)), lineMat), 'xray');
@@ -55,7 +55,7 @@ export function buildTube(brandKey, fr) {
   if (!nLines) anchors.xray = [body, new THREE.Vector3(0, -40, R)]; // todo el material es radiopaco
 
   // marcas en cm
-  if (!(brandKey === 'salem' && fr === 10)) {
+  if (true) {
     const mk = mat(0x111827, { roughness: 0.6 });
     for (let x = X1 - 40; x > X0 + 20; x -= 10) {
       const ring = tag(new THREE.Mesh(new THREE.TorusGeometry(R + 0.04, x % 50 === 0 ? 0.28 : 0.14, 6, 40), mk), 'marks');
@@ -86,7 +86,7 @@ export function buildTube(brandKey, fr) {
     const port2 = tag(new THREE.Mesh(new THREE.CylinderGeometry(R * 1.2, R * 1.2, 12, 24), pm), 'connector');
     port2.position.set(X0 - 8, R * 2.4 + 4, 0); port2.rotation.z = -0.6; root.add(port2);
     anchors.connector = [hub, new THREE.Vector3(0, R * 2.6, 0)];
-    if (brandKey === 'kangaroo') {
+    if (B.tipo === 'feed') {
       // estilete: alambre interno + mango
       const sm = mat(0xcbd5e1, { metalness: 0.9, roughness: 0.25 });
       const wire = tag(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.28, R * 0.28, L - 6, 10), sm), 'stylet');

@@ -23,11 +23,11 @@ const LINK_SNG = k => ({ label: 'SNG · escala molecular', hash: `sng-molecular-
 export const MATERIALS = [
   { id: 'pu', src: 'vvp', kind: 'pu', mol: VM.pu, corto: 'Poliuretano', donde: ['VVP', 'SNG'], rol: 'Cánula de VVP; sondas finas de alimentación',
     rig37: 'Se ablanda (termosensible)', ventaja: 'Rígido al entrar, blando dentro del cuerpo; pared delgada y lumen mayor', limite: 'Requiere técnica: se acoda si se fuerza antes de ablandarse', links: [LINK_VVP('pu'), LINK_SNG('pu')] },
-  { id: 'fep', src: 'vvp', kind: 'fep', mol: VM.fep, corto: 'FEP (Teflon®)', donde: ['VVP'], rol: 'Cánula de algunas VVP',
+  { id: 'fep', src: 'vvp', kind: 'fep', mol: VM.fep, corto: 'FEP (fluoropolímero)', donde: ['VVP'], rol: 'Cánula de algunas VVP',
     rig37: 'Sigue rígido', ventaja: 'Superficie muy lisa: entra con poca fricción', limite: 'No se ablanda: roza más el endotelio (flebitis mecánica)', links: [LINK_VVP('fep')] },
   { id: 'acero', src: 'vvp', kind: 'steel', mol: VM.steel, corto: 'Acero inoxidable', donde: ['VVP'], rol: 'Aguja introductora',
     rig37: 'Rígido', ventaja: 'Bisel afilado y capa pasiva de óxido de cromo que resiste la corrosión', limite: 'Cortopunzante: por eso las agujas actuales tienen seguridad pasiva', links: [LINK_VVP('steel')] },
-  { id: 'silicona', src: 'foley', kind: 'pdms', mol: FM.pdms, corto: 'Silicona (PDMS)', donde: ['Foley', 'VVP', 'SNG'], rol: 'Foley 100 % silicona; septum y lubricante de la VVP; algunas SNG de descompresión (Salem Sump™ de silicona)',
+  { id: 'silicona', src: 'foley', kind: 'pdms', mol: FM.pdms, corto: 'Silicona (PDMS)', donde: ['Foley', 'VVP', 'SNG'], rol: 'Foley 100 % silicona; septum y lubricante de la VVP; algunas SNG de descompresión',
     rig37: 'Blanda a cualquier temperatura', ventaja: 'Biocompatible, sin proteínas de látex; pared fina en la Foley', limite: 'Deja pasar agua lentamente: el balón pierde volumen con los días', links: [LINK_FOL('pdms'), LINK_VVP('pdms'), LINK_SNG('pdms')] },
   { id: 'latex', src: 'foley', kind: 'latex', mol: FM.latex, corto: 'Látex natural', donde: ['Foley'], rol: 'Cuerpo y balón de Foley recubiertas',
     rig37: 'Elástico', ventaja: 'Gran elasticidad: balón confiable y bajo costo', limite: 'Alergia a proteínas del látex; la vaselina lo debilita', links: [LINK_FOL('latex')] },
@@ -35,7 +35,7 @@ export const MATERIALS = [
     rig37: 'Se hidrata y se vuelve resbaladizo', ventaja: 'Superficie más suave sobre la mucosa', limite: 'Es una capa: si se daña, queda expuesto el material de abajo', links: [LINK_FOL('hidrogel')] },
   { id: 'plata', src: 'foley', kind: 'plata', mol: FM.plata, corto: 'Plata y metales nobles', donde: ['Foley'], rol: 'Recubrimiento antimicrobiano',
     rig37: 'Capa metálica muy fina', ventaja: 'Libera iones que dificultan la adhesión bacteriana', limite: 'Baja la bacteriuria, pero no se ha demostrado de forma consistente que baje la ITU sintomática', links: [LINK_FOL('plata')] },
-  { id: 'pvc', src: 'foley', kind: 'pvc', mol: PVC, corto: 'PVC plastificado', donde: ['SNG'], rol: 'SNG de descompresión (Levin, Salem); tubuladuras',
+  { id: 'pvc', src: 'foley', kind: 'pvc', mol: PVC, corto: 'PVC plastificado', donde: ['SNG'], rol: 'SNG de descompresión (Levin y de doble lumen); tubuladuras',
     rig37: 'Flexible mientras conserva el plastificante', ventaja: 'Barato, transparente y firme para calibres grandes', limite: 'El plastificante migra: tiende a endurecerse; uso de corta duración', links: [LINK_SNG('pvc')] },
 ];
 

@@ -290,7 +290,7 @@ export function createJourney(def) {
       const seg = []; for (let i = 0; i <= 12; i++) seg.push(f(pr(rail.curve.getPointAt((a + (b - a) * i / 12) / rail.L))).join(','));
       return `<polyline points="${seg.join(' ')}" fill="none" stroke="${z.map || '#64748b'}" stroke-width="5" stroke-linecap="round" opacity=".85"/>`;
     }).join('');
-    return { svg: `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="mmap">${zs}<circle r="5" class="mdot"/></svg>`, dot: s => f(pr(rail.curve.getPointAt(Math.min(1, s / rail.L)))) };
+    return { svg: `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" class="mmap">${zs}<circle r="5" class="mdot"/></svg>`, dot: s => f(pr(rail.curve.getPointAt(THREE.MathUtils.clamp(s / rail.L, 0, 1) || 0))) };
   }
 
   function dispose() {

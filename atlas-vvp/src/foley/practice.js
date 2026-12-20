@@ -5,7 +5,7 @@ import { debriefHTML } from '../shared/practice-ui.js';
 // El estudiante limpia, instila el gel y espera, avanza la sonda, decide cuándo inflar,
 // retrae hasta el cuello vesical y fija. La escena responde con la geometría del corte:
 // los ojos están 9 mm detrás de la punta y el centro del balón, 28 mm.
-// Criterios: RCN 2025 (Catheter care) y guía de inflado de BD/Bard.
+// Criterios: RCN 2025 (Catheter care) y guías de inflado de fabricantes.
 const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
 const EYE = 9, BAL = 28;
 

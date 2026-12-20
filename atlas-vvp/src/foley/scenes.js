@@ -15,7 +15,7 @@ function disposeGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(
 export function createCalibreScene() {
   const group = new THREE.Group();
   let inner = null;
-  const st = { fr: 16, brand: 'folysil', vias: 2 };
+  const st = { fr: 16, brand: 'silicona', vias: 2 };
   const mTissue = new THREE.MeshStandardMaterial({ color: 0x8e2b3d, roughness: 0.8 });
   const mMucosa = new THREE.MeshStandardMaterial({ color: 0xe58a99, roughness: 0.6 });
   const mGland = new THREE.MeshStandardMaterial({ color: 0xf1b7c0, roughness: 0.6 });
@@ -413,7 +413,7 @@ const PATHS = {
 export function createInsertionScene() {
   const group = new THREE.Group();
   const anat = new THREE.Group(); group.add(anat);
-  const st = { d: -20, inflate: 0, lube: 0, clean: 0, secure: 0, routes: 0, sex: 'm', fr: 16, brand: 'folysil', blad: 1, noUrine: 0, squash: 0 };
+  const st = { d: -20, inflate: 0, lube: 0, clean: 0, secure: 0, routes: 0, sex: 'm', fr: 16, brand: 'silicona', blad: 1, noUrine: 0, squash: 0 };
   const BLAD = new THREE.Vector3(-15, 46, 0), BR = 30;
   const mBladder = new THREE.MeshPhysicalMaterial({ color: 0xe8a0a8, roughness: 0.5, transmission: 0.35, transparent: true, opacity: 0.38, side: D, depthWrite: false });
   const mUrine = new THREE.MeshPhysicalMaterial({ color: 0xf3cf4f, roughness: 0.2, transparent: true, opacity: 0.32, side: D, depthWrite: false });
@@ -564,7 +564,7 @@ export function createInsertionScene() {
       extDots.instanceMatrix.needsUpdate = true; intDots.instanceMatrix.needsUpdate = true;
     }
   }
-  setDevice('folysil', 16);
+  setDevice('silicona', 16);
   buildAnatomy();
   const api = {
     group, st, update, setDevice, setSex, at: (s, o) => at(s, o), get Lcat() { return Lcat(); }, get Rs() { return Rs(); }, balloon,

@@ -1,6 +1,6 @@
 // Complicaciones y "Encuentra el error" de la sonda Foley.
 // Fuentes: CDC/HICPAC 2009 (actualizada 2019) ITU-CA; RCN Catheter Care (2025); EAUN 2012 (Geng et al.) citada por UCC Today;
-// Stickler (encrustación por Proteus mirabilis); BD/Bard (guía de inflado del balón).
+// Stickler (encrustación por Proteus mirabilis); guías de inflado de fabricantes.
 export const CDC_URL = 'https://www.cdc.gov/infection-control/hcp/cauti/index.html';
 export const RCN_URL = 'https://www.rcn.org.uk/-/media/Royal-College-Of-Nursing/Documents/Publications/2025/December/010-988.pdf';
 
@@ -13,7 +13,7 @@ export const COMPLICATIONS = [
       ['Propiedad', 'La vejiga se distiende sin daño; la uretra prostática, un conducto estrecho, no.'],
       ['Diseño', 'El balón está detrás de los ojos de drenaje: ver orina no garantiza que el balón esté en la vejiga.'],
       ['Cuerpo', 'Desgarro de la mucosa uretral, sangrado y posible falsa vía o estenosis posterior.'],
-      ['Clínica', 'Por eso, en el hombre, avanzar hasta la bifurcación antes de inflar, y detenerse si al inflar hay dolor o resistencia (guía de inflado BD/Bard).'],
+      ['Clínica', 'Por eso, en el hombre, avanzar hasta la bifurcación antes de inflar, y detenerse si al inflar hay dolor o resistencia (guías de inflado de fabricantes).'],
     ],
     signos: ['Dolor intenso al inflar', 'Resistencia en la jeringa', 'Sangre en el meato o en la orina (hematuria)'],
     prevenir: ['En el hombre, avanzar hasta la bifurcación antes de inflar', 'Inflar lento y observar al paciente'],

@@ -1,4 +1,4 @@
-// Sonda Foley paramétrica por marca, calibre (Fr) y número de vías.
+// Sonda Foley paramétrica por tipo (material), calibre (Fr) y número de vías.
 // Unidades: 1 = 1 mm. Eje local Y = eje de la sonda (punta hacia +Y); `outer` la orienta hacia +X del mundo.
 // El tubo está acortado (las sondas reales miden ~40 cm); el diámetro externo es el real (Fr/3 mm).
 import * as THREE from 'three';
@@ -138,8 +138,8 @@ export function buildFoley(brand, fr, vias = 2) {
   let irrArm = null;
   if (vias === 3) { irrArm = arm(1, 'irrigation', 24); anchors.irrigation = [irrArm.g, new THREE.Vector3(0, -24 - 4, 3)]; }
 
-  // --- línea radiopaca (Folysil)
-  if (brand === 'folysil') {
+  // --- línea radiopaca (silicona)
+  if (B.radiopaca) {
     const x = new THREE.Mesh(new THREE.BoxGeometry(0.35, Y_TIP - Rs - 2 - Y_FUN, 0.12), M.xray);
     x.position.set(-Rs * 0.25, (Y_TIP - Rs - 2 + Y_FUN) / 2, Rs * 0.97); root.add(tag(x, 'xray'));
     anchors.xray = [root, new THREE.Vector3(-Rs * 0.25, 10, Rs + 0.3)];
