@@ -18,7 +18,10 @@ export function writeRoute(parts) {
 }
 export const isOwnWrite = () => location.hash === written;
 
-export function linkFor() { return ATLAS_URL + location.hash; }
+export const PUBLIC_URL = 'https://atlas-dispositivos-enfermeria.vercel.app/';
+// Dentro de Claude: enlace al artefacto (privado). En Vercel o sin conexión: enlace público.
+const inClaude = /claude/.test(location.hostname);
+export function linkFor() { return (inClaude ? ATLAS_URL : PUBLIC_URL) + location.hash; }
 
 // Botón "copiar enlace a esta escena"
 export function linkButtonHTML() {
