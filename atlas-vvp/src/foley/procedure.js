@@ -5,6 +5,7 @@ import { createHand, POSES } from '../shared/hands.js';
 import { seg, mix, orientHand, placeBy } from '../shared/procedure.js';
 import { makeBed, makeSyringe, makeTray, makeGauze, labelTexture } from '../shared/props.js';
 import { MANNEQUIN_SKIN } from '../shared/mannequin.js';
+import { createProtractor, createBadge } from '../shared/gauges.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const bySex = (v, sex) => (v && typeof v === 'object' ? v[sex] : v);
@@ -120,6 +121,11 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
   const strap = new THREE.Mesh(new THREE.CylinderGeometry(7.45, 7.45, 3, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xf1f3f6, roughness: 0.9, side: THREE.DoubleSide }));
   group.add(strap);
 
+  // indicadores didácticos: ángulo del pene (hombre), cm introducidos y mL en el balón
+  const protr = createProtractor(4.6); group.add(protr.group);
+  const depth = createBadge(2.1); group.add(depth.sprite);
+  const vol = createBadge(2.1); group.add(vol.sprite);
+
   // insumos estériles
   const TR = m ? V(30, 17.4, 0) : V(38, 12.4, 0);
   const tray = makeTray({ w: 30, d: 22 }); tray.position.copy(TR); group.add(tray);
@@ -174,10 +180,13 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
   const CAM_OVER = orbit([12, 12, 4], 150, 24, 38);
   const CAM_CLOSE = m ? orbit([MT[0] + 2, MT[1] + 1, MT[2] + 2], 80, 34, 30) : orbit([MT[0] + 1, MT[1] - 1, MT[2]], 82, 72, 38);
   const CAM_MID = orbit([MT[0] + 6, MT[1], MT[2] + 3], 70, 28, 30);
+  // primer plano a la altura del meato: la sonda entrando ocupa la escena
+  const CAM_ZOOM = m ? orbit([MT[0] + 1, MT[1] + 2, MT[2] + 1], 46, 38, 10) : orbit([MT[0] + 1, MT[1] - 1, MT[2]], 56, 72, 38);
+  const CAM_BAL = m ? orbit([MT[0] + 5, MT[1] + 1, MT[2] + 3], 46, 32, 22) : orbit([MT[0] + 6, MT[1] + 1, MT[2] + 2], 46, 52, 30);
 
   const legR = P.legs[1];
   function reset() {
-    hide(RH); hide(LH); RH.ghost(false); LH.ghost(false); gloves(STERILE); tray.visible = true; for (const o of [water.group, gel.group, gauze]) o.visible = true;
+    hide(RH); hide(LH); RH.ghost(false); LH.ghost(false); gloves(STERILE); protr.hide(); depth.hide(); vol.hide(); tray.visible = true; for (const o of [water.group, gel.group, gauze]) o.visible = true;
     drapeMat.opacity = 0; drape.visible = false; drapeLow.visible = false;
     water.group.position.copy(waterRest); water.group.rotation.set(0, 0.3, 0); water.setFill(1);
     gel.group.position.copy(gelRest); gel.group.rotation.set(0, -0.3, 0); gel.setFill(1);
@@ -202,6 +211,10 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
   const DIN_FLOW = m ? LUR : 6;                  // cm cuando aparece orina (mujer: 5–6 cm, RCN 2025)
   const DIN_ADV = DIN_FLOW + (m ? 5 : 3);        // + 2–5 cm (RCN 2025); en el hombre, hasta cerca de la bifurcación
   const S = (i, k) => bySex(SRC_STEPS[i][k], sex);
+  const depthPos = () => m ? A.meatus.clone().add(V(-5.5, 3.2, 3)) : A.meatus.clone().add(V(-3.5, 3.4, 3.5));
+  const showDepth = (din, sub, col) => depth.set(depthPos(), Math.max(0, Math.round(din)) + ' cm', sub || 'introducidos', col);
+  // transportador del pene (plano XY: línea del cuerpo hacia los pies, eje del pene hacia +Y)
+  const showAngle = () => { if (!m) return; protr.group.position.copy(A.shaft).add(V(0, -4.4, 2.6)); protr.group.rotation.set(0, 0, 0); protr.set(90, 'pene a 90°'); };
 
   const steps = [
     { // 0 indicación
@@ -269,32 +282,34 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
       tags: u => [u > 0.3 && ['Instilar lento', meatTag()], u > 0.72 && ['Esperar 3–5 min · cambiar guantes', A.meatus.clone().add(V(0, m ? 9 : 6, -6))]],
     },
     { // 6 avanzar la sonda
-      cam: CAM_CLOSE, dur: 6.5, inset: 6, insetLabel: m ? 'Pene a 90°: la uretra queda con una sola curva' : 'Meato bajo el clítoris, sobre el introito',
+      cam: CAM_ZOOM, dur: 9, inset: 6, insetBig: true, insetLabel: m ? 'Dentro: pene a 90° → la uretra queda con una sola curva; la punta avanza hacia la próstata' : 'Dentro: la uretra femenina mide ~4 cm; avanzar hasta ver orina (5–6 cm)',
       play(u) {
-        gel.group.visible = false; support();
+        gel.group.visible = false; support(); showAngle();
         const n = 3, f = u * n, cyc = f % 1, it = Math.floor(f);
         const din = mix(-3, DIN_FLOW - 1, Math.min(1, (it + seg(cyc, 0.1, 0.7)) / n));
         const G = G0.clone().addScaledVector(OUT, (cyc < 0.7 ? -seg(cyc, 0.1, 0.7) * 2.4 : -2.4 + seg(cyc, 0.75, 1) * 2.4) * (u < 0.98 ? 1 : 0));
         draw(din, G);
         placeBy(RH, qPinch, POSES.pinch, G, PINCH);
-        RH.ghost(false); LH.ghost(false);
+        RH.ghost(0.22); LH.ghost(m ? 0.22 : 0.08);
+        showDepth(din, m && din > 14 ? 'esfínter: no forzar' : 'introducidos', m && din > 14 ? '#ff9b7a' : undefined);
       },
-      tags: u => [u > 0.2 && ['Sin tocar el glande ni la punta'.replace(m ? '' : 'el glande ni ', ''), meatTag()], m && u > 0.6 && ['Resistencia: toser o pujar suave', A.meatus.clone().add(V(0, -3, 6)), 'warn']],
+      tags: u => [u > 0.12 && ['Tomar la sonda lejos de la punta: no tocar lo que entra', meatTag()], m && u > 0.62 && ['Resistencia: pedir toser o pujar suave · nunca forzar', A.meatus.clone().add(V(4, -4, 6)), 'warn']],
     },
     { // 7 orina: avanzar 2–5 cm más
-      cam: CAM_MID, dur: 5, inset: 7, insetLabel: 'Orina = ojos en la vejiga; el balón aún no',
+      cam: CAM_ZOOM, dur: 8, inset: 7, insetBig: true, insetLabel: m ? 'Dentro: los ojos de la sonda ya están en la vejiga, pero el balón sigue en la uretra prostática' : 'Dentro: los ojos ya drenan; el balón aún está en la uretra',
       play(u) {
         support();
         const din = mix(DIN_FLOW - 1, DIN_ADV, seg(u, 0.45, 0.9));
         const G = G0.clone().addScaledVector(OUT, -seg(u, 0.45, 0.9) * 2);
         draw(din, G, { urine: seg(u, 0.05, 0.4) });
         placeBy(RH, qPinch, POSES.pinch, G, PINCH);
-        RH.ghost(false); LH.ghost(false);
+        RH.ghost(0.22); LH.ghost(m ? 0.22 : 0.08);
+        showDepth(din, u < 0.45 ? 'orina: aún no inflar' : 'balón ya en vejiga', u < 0.45 ? '#ff9b7a' : '#6ee7a8');
       },
-      tags: u => [u > 0.3 && ['Sale orina', funnel.position.clone().add(V(0, 3, 0))], u > 0.6 && ['Avanzar 2–5 cm más', meatTag()]],
+      tags: u => [u > 0.2 && ['Sale orina', funnel.position.clone().add(V(0, 3, 0))], u > 0.25 && u < 0.5 && ['Aún NO inflar: el balón está en la uretra', A.meatus.clone().add(V(4, -4, 6)), 'warn'], u > 0.55 && ['Avanzar 2–5 cm más', meatTag()]],
     },
     { // 8 inflar el balón
-      cam: CAM_MID, dur: 6.5, inset: 8, insetLabel: 'El balón se infla dentro de la vejiga',
+      cam: CAM_BAL, dur: 8.5, inset: 8, insetBig: true, insetLabel: 'Dentro: el balón se infla en la vejiga, por encima del cuello vesical',
       play(u) {
         const G = G0.clone().addScaledVector(OUT, -2);
         const c = draw(DIN_ADV, G, { urine: 1 });
@@ -310,20 +325,22 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
         water.setFill(1 - seg(u, 0.35, 0.85));
         water.group.updateMatrixWorld(true);
         placeBy(RH, qSyr, POSES.grip, water.group.localToWorld(V(1.5, 0, 0)), PINCH);
-        RH.ghost(false);
+        RH.ghost(0.3);
+        if (u > 0.3) vol.set(A.meatus.clone().add(V(m ? 9 : 10, m ? 6 : 9, 6)), Math.round(seg(u, 0.35, 0.85) * 10) + ' mL', 'agua estéril', '#7dd3fc');
       },
-      tags: u => [u > 0.3 && ['Agua estéril · volumen del fabricante', funnel.position.clone().add(V(0, 7, 0))], u > 0.5 && ['¿Dolor? Detener y revisar', A.meatus.clone().add(V(-16, 8, 0)), 'warn']],
+      tags: u => [u > 0.3 && ['Lento: mirar la cara del paciente', A.meatus.clone().add(V(-14, 8, 0))], u > 0.5 && ['¿Dolor? Detener, desinflar y avanzar', A.meatus.clone().add(V(-16, 3, 4)), 'warn']],
     },
     { // 9 retraer con suavidad
-      cam: CAM_MID, dur: 4.5, inset: 9, insetLabel: 'El balón apoya en el cuello vesical',
+      cam: CAM_ZOOM, dur: 6.5, inset: 9, insetBig: true, insetLabel: 'Dentro: retraer hasta que el balón apoye en el cuello vesical',
       play(u) {
         water.group.position.copy(waterRest); water.group.rotation.set(0, 0.3, 0); water.setFill(0);
         const back = seg(u, 0.15, 0.7) * (DIN_ADV - LUR - 1.5);
         const G = G0.clone().addScaledVector(OUT, -2 + back);
         draw(DIN_ADV - back, G, { urine: 1 });
-        placeBy(RH, qPinch, POSES.pinch, G, PINCH); hide(LH);
+        placeBy(RH, qPinch, POSES.pinch, G, PINCH); hide(LH); RH.ghost(0.22);
+        if (u > 0.7) showDepth(DIN_ADV - back, 'tope: cuello vesical', '#6ee7a8');
       },
-      tags: u => [u > 0.5 && ['Hasta sentir el tope', meatTag()]],
+      tags: u => [u > 0.5 && ['Retraer suave hasta sentir el tope', meatTag()]],
     },
     { // 10 reponer prepucio / dejar limpio
       cam: CAM_CLOSE, dur: 4, inset: 10, insetLabel: 'Sonda en posición',
@@ -366,6 +383,7 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
       tags: () => [['Color y volumen de orina', V(m ? 52 : 50, -12, 49)], ['Registrar: Fr, volumen del balón, fecha', A.meatus.clone().add(V(-20, 12, 0))]],
     },
   ];
+  steps.forEach(st => { const f = st.play; st.play = (u, dt, t) => { protr.hide(); depth.hide(); vol.hide(); f(u, dt, t); }; });
   steps.forEach((s, i) => { s.t = S(i, 't'); s.d = S(i, 'd'); s.porque = S(i, 'porque'); s.fuente = SRC_STEPS[i].fuente || (i === 0 ? 'CDC/HICPAC 2009; RCN 2025' : 'RCN Catheter Care 2025 (Apéndice 3)'); s.src = i; });
   reset();
   return { group, steps, reset, update() {} };
