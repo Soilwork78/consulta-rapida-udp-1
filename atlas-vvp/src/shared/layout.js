@@ -10,8 +10,8 @@ export function viewLayout(w, h) {
     return { offX: (right - 46) / 2, offY: -10, sig: w + 'x' + h + 'L' + (col ? 'k' : '') };
   }
   const left = cls ? 0 : w > 1180 ? 250 : w > 820 ? 70 : 0;
-  const right = cls ? 0 : w > 820 ? 394 : 0;
-  return { offX: (right - left) / 2, offY: cls ? 0 : (w > 820 ? 0 : h * 0.1), sig: w + 'x' + h + (cls ? 'c' : '') };
+  const right = cls || (col && w > 820) ? 0 : w > 1366 ? 394 : w > 820 ? 344 : 0;
+  return { offX: (right - left) / 2, offY: cls ? 0 : (w > 820 ? 0 : h * 0.1), sig: w + 'x' + h + (cls ? 'c' : '') + (col ? 'k' : '') };
 }
 export function fitCamera(camera, w, h) {
   const L = viewLayout(w, h);
