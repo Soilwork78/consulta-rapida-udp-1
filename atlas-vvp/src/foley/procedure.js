@@ -32,11 +32,15 @@ const capsule = (r, l, mat, axis = 'x') => { const g = new THREE.CapsuleGeometry
 function buildPelvis(sex, skin) {
   const g = new THREE.Group();
   const trunk = capsule(16, 26, skin); trunk.scale.set(1, 0.55, 1); trunk.position.set(-26, 9, 0); g.add(trunk);
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(17, 40, 24), skin); hips.scale.set(0.85, 0.55, 1.05); hips.position.set(-4, 9, 0); hips.castShadow = true; g.add(hips);
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(17, 40, 24), skin); hips.scale.set(0.85, 0.55, 1.05); if (sex === 'f') hips.position.set(-8, 8, 0); else hips.position.set(-4, 9, 0); hips.castShadow = true; g.add(hips);
   const legs = [];
   for (const sz of [-1, 1]) {
     const th = capsule(7.2, 30, skin); th.scale.set(1, 0.85, 1);
-    if (sex === 'f') { th.position.set(16, 17, sz * 13); th.rotation.set(sz * 0.32, -sz * 0.45, 0.55); }
+    if (sex === 'f') {
+      // posición ginecológica: caderas flexionadas y en abducción; el muslo parte de la articulación de la cadera, lateral a la vulva
+      const hip = V(1, 8.5, sz * 9.5), dir = V(0.5, 0.52, sz * 0.69).normalize();
+      th.position.copy(hip).addScaledVector(dir, 17); th.quaternion.setFromUnitVectors(V(1, 0, 0), dir);
+    }
     else { th.position.set(20, 8.5, sz * 9.5); th.rotation.y = -sz * 0.12; }
     g.add(th); legs.push(th);
   }
@@ -50,16 +54,36 @@ function buildPelvis(sex, skin) {
     const meatus = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.55), new THREE.MeshStandardMaterial({ color: 0x5a2a2a })); meatus.position.copy(base).add(V(0, 11.18, 0)); g.add(meatus);
     anchors.meatus = base.clone().add(V(0, 11.2, 0)); anchors.inDir = V(0, -1, 0); anchors.shaft = base.clone().add(V(0, 4.5, 0)); anchors.prep = prep;
   } else {
-    // vulva esquemática: labios mayores y menores, meato entre el clítoris y el introito
+    // vulva esquemática a escala (~1:1): de craneal (−X) a caudal (+X): clítoris → meato → introito.
+    // Mucosa rosada distinta de la piel para que el meato se reconozca en el primer plano.
     const c = V(7.5, 13.2, 0);
-    const pad = new THREE.Mesh(new THREE.SphereGeometry(6, 32, 20), skin); pad.scale.set(1.1, 0.35, 0.8); pad.position.copy(c).add(V(0, -1.2, 0)); g.add(pad);
-    const lab = []; for (const sz of [-1, 1]) { const l = capsule(1.1, 5.2, skin); l.position.copy(c).add(V(0.3, 0.2, sz * 1.9)); l.rotation.y = sz * 0.08; g.add(l); lab.push(l); }
-    const pink = new THREE.MeshPhysicalMaterial({ color: 0xc98a86, roughness: 0.45, clearcoat: 0.2 });
-    const vest = new THREE.Mesh(new THREE.SphereGeometry(1.6, 24, 16), pink); vest.scale.set(2.2, 0.25, 0.75); vest.position.copy(c).add(V(0.4, 0.15, 0)); g.add(vest);
-    const meatus = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshStandardMaterial({ color: 0x4a2020 })); meatus.position.copy(c).add(V(-0.3, 0.52, 0)); g.add(meatus);
-    const intro = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 10), new THREE.MeshStandardMaterial({ color: 0x5a2626 })); intro.scale.set(1.3, 0.3, 0.6); intro.position.copy(c).add(V(2.1, 0.45, 0)); g.add(intro);
-    const clit = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), pink); clit.position.copy(c).add(V(-2.4, 0.55, 0)); g.add(clit);
-    anchors.meatus = c.clone().add(V(-0.3, 0.6, 0)); anchors.inDir = V(-0.85, -0.5, 0).normalize(); anchors.labia = lab; anchors.introitus = intro.position.clone(); anchors.clit = clit.position.clone();
+    const pad = new THREE.Mesh(new THREE.SphereGeometry(6, 32, 20), skin); pad.scale.set(1.1, 0.35, 0.8); pad.position.copy(c).add(V(0, -2.35, 0)); g.add(pad);
+    const mons = new THREE.Mesh(new THREE.SphereGeometry(4, 28, 16), skin); mons.scale.set(1, 0.45, 1.1); mons.position.copy(c).add(V(-6.2, -0.9, 0)); g.add(mons);
+    const mucosa = new THREE.MeshPhysicalMaterial({ color: 0xd98f8c, roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.4 });
+    const minora = new THREE.MeshPhysicalMaterial({ color: 0xc7726f, roughness: 0.42, clearcoat: 0.25 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x3a1214, roughness: 0.8 });
+    // vestíbulo: óvalo de mucosa entre los labios menores
+    const vest = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mucosa); vest.scale.set(3.1, 0.32, 1.15); vest.position.copy(c).add(V(0.4, 0.05, 0)); vest.receiveShadow = true; g.add(vest);
+    // labios mayores (piel) y menores (mucosa), separados como en la técnica
+    const lab = [], labm = [];
+    for (const sz of [-1, 1]) {
+      const l = capsule(1.15, 5.4, skin); l.scale.set(1, 0.9, 0.85); l.position.copy(c).add(V(0.3, 0.15, sz * 2.75)); l.rotation.y = sz * 0.06; g.add(l); lab.push(l);
+      const n = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), minora); n.scale.set(2.8, 0.55, 0.32); n.position.copy(c).add(V(0.2, 0.35, sz * 1.42)); n.rotation.x = sz * 0.35; n.castShadow = true; g.add(n); labm.push(n);
+    }
+    // capuchón y clítoris (craneal)
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.75, 20, 12), minora); hood.scale.set(1.1, 0.6, 1); hood.position.copy(c).add(V(-2.75, 0.45, 0)); g.add(hood);
+    const clit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), mucosa); clit.position.copy(c).add(V(-2.25, 0.62, 0)); g.add(clit);
+    // meato uretral: papila levemente elevada con orificio en hendidura, ~2–2,5 cm caudal al clítoris
+    const MP = c.clone().add(V(-0.55, 0.34, 0));
+    const pap = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 12), mucosa); pap.scale.set(1, 0.45, 1); pap.position.copy(MP); g.add(pap);
+    const meatus = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), dark); meatus.scale.set(0.55, 0.5, 1.25); meatus.position.copy(MP).add(V(0, 0.15, 0)); g.add(meatus);
+    // introito vaginal (caudal), más grande y oscuro
+    const intro = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), dark); intro.scale.set(0.95, 0.2, 0.5); intro.position.copy(c).add(V(1.9, 0.12, 0)); g.add(intro);
+    // anillo guía del meato (se enciende en el primer plano)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 40), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.9, depthTest: false }));
+    ring.rotation.x = Math.PI / 2; ring.position.copy(MP).add(V(0, 0.32, 0)); ring.renderOrder = 5; ring.visible = false; g.add(ring);
+    anchors.meatus = MP.clone().add(V(0, 0.22, 0)); anchors.inDir = V(-0.85, -0.5, 0).normalize(); anchors.labia = lab; anchors.minora = labm;
+    anchors.introitus = intro.position.clone(); anchors.clit = clit.position.clone(); anchors.ring = ring;
   }
   return { group: g, legs, anchors };
 }
@@ -146,7 +170,7 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
   const qPinchV = orientHand(RH, [-0.25, -0.35, -1], [-0.9, -0.1, 0.2]);   // toma la sonda vertical (hombre)
   const qPinchF = orientHand(RH, [-0.6, -0.45, -0.7], [0, -1, 0.1]);        // toma la sonda (mujer)
   const qHold = orientHand(LH, [0.1, -0.2, -1], [0.2, 0, -1]);             // sostiene el pene
-  const qSpread = orientHand(LH, [-0.2, -0.85, -0.5], [0, -1, 0.2]);       // separa los labios
+  const qSpreadF = orientHand(LH, [0.85, -0.5, 0], [0, -1, 0.1]);        // pulgar e índice separan los labios desde craneal
   const qSyr = orientHand(RH, [-0.4, -0.5, -0.75], [0.1, -1, -0.2]);
   const qHyR = orientHand(RH, [-0.6, 0.5, -0.6], [0.7, 0.2, -0.6]), qHyL = orientHand(LH, [0.6, 0.5, -0.6], [-0.7, 0.2, -0.6]);
 
@@ -178,10 +202,11 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
   const orbit = (tgt, dist, az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [[tgt[0] + dist * Math.sin(a) * Math.cos(e), tgt[1] + dist * Math.sin(e), tgt[2] + dist * Math.cos(a) * Math.cos(e)], tgt]; };
   const MT = A.meatus.toArray();
   const CAM_OVER = orbit([12, 12, 4], 150, 24, 38);
-  const CAM_CLOSE = m ? orbit([MT[0] + 2, MT[1] + 1, MT[2] + 2], 80, 34, 30) : orbit([MT[0] + 1, MT[1] - 1, MT[2]], 82, 72, 38);
+  const CAM_CLOSE = m ? orbit([MT[0] + 2, MT[1] + 1, MT[2] + 2], 80, 34, 30) : orbit([MT[0] + 0.6, MT[1], MT[2]], 27, 96, 52);
   const CAM_MID = orbit([MT[0] + 6, MT[1], MT[2] + 3], 70, 28, 30);
   // primer plano a la altura del meato: la sonda entrando ocupa la escena
-  const CAM_ZOOM = m ? orbit([MT[0] + 1, MT[1] + 2, MT[2] + 1], 46, 38, 10) : orbit([MT[0] + 1, MT[1] - 1, MT[2]], 56, 72, 38);
+  // mujer: desde los pies de la cama, entre los muslos, mirando el vestíbulo (clítoris arriba, introito abajo)
+  const CAM_ZOOM = m ? orbit([MT[0] + 1, MT[1] + 2, MT[2] + 1], 46, 38, 10) : orbit([MT[0] + 0.9, MT[1] + 0.4, MT[2] + 0.8], 23, 102, 42);
   const CAM_BAL = m ? orbit([MT[0] + 5, MT[1] + 1, MT[2] + 3], 46, 32, 22) : orbit([MT[0] + 6, MT[1] + 1, MT[2] + 2], 46, 52, 30);
 
   const legR = P.legs[1];
@@ -201,17 +226,20 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
   }
 
   const meatTag = () => A.meatus.clone().add(V(0, m ? 2.2 : 1.6, 0));
-  const G0 = m ? A.meatus.clone().add(V(0, 5.5, 0.6)) : A.meatus.clone().add(V(4.2, 2.6, 0.8)); // toma de la sonda
+  const warnPos = () => m ? A.meatus.clone().add(V(4, -4, 6)) : A.meatus.clone().add(V(3.2, 0.6, -2.6));
+  const ring = on => { if (A.ring) A.ring.visible = !!on; };
+  const anat = () => m ? [] : [['Clítoris', A.clit.clone().add(V(-0.4, 1.1, -1.2)), 'anat'], ['Meato uretral', A.meatus.clone().add(V(0, 1.3, 0)), 'anat ok'], ['Introito vaginal', A.introitus.clone().add(V(0.4, 0.9, -1.4)), 'anat']];
+  const G0 = m ? A.meatus.clone().add(V(0, 5.5, 0.6)) : A.meatus.clone().add(V(2.4, 3.2, 3.4)); // toma de la sonda
   const qPinch = m ? qPinchV : qPinchF;
   // posición de la mano que sostiene el pene o separa los labios
   const support = () => {
     if (m) placeBy(LH, qHold, POSES.pinch, A.shaft.clone().add(V(0, 0, 0.2)), PINCH);
-    else placeBy(LH, qSpread, { thumb: 0.3, index: 0.05, middle: 0.05, ring: 0.9, pinky: 0.95, thumbIn: 0.2 }, A.meatus.clone().add(V(0, 0.4, 0)), ['index-finger-tip', 'middle-finger-tip']);
+    else placeBy(LH, qSpreadF, { thumb: 0.05, index: 0.06, middle: 0.75, ring: 0.9, pinky: 0.95, thumbIn: -0.35 }, A.clit.clone().add(V(-0.6, 0.9, 0)), ['thumb-tip', 'index-finger-tip']);
   };
   const DIN_FLOW = m ? LUR : 6;                  // cm cuando aparece orina (mujer: 5–6 cm, RCN 2025)
   const DIN_ADV = DIN_FLOW + (m ? 5 : 3);        // + 2–5 cm (RCN 2025); en el hombre, hasta cerca de la bifurcación
   const S = (i, k) => bySex(SRC_STEPS[i][k], sex);
-  const depthPos = () => m ? A.meatus.clone().add(V(-5.5, 3.2, 3)) : A.meatus.clone().add(V(-3.5, 3.4, 3.5));
+  const depthPos = () => m ? A.meatus.clone().add(V(-5.5, 3.2, 3)) : A.meatus.clone().add(V(-1.5, 2.4, -4.8));
   const showDepth = (din, sub, col) => depth.set(depthPos(), Math.max(0, Math.round(din)) + ' cm', sub || 'introducidos', col);
   // transportador del pene (plano XY: línea del cuerpo hacia los pies, eje del pene hacia +Y)
   const showAngle = () => { if (!m) return; protr.group.position.copy(A.shaft).add(V(0, -4.4, 2.6)); protr.group.rotation.set(0, 0, 0); protr.set(90, 'pene a 90°'); };
@@ -258,9 +286,9 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
         else { const st = (u * 3) % 1, lane = Math.floor(u * 3); p = A.meatus.clone().add(V(mix(-2.6, 3.2, st), 0.4, [-1.8, 1.8, 0][lane] ?? 0)); }
         swab.position.copy(p).add(V(0, 0.35, 0));
         placeBy(RH, qSyr, POSES.pinch, swab.position.clone().add(V(0, 0.4, 0)), PINCH);
-        RH.ghost(false); LH.ghost(false);
+        RH.ghost(m ? false : 0.3); LH.ghost(m ? false : 0.14);
       },
-      tags: u => [u > 0.3 && [m ? 'Retraer el prepucio · suero 0,9 %' : 'Trazos únicos hacia abajo', meatTag()]],
+      tags: u => m ? [u > 0.3 && ['Retraer el prepucio · suero 0,9 %', meatTag()]] : [...anat(), u > 0.3 && ['Trazos únicos de arriba hacia abajo', A.introitus.clone().add(V(1.8, 0.8, 2.6))]],
     },
     { // 5 gel anestésico
       cam: CAM_CLOSE, dur: 6.5, inset: 5, insetLabel: 'El gel lubrica toda la uretra',
@@ -277,7 +305,7 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
         gel.group.visible = u < 0.85;
         gel.group.updateMatrixWorld(true);
         if (u < 0.85) placeBy(RH, qSyr, POSES.grip, gel.group.localToWorld(V(2.5, 0, 0)), PINCH);
-        RH.ghost(false); LH.ghost(false);
+        RH.ghost(m ? false : 0.3); LH.ghost(m ? false : 0.14);
       },
       tags: u => [u > 0.3 && ['Instilar lento', meatTag()], u > 0.72 && ['Esperar 3–5 min · cambiar guantes', A.meatus.clone().add(V(0, m ? 9 : 6, -6))]],
     },
@@ -290,10 +318,10 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
         const G = G0.clone().addScaledVector(OUT, (cyc < 0.7 ? -seg(cyc, 0.1, 0.7) * 2.4 : -2.4 + seg(cyc, 0.75, 1) * 2.4) * (u < 0.98 ? 1 : 0));
         draw(din, G);
         placeBy(RH, qPinch, POSES.pinch, G, PINCH);
-        RH.ghost(0.22); LH.ghost(m ? 0.22 : 0.08);
+        RH.ghost(m ? 0.22 : 0.14); LH.ghost(m ? 0.22 : 0.08);
         showDepth(din, m && din > 14 ? 'esfínter: no forzar' : 'introducidos', m && din > 14 ? '#ff9b7a' : undefined);
       },
-      tags: u => [u > 0.12 && ['Tomar la sonda lejos de la punta: no tocar lo que entra', meatTag()], m && u > 0.62 && ['Resistencia: pedir toser o pujar suave · nunca forzar', A.meatus.clone().add(V(4, -4, 6)), 'warn']],
+      tags: u => [!m && u < 0.35 && ['Meato: bajo el clítoris, sobre el introito', A.meatus.clone().add(V(0, 1.3, 0)), 'anat ok'], u > (m ? 0.12 : 0.35) && ['Tomar la sonda lejos de la punta: no tocar lo que entra', m ? meatTag() : G0.clone().add(V(0, 1.5, 0))], !m && u > 0.55 && ['¿Entró a la vagina? Dejarla ahí y usar una sonda nueva', warnPos(), 'warn'], m && u > 0.62 && ['Resistencia: pedir toser o pujar suave · nunca forzar', warnPos(), 'warn']],
     },
     { // 7 orina: avanzar 2–5 cm más
       cam: CAM_ZOOM, dur: 8, inset: 7, insetBig: true, insetLabel: m ? 'Dentro: los ojos de la sonda ya están en la vejiga, pero el balón sigue en la uretra prostática' : 'Dentro: los ojos ya drenan; el balón aún está en la uretra',
@@ -303,10 +331,10 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
         const G = G0.clone().addScaledVector(OUT, -seg(u, 0.45, 0.9) * 2);
         draw(din, G, { urine: seg(u, 0.05, 0.4) });
         placeBy(RH, qPinch, POSES.pinch, G, PINCH);
-        RH.ghost(0.22); LH.ghost(m ? 0.22 : 0.08);
+        RH.ghost(m ? 0.22 : 0.14); LH.ghost(m ? 0.22 : 0.08);
         showDepth(din, u < 0.45 ? 'orina: aún no inflar' : 'balón ya en vejiga', u < 0.45 ? '#ff9b7a' : '#6ee7a8');
       },
-      tags: u => [u > 0.2 && ['Sale orina', funnel.position.clone().add(V(0, 3, 0))], u > 0.25 && u < 0.5 && ['Aún NO inflar: el balón está en la uretra', A.meatus.clone().add(V(4, -4, 6)), 'warn'], u > 0.55 && ['Avanzar 2–5 cm más', meatTag()]],
+      tags: u => [u > 0.2 && ['Sale orina', funnel.position.clone().add(V(0, 3, 0))], u > 0.25 && u < 0.5 && ['Aún NO inflar: el balón está en la uretra', warnPos(), 'warn'], u > 0.55 && ['Avanzar 2–5 cm más', meatTag()]],
     },
     { // 8 inflar el balón
       cam: CAM_BAL, dur: 8.5, inset: 8, insetBig: true, insetLabel: 'Dentro: el balón se infla en la vejiga, por encima del cuello vesical',
@@ -383,7 +411,7 @@ export async function buildFoleyProcedure({ sex = 'm', fr = 16, B, steps: SRC_ST
       tags: () => [['Color y volumen de orina', V(m ? 52 : 50, -12, 49)], ['Registrar: Fr, volumen del balón, fecha', A.meatus.clone().add(V(-20, 12, 0))]],
     },
   ];
-  steps.forEach(st => { const f = st.play; st.play = (u, dt, t) => { protr.hide(); depth.hide(); vol.hide(); f(u, dt, t); }; });
+  steps.forEach((st, i) => { const f = st.play; st.play = (u, dt, t) => { protr.hide(); depth.hide(); vol.hide(); ring(i >= 4 && i <= 6 && !(i === 6 && u > 0.5)); f(u, dt, t); }; });
   steps.forEach((s, i) => { s.t = S(i, 't'); s.d = S(i, 'd'); s.porque = S(i, 'porque'); s.fuente = SRC_STEPS[i].fuente || (i === 0 ? 'CDC/HICPAC 2009; RCN 2025' : 'RCN Catheter Care 2025 (Apéndice 3)'); s.src = i; });
   reset();
   return { group, steps, reset, update() {} };
