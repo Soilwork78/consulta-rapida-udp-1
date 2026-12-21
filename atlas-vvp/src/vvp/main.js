@@ -17,6 +17,7 @@ import { journeyPanelHTML, bindJourneyPanel } from '../shared/journey-panel.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
 import { createProcedureView } from '../shared/procedure.js';
 import { buildVvpProcedure } from './procedure.js';
+import { createXray } from './xray.js';
 
 const $ = s => document.querySelector(s);
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -45,7 +46,7 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado global
 // ---------------------------------------------------------------------------
-const S = { brand: 'generico', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false, cmp: null, cmpG: null };
+const S = { brand: 'generico', gauge: 20, mode: 'rayosx', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false, cmp: null, cmpG: null };
 
 // Escenarios
 const showcase = new THREE.Group(); scene.add(showcase);
@@ -58,6 +59,7 @@ const ins = createInsertionScene(); scene.add(ins.group);
 const clinic = createClinicScene(); scene.add(clinic.group);
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 const jui = createJourneyUI({ canvas });
+const xr = createXray({ canvas });
 const pui = createPracticeUI();
 const pro = createProcedureView({ canvas });
 let proc = null, procKey = '', procLoading = false;
@@ -222,6 +224,8 @@ function applyModeState(keepCamera = false) {
   if (m !== 'practica' && pui.active) prac?.stop();
   clinic.group.visible = m === 'complicaciones' || m === 'error';
   if (m !== 'viaje' && jui.active) jui.stop();
+  if (m !== 'rayosx' && xr.active) xr.stop();
+  if (m === 'rayosx') { controls.enabled = false; if (!xr.active) xr.start({ gauge: S.gauge }); return; }
   scene.background.set(m === 'molecular' ? 0x070b18 : (m === 'insercion' || m === 'tecnica') ? 0x0c1220 : 0x0a1020);
   if (clinic.group.visible) { controls.minDistance = 2; controls.maxDistance = 400; controls.enabled = true; if (!keepCamera) flyTo(clinic.camera.pos, clinic.camera.target); }
   if (!device) return;
@@ -456,7 +460,7 @@ function renderTop() {
     if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
   document.querySelectorAll('#gauges .gchip').forEach(b => b.onclick = () => {
-    if (b.disabled) return; S.gauge = +b.dataset.g; rebuildDevice(); renderTop(); if (S.mode === 'viaje') startJourney(); renderPanel(); renderTags();
+    if (b.disabled) return; S.gauge = +b.dataset.g; xr.setGauge(S.gauge); rebuildDevice(); renderTop(); if (S.mode === 'viaje') startJourney(); renderPanel(); renderTags();
     if (S.mode === 'interior' || S.mode === 'insercion') goStep(S.step, true);
     if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
@@ -558,6 +562,7 @@ function renderPanel() {
   $('#panelHead').innerHTML = `<div class="eyebrow">${esc(B.fabricante)}</div><h2>${esc(B.corto)}</h2><p class="prod">${esc(B.producto)}</p>`;
   let h = '';
   const m = S.mode;
+  if (m === 'rayosx') { $('#panelBody').innerHTML = xr.panelHTML(); $('#panelFoot').innerHTML = `<a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a><details class="note"><summary>Nota docente y verificación</summary>${verifHTML()}</details>`; return; }
   if (S.selected && ['exterior', 'despiece', 'interior'].includes(m)) h += partCard(S.selected);
   if (m === 'exterior') {
     h += gaugeBox();
@@ -776,6 +781,7 @@ function loop(ts) {
   }
   if (ins.group.visible) ins.update(dt, t);
   if (clinic.group.visible) { if (S.mode === 'complicaciones') clinic.st.ratio = GAUGES[S.gauge].od / 4; clinic.update(dt, t); clinicTagT += dt; if (clinicTagT > 0.3) { clinicTagT = 0; refreshClinicTags(); } }
+  if (xr.active) { xr.render(renderer, dtReal, t); requestAnimationFrame(loop); return; }
   if (jui.active) { jui.frame(renderer, dtReal, t); requestAnimationFrame(loop); return; }
   if (pro.active) { pro.render(renderer, dtReal, t, insetView); requestAnimationFrame(loop); return; }
   controls.update();
@@ -821,5 +827,5 @@ applyRoute(readRoute('vvp'));
 routeReady = true; syncRoute();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { pro, S, setMode, goStep, route: () => applyRoute(readRoute("vvp")), ins, device: () => device, prac: () => prac, camera, controls, showcase };
+window.__atlas = { xr, pro, S, setMode, goStep, route: () => applyRoute(readRoute("vvp")), ins, device: () => device, prac: () => prac, camera, controls, showcase };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

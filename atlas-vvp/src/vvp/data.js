@@ -230,6 +230,7 @@ export const BRAND_PART_NOTES = {};
 // Escalas del recorrido
 // ---------------------------------------------------------------------------
 export const MODES = [
+  { id: 'rayosx', label: 'Rayos X en vivo', escala: 'in vivo', unidad: 'lupa', pregunta: '¿Qué pasa por dentro mientras miro por fuera?' },
   { id: 'exterior', label: 'Exterior', escala: '1 : 1', unidad: 'centímetros', pregunta: '¿Qué estoy viendo?' },
   { id: 'despiece', label: 'Despiece', escala: '1 : 1', unidad: 'componentes', pregunta: '¿De qué está hecho y para qué sirve cada parte?' },
   { id: 'interior', label: 'Interior (corte)', escala: '× 5', unidad: 'milímetros', pregunta: '¿Cómo funciona por dentro?' },
