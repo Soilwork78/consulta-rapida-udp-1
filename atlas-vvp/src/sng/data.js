@@ -71,7 +71,6 @@ export const MODES = [
   { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se instala correctamente?' },
   { id: 'insercion', label: 'Instalación', escala: 'in vivo', unidad: 'cm', pregunta: '¿Cómo se instala y por qué cada paso?' },
   { id: 'practica', label: 'Hazlo tú', escala: 'in vivo', unidad: 'tus manos', pregunta: '¿Por qué tragar en el momento justo?' },
-  { id: 'viaje', label: 'Viaje en la punta', escala: 'primera persona', unidad: 'cm', pregunta: '¿Por dónde puede ir la sonda?' },
   { id: 'verificacion', label: 'Verificar posición', escala: 'in vivo', unidad: 'pH · Rx', pregunta: '¿Cómo sé dónde quedó la punta?' },
   { id: 'complicaciones', label: 'Complicaciones', escala: 'in vivo', unidad: 'minutos – días', pregunta: '¿Qué puede salir mal y por qué?' },
   { id: 'error', label: 'Encuentra el error', escala: 'in vivo', unidad: 'casos', pregunta: '¿Qué está mal en esta escena?' },

@@ -109,7 +109,7 @@ export function createProcedureView({ canvas }) {
     frame.hidden = !show;
     if (show) {
       const availW = R.x1 - R.x0;
-      const iw = Math.round(Math.max(180, Math.min(380, availW * 0.34)));
+      const iw = Math.round(Math.max(180, Math.min(s.insetBig ? 560 : 380, availW * (s.insetBig ? 0.44 : 0.34))));
       const ih = Math.round(iw * 0.62);
       const ix = Math.round(R.x1 - iw), iy = Math.round(R.y0);
       const res = inset(s.inset, dt, t, u);

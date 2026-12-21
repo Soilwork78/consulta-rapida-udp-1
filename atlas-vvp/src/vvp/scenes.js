@@ -370,6 +370,15 @@ export function createMoleculeScene() {
     }
     cur = { g, data, meshes, bonds, hbl, pos: data.atoms.map(a => a.b.clone()) };
     group.add(g);
+    // etiquetas: qué es cada cosa y qué propiedad da (siguen al átomo animado)
+    const near = (cls, x, y, z) => { let best = -1, bd = 1e9; const t = new THREE.Vector3(x, y, z); data.atoms.forEach((a, i) => { if (a.cls !== cls && !(cls === 'Si' && a.el === 'Si') && !(cls === 'F' && a.el === 'F') && !(cls === 'Cbb' && a.el === 'C')) return; const d = a.b.distanceTo(t); if (d < bd) { bd = d; best = i; } }); return best; };
+    const L = {
+      pu: () => [['Puente de hidrógeno: amarra las cadenas → firmeza', data.hb.length ? { hb: 0 } : null], ['Segmento blando: a 37 °C se mueve → flexible', { i: near('soft', 11, -5, 0), r: 1 }]],
+      steel: () => [['Óxido de cromo (1–3 nm): no se oxida con la sangre', { i: near('oxide', 4, 3, 0) }], ['Red de Fe–Cr–Ni: rígida, permite un filo fino', { i: near('metal', -6, -6, 5) }]],
+      pdms: () => [['Enlace Si–O: gira libre → elástico, se cierra solo', { i: near('Si', -6, 4, 0) }], ['Grupos metilo: superficie lisa e hidrófoba', { i: near('Cbb', 2, -4, 0) }]],
+      fep: () => [['Flúor: capa lisa, no absorbe agua', { i: near('F', -8, 3, 3) }], ['Esqueleto rígido: no se ablanda a 37 °C', { i: near('Cbb', 2, -3, 0) }]],
+    }[kind];
+    cur.labels = (L ? L() : []).filter(l => l[1] && (l[1].hb != null || l[1].i >= 0)).map(([txt, ref]) => ({ txt, ref, r: !!ref.r, v: new THREE.Vector3() }));
   }
 
   function update(dt, t) {
@@ -406,6 +415,10 @@ export function createMoleculeScene() {
       });
       cur.bonds.instanceMatrix.needsUpdate = true;
     }
+    for (const l of cur.labels || []) {
+      if (l.ref.hb != null) { const [i, j] = data.hb[l.ref.hb]; l.v.addVectors(pos[i], pos[j]).multiplyScalar(0.5); } else l.v.copy(pos[l.ref.i]);
+      l.v.y += 0.4; group.localToWorld(l.v);
+    }
     if (cur.hbl) {
       const arr = cur.hbl.geometry.attributes.position.array;
       data.hb.forEach(([i, j], k) => { arr.set([pos[i].x, pos[i].y, pos[i].z, pos[j].x, pos[j].y, pos[j].z], k * 6); });
@@ -414,7 +427,7 @@ export function createMoleculeScene() {
   }
 
   build('pu');
-  return { group, state, build, update, camera: { pos: [0, 5, 34], target: [0, 0, 0] } };
+  return { group, state, build, update, labels: () => (cur?.labels || []).map(l => [l.txt, l.v, l.r]), camera: { pos: [0, 5, 40], target: [0, 0, 0] } };
 }
 
 // Interfaz superficie–sangre: albúmina -> fibrinógeno (Vroman) -> plaquetas -> fibrina

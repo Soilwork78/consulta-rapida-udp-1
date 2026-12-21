@@ -58,9 +58,12 @@ const showcase = new THREE.Group(); scene.add(showcase);
 const pro = createProcedureView({ canvas });
 let proc = null, procKey = '';
 const TSTEPS = () => proc?.steps || [];
+let procReq = 0;
 async function startProcedure(step = 0) {
+  const my = ++procReq;
   const k = S.brand + '|' + S.fr;
   if (!proc || procKey !== k) { proc = await buildSngProcedure({ fr: S.fr, tipo: B().tipo }); procKey = k; }
+  if (my !== procReq) return;
   if (S.mode !== 'tecnica') return;
   pro.start(proc, { step, onDone: () => { if (S.playing) setTimeout(() => { if (!S.playing || S.mode !== 'tecnica') return; if (S.step < TSTEPS().length - 1) goStep(S.step + 1); else { S.playing = false; pro.setPlaying(false); renderTimeline(); } }, 1200); } });
   S.step = step; pro.setPlaying(S.playing);
@@ -480,7 +483,7 @@ function renderPanel() {
     const s = TSTEPS()[S.step];
     if (!s) h += `<div class="card note">Cargando la escena clínica…</div>`;
     else {
-      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente)}</p></div>`;
+      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p></div>`;
       h += `<div class="card note">Arrastra para girar la escena. La ventana superior muestra el mismo momento dentro del cuerpo. Maniquí de simulación; sonda de ${S.fr} Fr (${esc(B().corto.toLowerCase())}).</div>`;
     }
   }
@@ -507,7 +510,7 @@ function renderPanel() {
   bindCompare((k, v) => setCompare(v));
   if (S.mode === 'exterior') bindAR(() => device.root, 'SNG-' + S.brand + '-' + S.fr + 'Fr');
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jroute button').forEach(b => b.onclick = () => { if ((S.jRoute || 'eso') === b.dataset.r) return; S.jRoute = b.dataset.r; startJourney(); renderPanel(); }); }
-  $('#panelFoot').innerHTML = `<a href="${SRC.nhs}" target="_blank" rel="noopener">NHS England: verificación inicial ↗</a> · <a href="${SRC.rch}" target="_blank" rel="noopener">Guía RCH 2024 ↗</a> · <a href="${SRC.bapen}" target="_blank" rel="noopener">BAPEN ↗</a><p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${SRC.nhs}" target="_blank" rel="noopener">NHS England: verificación inicial ↗</a> · <a href="${SRC.rch}" target="_blank" rel="noopener">Guía RCH 2024 ↗</a> · <a href="${SRC.bapen}" target="_blank" rel="noopener">BAPEN ↗</a><details class="note"><summary>Nota docente y verificación</summary><details class="note"><summary>Nota docente</summary><p>${esc(DISCLAIMER)}</p></details>${verifHTML()}</details>${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinicSet({ kind: id, t: 0.7 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({

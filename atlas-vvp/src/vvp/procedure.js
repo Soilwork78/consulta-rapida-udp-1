@@ -196,6 +196,42 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
   const TR = new THREE.Vector3(-8, 0.25, -19);
   const appRest = new THREE.Vector3(-16, 1.4, -16), flushRest = new THREE.Vector3(-10, 1.3, -21.5), cathRest = new THREE.Vector3(-2, 1.0, -17);
 
+  // transportador: ángulo entre la piel y el catéter, siempre visible sobre las manos
+  const protr = new THREE.Group(); protr.visible = false; group.add(protr);
+  const yel = new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false, transparent: true });
+  const wht = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.85 });
+  const R0 = 2.4, TB = 0.045;
+  // línea de referencia de la piel (discontinua)
+  for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.42, TB * 1.6, TB * 1.6), wht); d.position.set(-0.6 + i * 0.68, 0, 0); protr.add(d); }
+  const ax = new THREE.Mesh(new THREE.CylinderGeometry(TB, TB, 1, 8), yel); protr.add(ax);
+  let arc = null, arcTh = -1;
+  const cv = document.createElement('canvas'); cv.width = 300; cv.height = 116;
+  const ctex = new THREE.CanvasTexture(cv); ctex.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex, depthTest: false, transparent: true }));
+  spr.scale.set(1.75, 0.68, 1); protr.add(spr);
+  let protrTxt = '';
+  function setProtr(th, sub) {
+    protr.visible = true;
+    protr.position.copy(entry); protr.position.z += 0.4;
+    const r = th * Math.PI / 180;
+    if (Math.abs(th - arcTh) > 0.2) {
+      arcTh = th; if (arc) { protr.remove(arc); arc.geometry.dispose(); }
+      arc = new THREE.Mesh(new THREE.TorusGeometry(R0, TB, 6, 40, r), yel); protr.add(arc);
+    }
+    ax.position.set(Math.cos(r) * 3.4, Math.sin(r) * 3.4, 0); ax.scale.set(1, 6.8, 1); ax.rotation.z = r - Math.PI / 2;
+    spr.position.set(R0 + 1.3, Math.sin(r / 2) * (R0 + 0.4) + 0.55, 0);
+    const txt = Math.round(th) + '|' + sub;
+    if (txt !== protrTxt) {
+      protrTxt = txt; const c = cv.getContext('2d');
+      c.clearRect(0, 0, 300, 116); c.fillStyle = 'rgba(12,18,32,0.9)'; c.beginPath(); c.roundRect(3, 3, 294, 110, 20); c.fill();
+      c.strokeStyle = '#ffd166'; c.lineWidth = 4; c.stroke();
+      c.fillStyle = '#ffd166'; c.font = '700 54px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(Math.round(th) + '°', 150, 60);
+      c.fillStyle = '#e8eef8'; c.font = '500 25px Inter, system-ui, sans-serif'; c.fillText(sub, 150, 96);
+      ctex.needsUpdate = true;
+    }
+  }
+  protr.traverse(o => { o.renderOrder = 20; });
+
   let ndlFree = null;
   function reset() {
     hide(R); hide(L);
@@ -219,6 +255,8 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
   const gripAt = th => placeBy(R, qGrip(th), POSES.pinch, housing(th), PINCH);
   const orbit = (tgt, dist, az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [[tgt[0] + dist * Math.sin(a) * Math.cos(e), tgt[1] + dist * Math.sin(e), tgt[2] + dist * Math.cos(a) * Math.cos(e)], tgt]; };
   const CAM_SIDE = orbit([XS - 0.6, 4.6, 0], 30, -38, 34);
+  // primer plano lateral, a la altura de la piel: se ve el ángulo y el catéter completo
+  const CAM_PUNC = [[-3.4, 8.9, 15.6], [-4.6, 6.9, 0]];
 
   // ---------------------------------------------------------------------------
   // Pasos (verificados con INS 2024)
@@ -306,7 +344,7 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       d: 'Con el pulgar de la mano no dominante, traccionar la piel por debajo del sitio. Tomar el catéter con el bisel hacia arriba, en el eje de la vena.',
       porque: 'La tracción fija la vena para que no "ruede" y tensa la piel: la punción duele menos. Bisel arriba: la punta corta primero la pared anterior.',
       fuente: 'INS 2024, Std. 33 (inserción de catéter periférico)',
-      cam: CAM_SIDE, dur: 4,
+      cam: CAM_PUNC, dur: 5,
       play(u) {
         tqOn(); app.group.visible = false; wetMat.opacity = 0.06;
         traction();
@@ -323,27 +361,29 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       d: 'Insertar con un movimiento firme y continuo, en el eje de la vena, hasta ver el retorno de sangre en la cámara.',
       porque: 'El ángulo depende de la profundidad: más superficial, más bajo. Si se pierde la vena, no se redirige a ciegas: se retira y se usa un catéter nuevo. Máximo 2 intentos por profesional y 4 en total.',
       fuente: 'INS 2024, Std. 33',
-      cam: CAM_SIDE, dur: 4.5,
-      inset: 3, insetLabel: 'La punta atraviesa piel y pared venosa',
+      cam: CAM_PUNC, dur: 8, insetBig: true,
+      inset: 3, insetLabel: 'Dentro: la punta cruza piel y pared venosa → sangre en la cámara',
       play(u) {
         tqOn(); traction();
-        const s = mix(-1.0, travel1, seg(u, 0.05, 0.7));
+        const s = mix(-1.0, travel1, seg(u, 0.05, 0.62));
         setCath(tipAt(s, theta0), theta0);
-        dev.state.flash1 = seg(u, 0.72, 1) * 0.6; dev.apply(0, 0);
+        setProtr(theta0, 'ángulo de punción');
+        dev.state.flash1 = seg(u, 0.64, 0.8) * 0.6; dev.apply(0, 0);
         gripAt(theta0);
       },
-      tags: u => [u > 0.75 && ['Retorno en la cámara', housing(theta0).add(new THREE.Vector3(1.5, -0.8, 1.2))]],
+      tags: u => [u > 0.66 && ['Retorno de sangre: STOP', housing(theta0).add(new THREE.Vector3(-1.2, 1.2, 0.6)), 'warn']],
     },
     {
       t: 'Bajar el ángulo y avanzar 1–2 mm',
       d: 'Al ver el retorno, bajar el conjunto casi paralelo a la piel y avanzar 1–2 mm más.',
       porque: 'La aguja sobresale 1–2 mm del catéter: con el primer retorno solo la aguja está dentro. Si se desliza el catéter en ese momento, su punta queda fuera de la vena o rasga la pared.',
       fuente: 'INS 2024, Std. 33',
-      cam: CAM_SIDE, dur: 4,
-      inset: 4, insetLabel: 'Catéter y aguja, ambos dentro de la vena',
+      cam: CAM_PUNC, dur: 7, insetBig: true,
+      inset: 4, insetLabel: 'Dentro: ahora también la punta del catéter está en la vena',
       play(u) {
         tqOn(); traction();
-        const th = mix(theta0, theta1, seg(u, 0, 0.5));
+        const th = mix(theta0, theta1, seg(u, 0.08, 0.5));
+        setProtr(th, u < 0.5 ? 'bajar el ángulo' : 'casi paralelo');
         const pivot = tipAt(travel1, theta0);
         const adv = seg(u, 0.5, 0.95) * 0.2;
         const r = th * Math.PI / 180;
@@ -357,8 +397,8 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       d: 'Con la aguja quieta, empujar el catéter con el índice (pestaña de empuje) hasta el hub. Nunca reintroducir la aguja.',
       porque: 'El catéter blando sigue el eje de la vena; la aguja rígida no. La aguja afilada puede cortar el catéter si se reintroduce: riesgo de embolia por fragmento.',
       fuente: 'INS 2024, Std. 33 y 45',
-      cam: CAM_SIDE, dur: 4.5,
-      inset: 5, insetLabel: 'El catéter avanza sobre la aguja',
+      cam: CAM_PUNC, dur: 7, insetBig: true,
+      inset: 5, insetLabel: 'Dentro: el catéter blando avanza; la aguja queda quieta',
       play(u) {
         tqOn(); traction();
         const r = theta1 * Math.PI / 180;
@@ -394,7 +434,7 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       d: 'Retirar la aguja en línea recta: el protector de seguridad cubre la punta solo. Descartar de inmediato en el contenedor de cortopunzantes.',
       porque: 'La protección pasiva evita pinchazos (exposición a VIH, hepatitis B y C). La aguja nunca se recapsula ni se deja sobre la cama.',
       fuente: 'INS 2024, Std. 13 (seguridad del profesional)',
-      cam: orbit([3, 5, -6], 72, 10, 38), dur: 5,
+      cam: orbit([2, 5, -6], 92, 20, 46), dur: 6,
       inset: 6, insetLabel: 'Queda solo el catéter blando en la vena',
       play(u) {
         tq.visible = false; veins(0);
@@ -426,7 +466,7 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       d: 'Conectar la extensión purgada, aspirar para ver retorno y lavar con SF 0,9 % (técnica pulsátil). Preguntar por dolor y observar el sitio.',
       porque: 'El retorno y un lavado sin resistencia, sin dolor ni aumento de volumen confirman que la punta está en la vena. El lavado pulsátil genera turbulencia que limpia el lumen.',
       fuente: 'INS 2024, Std. 41 (lavado y bloqueo)',
-      cam: orbit([XS + 3, 3, 3], 52, -15, 46), dur: 6,
+      cam: [[8, 38, 50], [0, 4, 2]], dur: 7,
       inset: 7, insetLabel: 'El suero se diluye en la sangre que pasa',
       play(u) {
         tq.visible = false; veins(0);
@@ -482,8 +522,10 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
   ];
 
   // en los primeros planos de la punción, la mano que sujeta el catéter se dibuja translúcida
-  [5, 6, 7, 8, 9].forEach(i => { const f = steps[i].play; steps[i].play = (u, dt, t) => { R.ghost(true); L.ghost(true); f(u, dt, t); }; });
-  [0, 1, 2, 3, 4, 10, 11, 12].forEach(i => { const f = steps[i].play; steps[i].play = (u, dt, t) => { R.ghost(false); L.ghost(false); f(u, dt, t); }; });
+  [5, 6, 7, 8].forEach(i => { const f = steps[i].play; steps[i].play = (u, dt, t) => { R.ghost(0.14); L.ghost(0.14); protr.visible = false; f(u, dt, t); }; });
+  [9].forEach(i => { const f = steps[i].play; steps[i].play = (u, dt, t) => { R.ghost(true); L.ghost(true); protr.visible = false; f(u, dt, t); }; });
+  [11].forEach(i => { const f = steps[i].play; steps[i].play = (u, dt, t) => { R.ghost(false); L.ghost(0.28); protr.visible = false; f(u, dt, t); }; });
+  [0, 1, 2, 3, 4, 10, 12].forEach(i => { const f = steps[i].play; steps[i].play = (u, dt, t) => { R.ghost(false); L.ghost(false); protr.visible = false; f(u, dt, t); }; });
   reset();
   return { group, steps, reset, update(dt, t) { if (dev.state.infuse > 0.01 || dev.state.flash1 > 0) dev.apply(dt, t); } };
 }

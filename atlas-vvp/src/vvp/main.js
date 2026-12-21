@@ -246,13 +246,16 @@ function applyModeState(keepCamera = false) {
   if (m === 'molecular') flyTo(mol.camera.pos, mol.camera.target);
 }
 
+let procWant = 0;
 async function startProcedure(step = 0) {
+  procWant = step;
   const k = S.gauge + '|' + S.brand;
   controls.enabled = false;
   if (!proc || procKey !== k) {
     if (procLoading) return; procLoading = true; renderPanel();
     proc = await buildVvpProcedure({ gauge: S.gauge, brand: S.brand }); procKey = k; procLoading = false;
   }
+  step = procWant;
   if (S.mode !== 'tecnica') return;
   pro.start(proc, { step, onDone: () => { if (S.playing) setTimeout(() => { if (!S.playing || S.mode !== 'tecnica') return; if (S.step < TSTEPS().length - 1) goStep(S.step + 1); else { S.playing = false; pro.setPlaying(false); renderTimeline(); } }, 1200); } });
   S.step = step; pro.setPlaying(S.playing);
@@ -369,6 +372,13 @@ function renderTags() {
       tagsEl.appendChild(el); tags.push({ el, obj: a[0], off: a[1] });
     }
   }
+  if (S.mode === 'molecular') {
+    for (const [name, w, r] of mol.labels()) {
+      const el = document.createElement('div'); el.className = 'lane-tag mol' + (r ? ' r' : '');
+      el.innerHTML = `<b>${esc(name)}</b>`;
+      tagsEl.appendChild(el); tags.push({ el, world: w, name });
+    }
+  }
   if (clinic.group.visible) {
     for (const [name, w] of clinic.labels()) {
       const el = document.createElement('div'); el.className = 'lane-tag anat';
@@ -389,6 +399,28 @@ function refreshClinicTags() {
   const cur = tags.filter(t => t.name);
   if (L.length !== cur.length || L.some(([n], i) => n !== cur[i].name)) { renderTags(); return; }
   L.forEach(([, w], i) => cur[i].world.copy(w));
+}
+// "Estás aquí": ubica en el catéter la molécula que se está mirando
+const LOC_AT = { cannula: [104, 41], needle: [30, 46], septum: [212, 46], blood: [48, 41] };
+function molLocSVG() {
+  const M = MOLECULES[S.molTab], k = M.parte, [cx, cy] = LOC_AT[k];
+  const hi = c => k === c ? '#7dd3fc' : 'rgba(232,238,248,.55)';
+  return `<div class="molloc"><small>Estás aquí · × 10 000 000</small>
+  <svg viewBox="0 0 300 92" aria-hidden="true">
+    ${k === 'blood' ? '<rect x="4" y="30" width="150" height="22" rx="11" fill="rgba(179,18,31,.35)"/>' : ''}
+    <line x1="18" y1="46" x2="250" y2="46" stroke="${hi('needle')}" stroke-width="${k === 'needle' ? 2.6 : 1.6}"/>
+    <path d="M18 46 L30 43 L30 49 Z" fill="${hi('needle')}"/>
+    <rect x="32" y="40" width="140" height="12" rx="3" fill="${k === 'cannula' || k === 'blood' ? 'rgba(125,211,252,.28)' : 'rgba(255,255,255,.08)'}" stroke="${hi(k === 'blood' ? 'blood' : 'cannula')}" stroke-width="1.6"/>
+    <path d="M172 34 L200 30 L270 30 Q282 30 282 42 L282 50 Q282 62 270 62 L200 62 L172 58 Z" fill="rgba(255,255,255,.06)" stroke="rgba(232,238,248,.55)" stroke-width="1.4"/>
+    <rect x="206" y="37" width="12" height="18" rx="2" fill="${k === 'septum' ? 'rgba(125,211,252,.45)' : 'rgba(255,255,255,.12)'}" stroke="${hi('septum')}" stroke-width="1.4"/>
+    <circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#ffd166" stroke-width="2"/>
+    <line x1="${cx}" y1="${cy + 11}" x2="${cx}" y2="84" stroke="#ffd166" stroke-width="1.4" stroke-dasharray="3 3"/>
+    <text x="${Math.min(Math.max(cx, 40), 250)}" y="90" fill="#ffd166" font-size="9" text-anchor="middle" font-family="Inter,system-ui,sans-serif">lo que ves abajo</text>
+    <text x="32" y="22" fill="rgba(232,238,248,.75)" font-size="9" font-family="Inter,system-ui,sans-serif">cánula</text>
+    <text x="4" y="22" fill="rgba(232,238,248,.75)" font-size="9" font-family="Inter,system-ui,sans-serif"></text>
+    <text x="200" y="22" fill="rgba(232,238,248,.75)" font-size="9" font-family="Inter,system-ui,sans-serif">conector · septum</text>
+    <text x="236" y="80" fill="rgba(232,238,248,.6)" font-size="9" font-family="Inter,system-ui,sans-serif">aguja →</text>
+  </svg></div>`;
 }
 const pv = new THREE.Vector3();
 function updateTags() {
@@ -589,11 +621,11 @@ function renderPanel() {
   }
   if (m === 'molecular') {
     const M = MOLECULES[S.molTab];
-    h += `<div class="tabs">${Object.entries(MOLECULES).map(([k, v]) => `<button data-t="${k}" class="${k === S.molTab ? 'active' : ''}">${esc(v.nombre.split(' (')[0])}</button>`).join('')}</div>`;
-    h += `<div class="card"><h3>${esc(M.nombre)}</h3><p class="small">${esc(M.sub)}</p></div>`;
-    h += chainHTML(M.cadena);
+    h += `<div class="tabs">${Object.entries(MOLECULES).map(([k, v]) => `<button data-t="${k}" class="${k === S.molTab ? 'active' : ''}">${esc(v.corto)}</button>`).join('')}</div>`;
+    h += `<div class="card step mol-why"><div class="eyebrow">Por qué mirar esto · ${esc(M.nombre)}</div><h3>${esc(M.pregunta)}</h3><p>${esc(M.respuesta)}</p><p class="small"><b>Dónde está:</b> ${esc(M.donde)}</p>${molLocSVG()}</div>`;
+    h += chainHTML(M.cadena, 'De la molécula a la clínica');
     h += legendFor(S.molTab);
-    h += `<p class="small muted">Modelo ilustrativo: las posiciones son esquemáticas y la escala está exagerada para que se entienda.</p>`;
+    h += `<p class="small muted">Modelo ilustrativo: posiciones esquemáticas y escala exagerada.</p>`;
   }
   if (m === 'complicaciones') {
     const c = COMPLICATIONS.find(x => x.id === S.comp);
@@ -609,7 +641,7 @@ function renderPanel() {
     if (!proc || procLoading) h += `<div class="card"><p>Preparando la escena clínica…</p></div>`;
     else {
       const s = TSTEPS()[S.step];
-      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente)}</p></div>`;
+      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p></div>`;
       h += `<div class="card note">Escena 1:1 con catéter ${S.gauge} G. Arrastra para girar la cámara. ${s.inset != null ? 'La ventana superior muestra lo mismo por dentro del brazo.' : ''}</div>`;
     }
   }
@@ -624,7 +656,7 @@ function renderPanel() {
     h += `<div class="card note"><b>INS 2024:</b> máximo 2 intentos por profesional y 4 en total; ante acceso venoso difícil, ecografía o derivar al equipo de accesos vasculares.</div>`;
   }
   $('#panelBody').innerHTML = h;
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a>` : ''}<details class="note"><summary>Nota docente y verificación</summary><details class="note"><summary>Nota docente</summary><p>${esc(DISCLAIMER)}</p></details>${verifHTML()}</details>${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinic.set({ kind: id, t: 0.4 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({
@@ -638,7 +670,7 @@ function renderPanel() {
   document.querySelectorAll('#panelBody [data-cmp] button').forEach(b => b.onclick = () => { const k = b.closest('[data-cmp]').dataset.cmp; const v = b.dataset.v; setCompare(k, v === '' ? null : k === 'cmpG' ? +v : v); });
   document.querySelectorAll('#panelBody .tabs button').forEach(b => b.onclick = () => {
     const wasBlood = S.molTab === 'sangre';
-    S.molTab = b.dataset.t; mol.build(S.molTab); renderPanel(); renderSlider();
+    S.molTab = b.dataset.t; mol.build(S.molTab); renderPanel(); renderSlider(); renderTags();
     if (S.molTab === 'sangre') flyTo([0, 26, 50], [0, 3, 0]); else if (wasBlood) flyTo(mol.camera.pos, mol.camera.target);
   });
 }

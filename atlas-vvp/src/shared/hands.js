@@ -103,7 +103,7 @@ export async function createHand(side = 'right', { scale = 100, material } = {})
   return {
     root, bones, along, palm, material: mat, rig,
     pose: cur,
-    ghost(v) { const o = v ? 0.36 : 1; if (mat.opacity === o) return; mat.transparent = !!v; mat.opacity = o; mat.depthWrite = !v; mat.needsUpdate = true; },
+    ghost(v) { const o = typeof v === 'number' ? v : v ? 0.36 : 1; if (mat.opacity === o) return; mat.transparent = !!v; mat.opacity = o; mat.depthWrite = !v; mat.needsUpdate = true; },
     setPose(p, k = 1) { for (const key in p) cur[key] = (cur[key] ?? 0) + (p[key] - (cur[key] ?? 0)) * k; apply(); },
   };
 }

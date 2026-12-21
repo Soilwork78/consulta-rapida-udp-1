@@ -170,7 +170,7 @@ function renderPanel() {
   let h = '';
   if (isPro()) {
     const s = PSTEPS()[S.step];
-    if (s) h += `<div class="card step"><div class="eyebrow">${m === 'tecnica' ? 'Técnica' : m === 'sintet' ? 'Sin TET' : 'Materiales'} · paso ${S.step + 1} de ${PSTEPS().length}${s.who ? ' · <span class="who">' + esc(s.who) + '</span>' : ''}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente || FUENTE)}</p></div>`;
+    if (s) h += `<div class="card step"><div class="eyebrow">${m === 'tecnica' ? 'Técnica' : m === 'sintet' ? 'Sin TET' : 'Materiales'} · paso ${S.step + 1} de ${PSTEPS().length}${s.who ? ' · <span class="who">' + esc(s.who) + '</span>' : ''}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p></div>`;
     if (m === 'tecnica') h += `<div class="card note"><b>Cuatro manos:</b> <span class="sw a"></span> operador <b>A</b>, guantes estériles: solo toca la sonda. <span class="sw b"></span> operador <b>B</b>, guantes de procedimiento: circuito, ventilador, vacío y monitor. Arrastra para girar; la ventana superior muestra lo que ocurre dentro del tubo.</div>`;
     if (sin) {
       h += `<div class="card"><div class="eyebrow">Presión de aspiración · AARC 2004</div><ul class="feat">${PRESION_NTS.map(([a, b]) => `<li><b>${a}</b><span>${b} mmHg</span></li>`).join('')}</ul><p class="why">Nunca más de 150 mmHg; succión máx. 15 s por pase y solo al retirar.</p></div>`;
@@ -198,8 +198,8 @@ function renderPanel() {
   if (!sin) h += `<div class="card note"><b>Sistema cerrado:</b> la sonda queda dentro de una funda conectada al circuito y no se desconecta el ventilador. La AARC 2022 considera seguros y eficaces ambos sistemas en adultos; el cerrado evita la pérdida de PEEP al desconectar.</div>`;
   $('#panelBody').innerHTML = h;
   $('#panelFoot').innerHTML = (sin
-    ? `<a href="${SRC.nts}" target="_blank" rel="noopener">AARC 2004 · Respir Care 49(9):1080 ↗</a> · <a href="${SRC.openrn}" target="_blank" rel="noopener">Open RN Nursing Skills, cap. 22 ↗</a><p>${esc(DISCLAIMER_SINTET)}</p>`
-    : `<a href="${SRC.aarc}" target="_blank" rel="noopener">AARC 2022 · Respir Care 67(2):258 ↗</a> · <a href="${SRC.aarc2010}" target="_blank" rel="noopener">AARC 2010 ↗</a><p>${esc(DISCLAIMER)}</p>`) + `${verifHTML()}${linkButtonHTML()}`;
+    ? `<a href="${SRC.nts}" target="_blank" rel="noopener">AARC 2004 · Respir Care 49(9):1080 ↗</a> · <a href="${SRC.openrn}" target="_blank" rel="noopener">Open RN Nursing Skills, cap. 22 ↗</a><details class="note"><summary>Nota docente</summary><p>${esc(DISCLAIMER_SINTET)}</p></details>`
+    : `<a href="${SRC.aarc}" target="_blank" rel="noopener">AARC 2022 · Respir Care 67(2):258 ↗</a> · <a href="${SRC.aarc2010}" target="_blank" rel="noopener">AARC 2010 ↗</a><details class="note"><summary>Nota docente</summary><p>${esc(DISCLAIMER)}</p></details>`) + `${verifHTML()}${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
 }
 function renderTimeline() {

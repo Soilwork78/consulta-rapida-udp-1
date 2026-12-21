@@ -239,7 +239,6 @@ export const MODES = [
   { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se instala correctamente?' },
   { id: 'insercion', label: 'Inserción en la vena', escala: 'in vivo', unidad: 'mm', pregunta: '¿Cómo se usa y por qué cada paso?' },
   { id: 'practica', label: 'Hazlo tú', escala: 'in vivo', unidad: 'tus manos', pregunta: '¿Qué pasa si cambio el ángulo?' },
-  { id: 'viaje', label: 'Viaje en la punta', escala: 'primera persona', unidad: 'mm', pregunta: '¿Qué atraviesa el catéter?' },
   { id: 'complicaciones', label: 'Complicaciones', escala: 'in vivo', unidad: 'minutos – días', pregunta: '¿Qué puede salir mal y por qué?' },
   { id: 'error', label: 'Encuentra el error', escala: 'in vivo', unidad: 'casos', pregunta: '¿Qué está mal en esta escena?' },
 ];
@@ -289,6 +288,10 @@ export const INSERTION_STEPS = [
 // ---------------------------------------------------------------------------
 export const MOLECULES = {
   pu: {
+    corto: 'Cánula · poliuretano', parte: 'cannula',
+    donde: 'La cánula: el tubo blando que queda dentro de la vena.',
+    pregunta: '¿Cómo puede un tubo ser firme para atravesar la piel y blando una vez dentro de la vena?',
+    respuesta: 'Por su estructura: zonas duras que amarran las cadenas entre sí y zonas blandas que se relajan con el calor y el agua del cuerpo.',
     nombre: 'Poliuretano (PU)',
     sub: 'Copolímero segmentado: dominios duros (MDI-uretano) + segmentos blandos (poliéter)',
     cadena: [
@@ -298,17 +301,11 @@ export const MOLECULES = {
       ['Clínica', 'Se adapta a la vena, menos flebitis mecánica, mayor permanencia. Sus paredes resistentes permiten paredes más delgadas y, por lo tanto, un lumen mayor para el mismo calibre externo.'],
     ],
   },
-  fep: {
-    nombre: 'FEP (fluoropolímero)',
-    sub: 'Fluoropolímero: esqueleto de carbono completamente rodeado de flúor',
-    cadena: [
-      ['Molécula', 'Cada carbono está rodeado de flúor. El enlace C–F es uno de los más fuertes de la química orgánica, y la cadena forma una hélice rígida "blindada" por flúor.'],
-      ['Temperatura', 'A 37 °C prácticamente no cambia: no absorbe agua ni se ablanda.'],
-      ['Propiedad', 'Superficie muy lisa y de baja energía (antiadherente), pero rígida.'],
-      ['Clínica', 'Se inserta con facilidad, pero su rigidez mantiene la presión sobre el endotelio en cada movimiento: más flebitis mecánica que el PU. Requiere paredes más gruesas.'],
-    ],
-  },
   steel: {
+    corto: 'Aguja · acero', parte: 'needle',
+    donde: 'La aguja: perfora piel y vena, y se retira. Nunca queda dentro del paciente.',
+    pregunta: '¿Cómo una aguja tan fina corta la piel sin doblarse ni oxidarse con la sangre?',
+    respuesta: 'Una red metálica muy rígida permite un filo de pocos micrones, y una película de óxido de cromo de 1–3 nm la protege de la corrosión.',
     nombre: 'Acero inoxidable + capa pasiva de Cr₂O₃',
     sub: 'Red cúbica centrada en las caras (austenita): Fe, Cr (≈18 %), Ni (≈8 %)',
     cadena: [
@@ -319,6 +316,10 @@ export const MOLECULES = {
     ],
   },
   pdms: {
+    corto: 'Septum · silicona', parte: 'septum',
+    donde: 'El septum (válvula de control de sangre) dentro del conector, y el lubricante de la aguja y la cánula.',
+    pregunta: '¿Cómo se cierra solo el catéter cuando sale la aguja, sin que salga sangre?',
+    respuesta: 'La silicona es un elastómero: sus cadenas giran casi sin restricción y recuperan su forma al instante, cerrando la hendidura.',
     nombre: 'Silicona (PDMS)',
     sub: 'Septum, válvulas y lubricante: esqueleto –Si–O–Si– con grupos metilo',
     cadena: [
@@ -329,6 +330,10 @@ export const MOLECULES = {
     ],
   },
   sangre: {
+    corto: 'Sangre · superficie', parte: 'blood',
+    donde: 'Toda superficie del catéter que toca la sangre: la punta y las paredes interna y externa de la cánula.',
+    pregunta: '¿Por qué un catéter se tapa o se infecta aunque el material sea bueno?',
+    respuesta: 'En segundos se cubre de proteínas de la sangre; sobre ellas se pegan plaquetas, fibrina y, después, bacterias.',
     nombre: 'Interfaz catéter–sangre',
     sub: 'Lo primero que "ve" la sangre no es el plástico: es una capa de proteínas',
     cadena: [
@@ -336,6 +341,20 @@ export const MOLECULES = {
       ['Propiedad', 'El fibrinógeno adsorbido se despliega y expone sitios que activan y adhieren plaquetas. Las superficies hidrófobas adsorben y despliegan más proteína.'],
       ['Vaso', 'Plaquetas + fibrina forman una vaina alrededor del catéter. Las bacterias se adhieren a esa vaina (biofilm).'],
       ['Clínica', 'Explica la oclusión, la trombosis y la bacteriemia asociada a catéter. Por eso importan el lavado, la permanencia mínima necesaria y los materiales menos trombogénicos.'],
+    ],
+  },
+  fep: {
+    corto: 'FEP · comparar', parte: 'cannula',
+    donde: 'Cánulas de fluoropolímero, que todavía existen. Sirve para comparar con el poliuretano.',
+    pregunta: '¿Por qué no da igual de qué plástico sea la cánula?',
+    respuesta: 'El FEP no se ablanda a 37 °C: queda rígido dentro de la vena y roza el endotelio con cada movimiento del brazo.',
+    nombre: 'FEP (fluoropolímero)',
+    sub: 'Fluoropolímero: esqueleto de carbono completamente rodeado de flúor',
+    cadena: [
+      ['Molécula', 'Cada carbono está rodeado de flúor. El enlace C–F es uno de los más fuertes de la química orgánica, y la cadena forma una hélice rígida "blindada" por flúor.'],
+      ['Temperatura', 'A 37 °C prácticamente no cambia: no absorbe agua ni se ablanda.'],
+      ['Propiedad', 'Superficie muy lisa y de baja energía (antiadherente), pero rígida.'],
+      ['Clínica', 'Se inserta con facilidad, pero su rigidez mantiene la presión sobre el endotelio en cada movimiento: más flebitis mecánica que el PU. Requiere paredes más gruesas.'],
     ],
   },
 };

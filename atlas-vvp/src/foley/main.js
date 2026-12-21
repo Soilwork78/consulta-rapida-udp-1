@@ -162,9 +162,12 @@ function clinicSet(o) { clinic.st.baseFr = S.fr; clinic.set(o); const c = clinic
 const pro = createProcedureView({ canvas });
 let proc = null, procKey = '';
 const TSTEPS = () => proc?.steps || [];
+let procReq = 0;
 async function startProcedure(step = 0) {
+  const my = ++procReq;
   const k = [S.brand, S.fr, S.sex].join('|');
   if (!proc || procKey !== k) { proc = await buildFoleyProcedure({ sex: S.sex, fr: S.fr, B: BRANDS[S.brand], steps: INSERTION_STEPS }); procKey = k; }
+  if (my !== procReq) return;
   if (S.mode !== 'tecnica') return;
   pro.start(proc, { step, onDone: () => { if (S.playing) setTimeout(() => { if (!S.playing || S.mode !== 'tecnica') return; if (S.step < TSTEPS().length - 1) goStep(S.step + 1); else { S.playing = false; pro.setPlaying(false); renderTimeline(); } }, 1200); } });
   S.step = step; pro.setPlaying(S.playing);
@@ -540,7 +543,7 @@ function renderPanel() {
     const s = TSTEPS()[S.step];
     if (!s) h += `<div class="card note">Cargando la escena clínica…</div>`;
     else {
-      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p><p class="src">${esc(s.fuente)}</p></div>`;
+      h += `<div class="card step"><div class="eyebrow">Técnica · paso ${S.step + 1} de ${TSTEPS().length}</div><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p class="why"><b>Por qué:</b> ${esc(s.porque)}</p></div>`;
       h += `<div class="card note">Simulador pélvico esquemático, como los de un centro de simulación. Arrastra para girar; la ventana superior muestra el mismo momento por dentro. Sonda ${esc(B.corto.toLowerCase())} ${S.fr} Fr${B.latex ? ' (contiene látex)' : ''}.</div>`;
     }
   }
@@ -551,7 +554,7 @@ function renderPanel() {
   if (S.mode === 'exterior') bindAR(() => device.outer, 'Foley-' + S.brand + '-' + S.fr + 'Fr');
   if (m === 'practica') document.querySelectorAll('#psex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex(S.sex); startPractice(); renderPanel(); });
   if (m === 'viaje') { bindJourneyPanel(jui.J); document.querySelectorAll('#jsex button').forEach(b => b.onclick = () => { if (S.sex === b.dataset.s) return; S.sex = b.dataset.s; ins.setSex?.(S.sex); startJourney(); renderPanel(); }); }
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion' || m === 'practica' || m === 'tecnica') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<p>${esc(DISCLAIMER)}</p>${verifHTML()}${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error' || m === 'insercion' || m === 'practica' || m === 'tecnica') ? ` · <a href="${RCN_URL}" target="_blank" rel="noopener">RCN Catheter Care 2025 ↗</a>` : ''}<details class="note"><summary>Nota docente y verificación</summary><details class="note"><summary>Nota docente</summary><p>${esc(DISCLAIMER)}</p></details>${verifHTML()}</details>${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinicSet({ kind: id, t: COMPLICATIONS.find(x => x.id === id).bag ? 0.85 : 0.6 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({
