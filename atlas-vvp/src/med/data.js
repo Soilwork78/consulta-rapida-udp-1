@@ -17,7 +17,7 @@ export const SRC = {
 };
 
 export const MODES = [
-  { id: 'jeringa', label: 'Jeringas y agujas', escala: '1 : 1', unidad: 'milímetros', pregunta: '¿Qué aguja para qué vía?' },
+  { id: 'jeringa', label: 'Jeringas y agujas', escala: '1 : 1', unidad: 'milímetros', pregunta: '¿Qué hace cada parte y qué jeringa elijo?' },
   { id: 'capas', label: 'Capas y ángulos', escala: '× 4', unidad: 'mm · tejido', pregunta: '¿Dónde queda la punta?' },
   { id: 'absorcion', label: 'Absorción', escala: '× 4', unidad: 'minutos', pregunta: '¿Por qué EV es inmediata y SC lenta?' },
   { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se administra correctamente?' },
@@ -32,6 +32,7 @@ export const NEEDLES = [
 ];
 
 export const ROUTE_CHIPS = {
+  jeringa: [['partes', 'Partes de la jeringa'], ['tipos', 'Tipos de jeringa'], ['agujas', 'Agujas']],
   capas: [['sc45', 'SC 45°'], ['sc90', 'SC 90°'], ['im', 'IM 90°'], ['ev', 'EV']],
   absorcion: [['ev', 'EV'], ['im', 'IM'], ['sc90', 'SC']],
   tecnica: [['sc', 'Subcutánea'], ['im', 'Intramuscular'], ['ev', 'Endovenosa']],

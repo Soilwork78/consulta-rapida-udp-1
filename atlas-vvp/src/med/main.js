@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MODES, NEEDLES, ROUTE_CHIPS, ROUTE_GEOM, ROUTES, KEY, ABSORB, SRC, DISCLAIMER } from './data.js';
 import { createTissueScene } from './tissue.js';
 import { createKitScene } from './kit.js';
+import { createSyringeScene, PARTS, TYPES } from './syringe.js';
 import { buildMedProcedure } from './procedure.js';
 import { createProcedureView, seg } from '../shared/procedure.js';
 import { readRoute, writeRoute, linkButtonHTML, bindLinkButton, verifHTML } from '../route.js';
@@ -32,8 +33,9 @@ Object.assign(key.shadow.camera, { left: -160, right: 160, top: 160, bottom: -16
 scene.add(key);
 const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-120, 40, -100); scene.add(rim);
 
-const S = { mode: 'jeringa', capRoute: 'sc90', abRoute: 'im', tecRoute: 'sc', fat: 14, step: 0, playing: false };
+const S = { kitView: 'partes', vol: 0.5, ex: 0, mode: 'jeringa', capRoute: 'sc90', abRoute: 'im', tecRoute: 'sc', fat: 14, step: 0, playing: false };
 const kit = createKitScene(); scene.add(kit.group);
+const syr = createSyringeScene(); scene.add(syr.group);
 const tis = createTissueScene(); scene.add(tis.group);
 // segunda instancia del tejido para la ventana "dentro del cuerpo" de la técnica
 const insetScene = new THREE.Scene(); insetScene.background = new THREE.Color(0x0c1220); insetScene.environment = scene.environment;
@@ -58,7 +60,8 @@ async function startProcedure(step = 0) {
 
 let fly = null;
 function flyTo(pos, target, dur = 1.4) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...pos), t1: new THREE.Vector3(...target), t: 0, dur }; }
-const CAM = { jeringa: [[0, 215, 175], [6, 0, -6]], capas: [[0, -8, 118], [0, -12, 0]], absorcion: [[0, -8, 118], [0, -12, 0]] };
+const KITCAM = { partes: [[-8, 185, 150], [-8, 0, 8]], tipos: [[10, 400, 110], [10, 0, 14]], agujas: [[0, 215, 175], [6, 0, -6]] };
+const CAM = { jeringa: KITCAM.partes, capas: [[0, -8, 118], [0, -12, 0]], absorcion: [[0, -8, 118], [0, -12, 0]] };
 
 function goStep(i, instant = false) {
   if (!isPro()) return;
@@ -68,7 +71,9 @@ function goStep(i, instant = false) {
 }
 
 function applyScene() {
-  kit.group.visible = S.mode === 'jeringa';
+  kit.group.visible = S.mode === 'jeringa' && S.kitView === 'agujas';
+  syr.group.visible = S.mode === 'jeringa' && S.kitView !== 'agujas';
+  if (syr.group.visible) syr.setView(S.kitView);
   tis.group.visible = S.mode === 'capas' || S.mode === 'absorcion';
   if (S.mode === 'capas') Object.assign(tis.st, { route: S.capRoute, fat: S.fat, ins: 1, dose: 0.7, zt: 0, track: 0, absorb: false, show: true, showAngle: true, syr: true });
   if (S.mode === 'absorcion') { Object.assign(tis.st, { route: S.abRoute, fat: 14, ins: 1, dose: S.abRoute === 'ev' ? 0 : 0.8, zt: 0, track: 0, absorb: true, show: true, showAngle: false, syr: false }); tis.resetAbsorb(); abT = 0; }
@@ -77,7 +82,8 @@ function enterMode(id) {
   S.mode = id; S.step = 0;
   if (!isPro() && pro.active) pro.stop();
   controls.minDistance = 10; controls.maxDistance = 1200;
-  if (CAM[id]) { flyTo(...CAM[id], 0.01); if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; } }
+  const cm = id === 'jeringa' ? KITCAM[S.kitView] : CAM[id];
+  if (cm) { flyTo(...cm, 0.01); if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; } }
   applyScene();
   if (isPro()) { pro.stop(); startProcedure(0); }
   renderNav(); renderTop(); renderPanel(); renderTimeline(); renderSlider(); renderTags();
@@ -99,7 +105,7 @@ function setMode(id) {
 // Etiquetas
 const tagsEl = $('#tags'); let tags = [];
 function currentLabels() {
-  if (S.mode === 'jeringa') return kit.labels();
+  if (S.mode === 'jeringa') return S.kitView === 'agujas' ? kit.labels() : syr.labels();
   if (S.mode === 'capas' || S.mode === 'absorcion') {
     const L = tis.labels();
     if (S.mode === 'capas') { const ti = tis.tipInfo(); L.push([(ti.ok ? '✓ ' : '✗ ') + 'Punta: ' + ti.nombre, tis.tipPos().add(new THREE.Vector3(3, -1, 0)), ti.ok ? 'ok' : 'warn']); }
@@ -137,11 +143,11 @@ function renderTop() {
   const b = $('#brands');
   if (!chips) { b.hidden = true; $('#gauges').innerHTML = '<span class="frlab">Escala 1:1 · colores de cono ISO 6009</span>'; return; }
   b.hidden = false;
-  const cur = S.mode === 'capas' ? S.capRoute : S.mode === 'absorcion' ? S.abRoute : S.tecRoute;
+  const cur = S.mode === 'jeringa' ? S.kitView : S.mode === 'capas' ? S.capRoute : S.mode === 'absorcion' ? S.abRoute : S.tecRoute;
   b.innerHTML = chips.map(([k, l]) => `<button class="chip ${k === cur ? 'active' : ''}" data-r="${k}">${esc(l)}</button>`).join('');
   b.querySelectorAll('button').forEach(x => x.onclick = () => {
     const r = x.dataset.r;
-    if (S.mode === 'capas') S.capRoute = r; else if (S.mode === 'absorcion') S.abRoute = r; else S.tecRoute = r;
+    if (S.mode === 'jeringa') { S.kitView = r; const c = KITCAM[r]; flyTo(c[0], c[1], 1.1); } else if (S.mode === 'capas') S.capRoute = r; else if (S.mode === 'absorcion') S.abRoute = r; else S.tecRoute = r;
     applyScene(); renderTop(); renderPanel(); renderSlider(); renderTags();
     if (isPro()) { S.playing = false; pro.stop(); startProcedure(0); }
     syncRoute();
@@ -188,7 +194,17 @@ function renderPanel() {
   const m = S.mode;
   $('#panelHead').innerHTML = `<div class="eyebrow">Procedimiento · vías parenterales</div><h2>Administración de medicamentos</h2><p class="prod">${m === 'tecnica' ? esc(ROUTES[S.tecRoute].nombre + ' · ' + ROUTES[S.tecRoute].sitio) : 'Subcutánea · intramuscular · endovenosa'}</p>`;
   let h = '';
-  if (m === 'jeringa') {
+  if (m === 'jeringa' && S.kitView === 'partes') {
+    h += `<div class="card step"><div class="eyebrow">Jeringa de 10 mL Luer-lock · aguja 21 G</div><h3>¿Qué hace cada parte?</h3><ul class="feat">${PARTS.map(p => `<li><b>${esc(p.n)}</b><span>${esc(p.f)}</span></li>`).join('')}</ul></div>`;
+    h += `<div class="card note"><b>No tocar:</b> el cono, la aguja y la parte del émbolo que entra al cilindro; deben seguir estériles.</div>`;
+    h += `<p class="hint">Mueve el control «Despiece» para separar las piezas. Arrastra para girar y acércate al bisel.</p>`;
+  }
+  if (m === 'jeringa' && S.kitView === 'tipos') {
+    h += `<div class="card step"><div class="eyebrow">Mismo volumen, distinta jeringa</div><h3>¿Por qué existen tantas?</h3><p>Con el mismo volumen, un cilindro delgado lo reparte en más milímetros de escala: mide con más precisión. Uno ancho carga más, pero mide en pasos mayores. Mueve «Volumen cargado» y compara.</p></div>`;
+    h += `<div class="card"><div class="eyebrow">Tipos habituales</div><ul class="feat">${TYPES.map(t => `<li><b>${esc(t.nombre)}</b><span><i>${esc(t.uso)}.</i> ${esc(t.esc)} ${esc(t.d2)}</span></li>`).join('')}</ul></div>`;
+    h += `<p class="hint">Escala real en milímetros. Los largos salen del volumen y del diámetro interno aproximado de cada jeringa.</p>`;
+  }
+  if (m === 'jeringa' && S.kitView === 'agujas') {
     h += `<div class="card step"><div class="eyebrow">Por qué mirar esto</div><h3>¿Por qué cada vía usa una aguja distinta?</h3><p>La aguja define dónde queda el fármaco. La vía SC busca la grasa: aguja corta y fina. La IM debe cruzar la grasa: aguja más larga. La vía EV no usa aguja: se accede por el catéter con un conector sin aguja.</p></div>`;
     h += `<div class="card"><div class="eyebrow">Agujas a escala real</div><ul class="feat">${NEEDLES.map(n => `<li><b><span class="sw" style="background:${n.color}"></span>${n.g} G · ${n.mm} mm</b><span>${esc(n.d)}</span></li>`).join('')}</ul>
       <p class="why"><b>Calibre G:</b> a mayor número, aguja más fina. El color del cono identifica el calibre (ISO 6009).</p></div>`;
@@ -240,6 +256,20 @@ $('#play').onclick = () => {
 };
 function renderSlider() {
   const box = $('#slider'), inp = $('#sliderInput'), lab = $('#sliderLabel'), val = $('#sliderVal');
+  if (S.mode === 'jeringa' && S.kitView !== 'agujas') {
+    box.hidden = false;
+    if (S.kitView === 'partes') {
+      lab.textContent = 'Despiece'; inp.min = 0; inp.max = 100; inp.step = 1; inp.value = Math.round(syr.st.ex * 100);
+      val.textContent = inp.value > 50 ? 'piezas separadas' : 'armada';
+      inp.oninput = () => { syr.setExplode(+inp.value / 100); val.textContent = +inp.value > 50 ? 'piezas separadas' : 'armada'; };
+    } else {
+      lab.textContent = 'Volumen cargado'; inp.min = 0.05; inp.max = 3; inp.step = 0.05; inp.value = S.vol;
+      const f = () => `${String(S.vol).replace('.', ',')} mL · ${Math.round(S.vol * 100)} U de insulina U-100`;
+      val.textContent = f();
+      inp.oninput = () => { S.vol = Math.round(+inp.value * 100) / 100; syr.setVolume(S.vol); val.textContent = f(); };
+    }
+    return;
+  }
   box.hidden = !(S.mode === 'capas' && S.capRoute !== 'ev');
   if (box.hidden) return;
   lab.textContent = 'Grosor de la grasa subcutánea';
@@ -300,6 +330,7 @@ function loop(ts) {
     if (fly.t >= fly.dur) fly = null;
   }
   if (pro.active) { pro.render(renderer, dtReal, t, insetView); requestAnimationFrame(loop); return; }
+  if (syr.group.visible) { syr.update(dtReal); if (syr.st.auto) { const i = $('#sliderInput'); if (i && S.kitView === 'partes') { i.value = Math.round(syr.st.ex * 100); $('#sliderVal').textContent = syr.st.ex > 0.5 ? 'piezas separadas' : 'armada'; } } }
   if (tis.group.visible) {
     if (S.mode === 'absorcion') {
       abT += dt; if (abT > 14) { abT = 0; tis.resetAbsorb(); }
@@ -317,15 +348,15 @@ function loop(ts) {
 // ---------------------------------------------------------------------------
 // Enlaces directos: #med-modo-paso-vía-grasa
 let routeReady = false;
-const ROUTE_OK = { capas: ['sc45', 'sc90', 'im', 'ev'], absorcion: ['ev', 'im', 'sc90'], tecnica: ['sc', 'im', 'ev'] };
+const ROUTE_OK = { jeringa: ['partes', 'tipos', 'agujas'], capas: ['sc45', 'sc90', 'im', 'ev'], absorcion: ['ev', 'im', 'sc90'], tecnica: ['sc', 'im', 'ev'] };
 function syncRoute() {
   if (!routeReady) return;
-  const r = S.mode === 'capas' ? S.capRoute : S.mode === 'absorcion' ? S.abRoute : S.mode === 'tecnica' ? S.tecRoute : '';
+  const r = S.mode === 'jeringa' ? S.kitView : S.mode === 'capas' ? S.capRoute : S.mode === 'absorcion' ? S.abRoute : S.mode === 'tecnica' ? S.tecRoute : '';
   writeRoute(['med', S.mode, isPro() ? S.step + 1 : 0, r, S.mode === 'capas' ? S.fat : '']);
 }
 function applyRoute(rt) {
   const mode = MODES.some(m => m.id === rt.mode) ? rt.mode : S.mode;
-  if (rt.brand && ROUTE_OK[mode]?.includes(rt.brand)) { if (mode === 'capas') S.capRoute = rt.brand; if (mode === 'absorcion') S.abRoute = rt.brand; if (mode === 'tecnica') S.tecRoute = rt.brand; }
+  if (rt.brand && ROUTE_OK[mode]?.includes(rt.brand)) { if (mode === 'jeringa') S.kitView = rt.brand; if (mode === 'capas') S.capRoute = rt.brand; if (mode === 'absorcion') S.abRoute = rt.brand; if (mode === 'tecnica') S.tecRoute = rt.brand; }
   if (/^\d+$/.test(rt.size || '') && +rt.size >= 4 && +rt.size <= 40) S.fat = +rt.size;
   enterMode(mode);
   const st = /^[1-9]\d*$/.test(rt.step || '') ? +rt.step - 1 : 0;
