@@ -35,7 +35,6 @@ export const ROUTE_CHIPS = {
   jeringa: [['partes', 'Partes de la jeringa'], ['tipos', 'Tipos de jeringa'], ['agujas', 'Agujas']],
   capas: [['sc45', 'SC 45°'], ['sc90', 'SC 90°'], ['im', 'IM 90°'], ['ev', 'EV']],
   absorcion: [['ev', 'EV'], ['im', 'IM'], ['sc90', 'SC']],
-  tecnica: [['sc', 'Subcutánea'], ['im', 'Intramuscular'], ['ev', 'Endovenosa']],
 };
 
 // Geometría de cada vía en el corte de tejido (mm).

@@ -5,6 +5,7 @@ import { createHand, POSES } from '../shared/hands.js';
 import { seg, mix, orientHand, placeBy } from '../shared/procedure.js';
 import { makeBed, makeSyringe, makeTray, makeGauze, makeSharps } from '../shared/props.js';
 import { MANNEQUIN_SKIN } from '../shared/mannequin.js';
+import { bodyShape, makeBody, makeCloth } from '../shared/body.js';
 import { createProtractor, createBadge } from '../shared/gauges.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -60,7 +61,11 @@ export async function buildMedProcedure({ route = 'sc', steps: SRC }) {
   // -------------------------------------------------------------------------
   if (route === 'sc') {
     // torso en decúbito supino: cabeza hacia −X; abdomen hacia +Y; lado derecho del paciente hacia +Z
-    const trunk = capsule(15, 34, skin); trunk.scale.set(1, 0.55, 1); trunk.position.set(-6, 9, 0); group.add(trunk);
+    // tronco continuo: tórax (−X) cubierto por la bata, abdomen descubierto, pelvis (+X) bajo la sábana
+    const scShape = bodyShape([[-62, 9.4, 0, 9.6, 16.5], [-40, 9.4, 0, 9.8, 17], [-24, 9.1, 0, 8.8, 15.6], [-14, 9, 0, 8.25, 15], [14, 9, 0, 8.25, 15], [24, 9, 0, 8.7, 16.4], [40, 8.8, 0, 8.4, 16.8], [52, 8.6, 0, 7.6, 16]]);
+    group.add(makeBody(scShape, skin));
+    group.add(makeCloth(scShape, { x0: scShape.x0 - 1, x1: -13, color: 0x8fb8d4, wave1: 1.2 }));
+    group.add(makeCloth(scShape, { x0: 13, x1: scShape.x1 + 1, color: 0xe9eef3, wave0: 1.0, pattern: 'lines' }));
     const surfY = z => 9 + 0.55 * Math.sqrt(Math.max(0, 225 - z * z));
     const umb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 10), new THREE.MeshStandardMaterial({ color: 0x8a5a48, roughness: 0.8 }));
     umb.scale.y = 0.4; umb.position.set(0, surfY(0) - 0.05, 0); group.add(umb);
@@ -114,9 +119,12 @@ export async function buildMedProcedure({ route = 'sc', steps: SRC }) {
   // -------------------------------------------------------------------------
   if (route === 'im') {
     // paciente en decúbito lateral derecho: la cadera izquierda queda arriba (+Y); cabeza hacia −X; abdomen hacia +Z
-    const trunk = capsule(14, 30, skin); trunk.scale.set(1, 1, 0.75); trunk.position.set(-30, 14, 0); group.add(trunk);
-    const hip = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), skin); hip.scale.set(17, 15, 14); hip.position.set(0, 13, 0); hip.castShadow = hip.receiveShadow = true; group.add(hip);
-    const thigh = capsule(9, 26, skin); thigh.position.set(26, 11, 3); thigh.rotation.y = -0.25; group.add(thigh);
+    // cuerpo continuo tórax–cadera–muslo; la cadera sigue exactamente el elipsoide de `surf` (|x| ≤ 11)
+    const hipSec = []; for (let x = -11; x <= 11; x += 2) { const k = Math.sqrt(1 - (x / 17) ** 2); hipSec.push([x, 13, 0, 15 * k, 14 * k]); }
+    const imShape = bodyShape([[-66, 13.6, 0, 12.6, 9.4], [-46, 14, 0, 14, 10.6], [-30, 13.6, 0, 12.4, 10], [-19, 13.1, 0, 11.6, 10.2], ...hipSec, [16, 12.2, 1.4, 10.6, 9.6], [26, 11.3, 2.8, 9.2, 8.8], [40, 10.6, 3.8, 8.2, 7.9], [56, 10, 4.4, 7, 6.8]]);
+    group.add(makeBody(imShape, skin));
+    group.add(makeCloth(imShape, { x0: imShape.x0 - 1, x1: -17, color: 0x8fb8d4, wave1: 1.3 }));
+    group.add(makeCloth(imShape, { x0: 15, x1: imShape.x1 + 1, color: 0xe9eef3, wave0: 1.1, pattern: 'lines' }));
     const surf = (x, z) => V(x, 13 + 15 * Math.sqrt(Math.max(0.02, 1 - (x / 17) ** 2 - (z / 14) ** 2)), z);
     const nrm = (x, z) => { const p = surf(x, z); return V(x / 289, (p.y - 13) / 225, z / 196).normalize(); };
     // reparos óseos

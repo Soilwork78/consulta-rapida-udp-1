@@ -153,13 +153,27 @@ function renderTop() {
     syncRoute();
   });
 }
+const VIAS = [['im', 'Intramuscular', 'ventroglúteo · técnica en Z'], ['sc', 'Subcutánea', 'abdomen · pliegue'], ['ev', 'Endovenosa', 'bolo por VVP']];
 function renderNav() {
-  $('#nav').innerHTML = MODES.map((m, i) => `
-    <button class="mode ${m.id === S.mode ? 'active' : ''}" data-m="${m.id}">
-      <span class="idx">${i + 1}</span>
-      <span class="txt"><b>${esc(m.label)}</b><small>${esc(m.escala)} · ${esc(m.unidad)}</small><em>${esc(m.pregunta)}</em></span>
-    </button>`).join('');
-  document.querySelectorAll('#nav .mode').forEach(b => b.onclick = () => setMode(b.dataset.m));
+  let i = 0, h = '';
+  for (const m of MODES) {
+    if (m.id !== 'tecnica') {
+      h += `<button class="mode ${m.id === S.mode ? 'active' : ''}" data-m="${m.id}"><span class="idx">${++i}</span><span class="txt"><b>${esc(m.label)}</b><small>${esc(m.escala)} · ${esc(m.unidad)}</small><em>${esc(m.pregunta)}</em></span></button>`;
+      continue;
+    }
+    h += `<div class="navgroup">Vías de administración</div>`;
+    for (const [r, l, sub] of VIAS) {
+      const on = S.mode === 'tecnica' && S.tecRoute === r;
+      h += `<button class="mode sub ${on ? 'active' : ''}" data-m="tecnica" data-r="${r}"><span class="idx">${++i}</span><span class="txt"><b>${esc(l)}</b><small>${esc(sub)}</small><em>¿Cómo se administra correctamente?</em></span></button>`;
+    }
+  }
+  $('#nav').innerHTML = h;
+  document.querySelectorAll('#nav .mode').forEach(b => b.onclick = () => {
+    const r = b.dataset.r;
+    if (!r) return setMode(b.dataset.m);
+    if (S.mode === 'tecnica') { if (r === S.tecRoute) return; S.tecRoute = r; S.playing = false; pro.stop(); renderNav(); renderTop(); startProcedure(0); return; }
+    S.tecRoute = r; setMode('tecnica');
+  });
 }
 const keyCard = r => `<div class="card"><div class="eyebrow">Números clave · ${esc(ROUTES[r].nombre)}</div><ul class="feat">${KEY[r].map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`;
 function capasCard() {
