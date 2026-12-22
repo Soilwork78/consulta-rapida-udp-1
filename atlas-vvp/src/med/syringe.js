@@ -26,12 +26,12 @@ function tube(r, x0, x1, mat, seg = 40, open = false) {
 }
 
 // Escala impresa sobre el cilindro: el lienzo va a lo largo del eje (izquierda = volumen máximo, derecha = cero).
-function scaleBand({ V, minor, major, ro, L, units = 'mL', mult = 1 }) {
+function scaleBand({ V, minor, major, ro, L, units = 'mL', mult = 1, ink = '#16233a' }) {
   const W = Math.min(4096, Math.max(1024, Math.round(L * 34))), H = 256;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   x.clearRect(0, 0, W, H);
-  x.strokeStyle = x.fillStyle = '#16233a';
+  x.strokeStyle = x.fillStyle = ink;
   const n = Math.round(V / minor);
   const fmt = v => {
     const s = (Math.round(v * mult * 1000) / 1000).toString().replace('.', ',');
@@ -102,11 +102,15 @@ export function makeRealSyringe(o) {
     th.position.x = tipX + 0.6; col.add(th);
     add('barrel', col);
   }
-  if (oral) { // jeringa oral: color y punta que no conecta a un acceso EV
-    barrelMat.color.set(0xffb36b); barrelMat.transmission = 0.35; barrelMat.roughness = 0.35;
+  if (oral) { // jeringa enteral ENFit: conector hembra con rosca externa (ISO 80369-3), lila
+    const lil = 0x9b6fd1, ef = new THREE.Group();
+    ef.add(lathe([[2.4, tipX - 0.4], [3.1, tipX - 0.4], [3.1, tipX + 6], [2.4, tipX + 6], [2.4, tipX - 0.4]], M.tint(0xffffff, 0.55)));
+    const th = new THREE.Mesh(new THREE.TubeGeometry(new Helix(3.15, 4.4, 1.6), 100, 0.3, 8), M.tint(lil, 0.3));
+    th.position.x = tipX + 0.8; ef.add(th);
+    add('barrel', ef);
   }
   // escala
-  const band = scaleBand({ V, minor, major, ro, L, units, mult });
+  const band = scaleBand({ V, minor, major, ro, L, units, mult, ink: oral ? '#5b2d93' : '#16233a' });
   band.position.x = xz - L / 2; add('scale', band);
 
   // émbolo: goma + vástago en cruz + apoyo del pulgar
@@ -203,8 +207,8 @@ export const TYPES = [
     uso: 'Lavado de catéteres y bolos EV', esc: 'Marca cada 0,2 mL.', d2: 'Para lavar catéteres se usa una jeringa de diámetro de 10 mL: con la misma fuerza, una jeringa más fina genera más presión (P = F / A) y puede dañar el catéter.' },
   { id: 's60', nombre: '50/60 mL (bomba)', V: 60, d: 26.6, minor: 1, major: 10, lock: true,
     uso: 'Bombas de jeringa e irrigación', esc: 'Marca cada 1 mL.', d2: 'Graduada en mL enteros. Con cono Luer-lock para que la línea no se suelte en la bomba.' },
-  { id: 'oral', nombre: 'Oral / enteral', V: 10, d: 14.5, minor: 0.5, major: 1, oral: true, lock: false,
-    uso: 'Solo vía oral o sonda', esc: 'Color distinto y punta que no calza en un acceso EV.', d2: 'Su punta no conecta con un acceso endovenoso: evita administrar por error un líquido oral en la vena.' },
+  { id: 'oral', nombre: 'Enteral ENFit (lila)', V: 10, d: 14.5, minor: 0.5, major: 1, oral: true, lock: false, rod: 0x9b6fd1,
+    uso: 'Solo vía oral o sonda enteral', esc: 'Émbolo y escala lila. Conector ENFit (ISO 80369-3).', d2: 'El conector ENFit no calza en un acceso endovenoso ni respiratorio: evita administrar por error una fórmula o un fármaco oral en la vena. El lila es el color más usado para identificarlas.' },
   { id: 'seg', nombre: 'Con dispositivo de seguridad', V: 3, d: 8.7, minor: 0.1, major: 0.5, safety: true, needle: { od: 0.64, len: 25, hub: 0x2b56c6 }, capColor: 0x2b56c6,
     uso: 'Prevención de pinchazos', esc: 'Protector que cubre la aguja tras usarla.', d2: 'El protector se activa con una mano apenas se retira la aguja; no se reencapucha. Va directo al contenedor de cortopunzantes.' },
 ];
