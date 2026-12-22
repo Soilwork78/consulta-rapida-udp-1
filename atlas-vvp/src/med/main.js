@@ -78,7 +78,7 @@ function applyScene() {
   syr.group.visible = S.mode === 'jeringa' && S.kitView !== 'agujas';
   if (syr.group.visible) syr.setView(S.kitView);
   tis.group.visible = S.mode === 'capas' || S.mode === 'absorcion';
-  cons.group.visible = S.mode === 'errores' && S.err !== 'imcorta'; // IM con aguja corta: se muestra el video en lugar del 3D
+  cons.group.visible = S.mode === 'errores' && (S.err !== 'imcorta' || clipShut); // IM con aguja corta: se muestra el video en lugar del 3D
   if (S.mode === 'errores') cons.setError(S.err);
   if (S.mode === 'capas') Object.assign(tis.st, { route: S.capRoute, fat: S.fat, ins: 1, dose: 0.7, zt: 0, track: 0, absorb: false, show: true, showAngle: true, syr: true });
   if (S.mode === 'absorcion') { Object.assign(tis.st, { route: S.abRoute, fat: 14, ins: 1, dose: S.abRoute === 'ev' ? 0 : 0.8, zt: 0, track: 0, absorb: true, show: true, showAngle: false, syr: false }); tis.resetAbsorb(); abT = 0; }
@@ -111,7 +111,7 @@ function setMode(id) {
 const tagsEl = $('#tags'); let tags = [];
 function currentLabels() {
   if (S.mode === 'jeringa') return S.kitView === 'agujas' ? kit.labels() : syr.labels();
-  if (S.mode === 'errores') return S.err === 'imcorta' ? [] : cons.labels();
+  if (S.mode === 'errores') return S.err === 'imcorta' && !clipShut ? [] : cons.labels();
   if (S.mode === 'capas' || S.mode === 'absorcion') {
     const L = tis.labels();
     if (S.mode === 'capas') { const ti = tis.tipInfo(); L.push([(ti.ok ? '✓ ' : '✗ ') + 'Punta: ' + ti.nombre, tis.tipPos().add(new THREE.Vector3(3, -1, 0)), ti.ok ? 'ok' : 'warn']); }
@@ -220,7 +220,7 @@ function updateClip() {
     clipEl.innerHTML = `<video src="assets/video/im-aguja-corta.mp4" poster="assets/video/im-aguja-corta.jpg" muted playsinline preload="auto" title="Toca para repetir"></video><p>✓ Aguja larga: llega al músculo · ✗ Aguja corta: queda en la grasa <small>Ilustración esquemática generada con IA · toca para repetir</small></p>`;
     document.body.appendChild(clipEl);
     const v = clipEl.querySelector('video');
-    v.onerror = () => { clipShut = true; clipEl.hidden = true; };
+    v.onerror = () => { clipShut = true; clipEl.hidden = true; applyScene(); renderTags(); }; // sin video (versión sin conexión): vuelve el 3D
     v.onended = () => { if (+v.dataset.n < 3) { v.dataset.n = +v.dataset.n + 1; v.currentTime = 0; v.play().catch(() => {}); } };
     v.onclick = () => playClip();
   }
