@@ -78,7 +78,7 @@ function applyScene() {
   syr.group.visible = S.mode === 'jeringa' && S.kitView !== 'agujas';
   if (syr.group.visible) syr.setView(S.kitView);
   tis.group.visible = S.mode === 'capas' || S.mode === 'absorcion';
-  cons.group.visible = S.mode === 'errores';
+  cons.group.visible = S.mode === 'errores' && S.err !== 'imcorta'; // IM con aguja corta: se muestra el video en lugar del 3D
   if (S.mode === 'errores') cons.setError(S.err);
   if (S.mode === 'capas') Object.assign(tis.st, { route: S.capRoute, fat: S.fat, ins: 1, dose: 0.7, zt: 0, track: 0, absorb: false, show: true, showAngle: true, syr: true });
   if (S.mode === 'absorcion') { Object.assign(tis.st, { route: S.abRoute, fat: 14, ins: 1, dose: S.abRoute === 'ev' ? 0 : 0.8, zt: 0, track: 0, absorb: true, show: true, showAngle: false, syr: false }); tis.resetAbsorb(); abT = 0; }
@@ -111,7 +111,7 @@ function setMode(id) {
 const tagsEl = $('#tags'); let tags = [];
 function currentLabels() {
   if (S.mode === 'jeringa') return S.kitView === 'agujas' ? kit.labels() : syr.labels();
-  if (S.mode === 'errores') return cons.labels();
+  if (S.mode === 'errores') return S.err === 'imcorta' ? [] : cons.labels();
   if (S.mode === 'capas' || S.mode === 'absorcion') {
     const L = tis.labels();
     if (S.mode === 'capas') { const ti = tis.tipInfo(); L.push([(ti.ok ? '✓ ' : '✗ ') + 'Punta: ' + ti.nombre, tis.tipPos().add(new THREE.Vector3(3, -1, 0)), ti.ok ? 'ok' : 'warn']); }
@@ -210,6 +210,23 @@ function chartSVG(tNow) {
     <line x1="${x}" y1="10" x2="${x}" y2="${H - 22}" stroke="#ffffff" stroke-dasharray="3 3" opacity="0.7"/>
   </svg><div class="legend"><span><i style="background:#ff6b7a"></i>EV</span><span><i style="background:#7dd3fc"></i>IM</span><span><i style="background:#ffd166"></i>SC</span></div>`;
 }
+// Video de introducción flotante (IM con aguja corta): se ve con el panel abierto o cerrado
+let clipEl = null, clipShut = false;
+function updateClip() {
+  const want = S.mode === 'errores' && S.err === 'imcorta' && !clipShut;
+  if (!want) { if (clipEl) clipEl.hidden = true; return; }
+  if (!clipEl) {
+    clipEl = document.createElement('div'); clipEl.id = 'vclipFloat';
+    clipEl.innerHTML = `<video src="assets/video/im-aguja-corta.mp4" poster="assets/video/im-aguja-corta.jpg" muted playsinline preload="auto" title="Toca para repetir"></video><p>✓ Aguja larga: llega al músculo · ✗ Aguja corta: queda en la grasa <small>Ilustración esquemática generada con IA · toca para repetir</small></p>`;
+    document.body.appendChild(clipEl);
+    const v = clipEl.querySelector('video');
+    v.onerror = () => { clipShut = true; clipEl.hidden = true; };
+    v.onended = () => { if (+v.dataset.n < 3) { v.dataset.n = +v.dataset.n + 1; v.currentTime = 0; v.play().catch(() => {}); } };
+    v.onclick = () => playClip();
+  }
+  if (clipEl.hidden !== false || !clipEl.dataset.on) { clipEl.hidden = false; clipEl.dataset.on = '1'; playClip(); }
+}
+function playClip() { const v = clipEl.querySelector('video'); v.dataset.n = 1; v.currentTime = 0; v.play().catch(() => {}); }
 function renderPanel() {
   const m = S.mode;
   $('#panelHead').innerHTML = `<div class="eyebrow">Procedimiento · vías parenterales</div><h2>Administración de medicamentos</h2><p class="prod">${m === 'tecnica' ? esc(ROUTES[S.tecRoute].nombre + ' · ' + ROUTES[S.tecRoute].sitio) : 'Subcutánea · intramuscular · endovenosa'}</p>`;
@@ -242,7 +259,6 @@ function renderPanel() {
   }
   if (m === 'errores') {
     const E = MED_ERRORS[S.err];
-    if (S.err === 'imcorta') h += `<div class="card vclip"><video src="assets/video/im-aguja-corta.mp4" poster="assets/video/im-aguja-corta.jpg" autoplay muted playsinline preload="metadata" data-n="1" title="Toca para repetir" onended="if(+this.dataset.n<3){this.dataset.n=+this.dataset.n+1;this.currentTime=0;this.play()}" onclick="this.dataset.n=1;this.currentTime=0;this.play()" onerror="this.closest('.vclip').remove()"></video><p class="hint">✓ Aguja larga: la punta llega al músculo. ✗ Aguja corta: la punta queda en la grasa. Se repite 3 veces; tócalo para verlo de nuevo. Ilustración esquemática generada con IA; el 3D muestra qué pasa con el fármaco.</p></div>`;
     h += `<div class="card step"><div class="eyebrow">Mismo tejido · ${esc(E.tiempo)}</div><h3>${esc(E.titulo)}</h3><p>${esc(E.que)}</p>${S.err === 'bolo' ? boloChart() + '<p class="hint">Curvas ilustrativas, no de un fármaco concreto.</p>' : ''}</div>`;
     h += `<div class="card"><div class="eyebrow">Consecuencia</div><ul class="feat">${E.efecto.map(([a, f, d]) => `<li><b>${esc(f)} ${esc(a)}</b><span>${esc(d)}</span></li>`).join('')}</ul></div>`;
     h += `<div class="card note"><b>Cómo evitarlo:</b> ${esc(E.evitar)}</div>`;
@@ -256,6 +272,8 @@ function renderPanel() {
     h += `<p class="hint">Simulador esquemático. Arrastra para girar; la ventana superior muestra el mismo momento dentro del tejido.</p>`;
   }
   $('#panelBody').innerHTML = h;
+  if (!(S.mode === 'errores' && S.err === 'imcorta') && clipEl) { clipEl.hidden = true; delete clipEl.dataset.on; }
+  updateClip();
   const src = m === 'tecnica' ? S.tecRoute : m === 'capas' ? (S.capRoute.startsWith('sc') ? 'sc' : S.capRoute) : null;
   const links = [];
   if (m === 'errores') MED_ERRORS[S.err].src.forEach(([t, k]) => links.push(`<a href="${MED_SRC[k]}" target="_blank" rel="noopener">${esc(t)} ↗</a>`));
