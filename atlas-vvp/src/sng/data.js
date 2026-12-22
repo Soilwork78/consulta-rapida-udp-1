@@ -67,7 +67,6 @@ export const PARTS = {
 export const MODES = [
   { id: 'exterior', label: 'Exterior', escala: '1 : 1', unidad: 'centímetros', pregunta: '¿Qué estoy viendo?' },
   { id: 'interior', label: 'Interior (corte)', escala: '× 6', unidad: 'milímetros', pregunta: '¿Cómo funciona por dentro?' },
-  { id: 'molecular', label: 'Molecular', escala: '× 10 000 000', unidad: 'nanómetros', pregunta: '¿Por qué PVC o poliuretano?' },
   { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se instala correctamente?' },
   { id: 'insercion', label: 'Instalación', escala: 'in vivo', unidad: 'cm', pregunta: '¿Cómo se instala y por qué cada paso?' },
   { id: 'verificacion', label: 'Verificar posición', escala: 'in vivo', unidad: 'pH · Rx', pregunta: '¿Cómo sé dónde quedó la punta?' },

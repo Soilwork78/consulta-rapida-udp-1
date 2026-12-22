@@ -182,6 +182,7 @@ function fillCard() {
 function gasCard() {
   return `<details class="card gas"><summary><b>¿Y la jeringa de gases?</b> No es parte de esta secuencia</summary>
     <ul class="feat"><li><b>Punción arterial</b><span>Se toma solo la jeringa heparinizada. Los demás exámenes van por punción venosa.</span></li>
+    <li><b>Gases venosos con otros tubos</b><span>La jeringa al final, después de todos los tubos. Soltar la ligadura al primer reflujo, sin burbujas y analizar antes de 30 min. Algunos laboratorios usan tubo verde, en el lugar de la heparina: revisa tu centro.</span></li>
     <li><b>Con línea arterial</b><span>1) Descarte (≥ 3 veces el volumen muerto del catéter) · 2) tubos, coagulación primero · 3) jeringa de gases al final.</span></li></ul>
     <p class="why"><b>Por qué al final:</b> la jeringa trae heparina; si va antes, puede contaminar los tubos siguientes y alterar la coagulación.</p>
     <p class="hint">No hay norma internacional para este orden: sigue el protocolo de tu centro.</p></details>`;

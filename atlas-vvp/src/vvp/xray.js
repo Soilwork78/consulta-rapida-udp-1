@@ -422,7 +422,8 @@ export function createXray({ canvas }) {
       h = `<div class="big ${ok ? 'ok' : 'warn'}"><b>${Math.round(r * 100)}<i>%</i></b><span>del diámetro de la vena<br>ocupado por el catéter</span></div>
         <div class="row"><span class="dot" style="--c:${G.color}"></span><b>${S.gauge} G</b> · ${G.od} mm · ${G.len} mm de largo</div>
         <div class="row">Flujo de referencia ≈ <b>${G.flujo} mL/min</b> <small>(gravedad, ficha del fabricante)</small></div>
-        <div class="msg ${ok ? 'ok' : 'warn'}">${ok ? 'Queda sangre alrededor para diluir lo que se infunde.' : 'Poca sangre alrededor: más roce con la pared y menos dilución.'}</div>`;
+        <div class="msg ${ok ? 'ok' : 'warn'}">${ok ? 'Queda sangre alrededor para diluir lo que se infunde.' : 'Poca sangre alrededor: más roce con la pared y menos dilución.'}</div>
+        <div class="row">Cánula de poliuretano: rígida para entrar, se ablanda a 37 °C y roza menos la pared.</div>`;
     } else if (S.scen === 'flebitis') {
       const n = Math.round(S.vip), V = VIP[n];
       h = `<div class="big ${n >= 2 ? 'warn' : 'ok'}"><b>VIP ${n}</b><span>${esc(V.etapa)}</span></div>

@@ -196,7 +196,6 @@ export const MODES = [
   { id: 'interior', label: 'Interior (corte)', escala: '× 4', unidad: 'milímetros', pregunta: '¿Cómo funciona por dentro?' },
   { id: 'calibre', label: 'Calibre (Fr) y uretra', escala: '× 10', unidad: 'mm · sección', pregunta: '¿Por qué el calibre más pequeño?' },
   { id: 'biomaterial', label: 'Biofilm e incrustación', escala: '× 20', unidad: 'mm – µm', pregunta: '¿Por qué se tapa una sonda?' },
-  { id: 'molecular', label: 'Molecular', escala: '× 10 000 000', unidad: 'nanómetros', pregunta: '¿Qué pasa a nivel molecular?' },
   { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se instala correctamente?' },
   { id: 'insercion', label: 'Instalación por dentro', escala: 'in vivo', unidad: 'cm', pregunta: '¿Cómo se instala y por qué cada paso?' },
   { id: 'complicaciones', label: 'Complicaciones', escala: 'in vivo', unidad: 'segundos – semanas', pregunta: '¿Qué puede salir mal y por qué?' },

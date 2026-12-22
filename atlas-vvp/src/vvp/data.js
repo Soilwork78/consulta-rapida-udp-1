@@ -235,8 +235,6 @@ export const MODES = [
   { id: 'despiece', label: 'Despiece', escala: '1 : 1', unidad: 'componentes', pregunta: '¿De qué está hecho y para qué sirve cada parte?' },
   { id: 'interior', label: 'Interior (corte)', escala: '× 5', unidad: 'milímetros', pregunta: '¿Cómo funciona por dentro?' },
   { id: 'calibre', label: 'Calibre y flujo', escala: '× 10', unidad: 'mm · hemodinámica', pregunta: '¿Por qué importa el calibre?' },
-  { id: 'biomaterial', label: 'Biomaterial a 37 °C', escala: '× 20', unidad: 'mm – µm', pregunta: '¿Por qué ese material?' },
-  { id: 'molecular', label: 'Molecular', escala: '× 10 000 000', unidad: 'nanómetros', pregunta: '¿Qué pasa a nivel molecular?' },
   { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se instala correctamente?' },
   { id: 'insercion', label: 'Inserción en la vena', escala: 'in vivo', unidad: 'mm', pregunta: '¿Cómo se usa y por qué cada paso?' },
   { id: 'complicaciones', label: 'Complicaciones', escala: 'in vivo', unidad: 'minutos – días', pregunta: '¿Qué puede salir mal y por qué?' },
