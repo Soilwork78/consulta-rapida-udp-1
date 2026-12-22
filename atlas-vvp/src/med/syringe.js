@@ -205,10 +205,14 @@ export const TYPES = [
     uso: 'Cargar y diluir', esc: 'Marca cada 0,2 mL.', d2: 'Las de 5 y 10 mL suelen estar graduadas cada 0,2 mL (quintos de mL).' },
   { id: 's10', nombre: '10 mL', V: 10, d: 14.5, minor: 0.2, major: 1,
     uso: 'Lavado de catéteres y bolos EV', esc: 'Marca cada 0,2 mL.', d2: 'Para lavar catéteres se usa una jeringa de diámetro de 10 mL: con la misma fuerza, una jeringa más fina genera más presión (P = F / A) y puede dañar el catéter.' },
+  { id: 's20', nombre: '20 mL', V: 20, d: 19.1, minor: 1, major: 5,
+    uso: 'Diluir y cargar volúmenes mayores', esc: 'Marca cada 1 mL.', d2: 'Para volúmenes de 10 a 20 mL, como diluir un fármaco antes de administrarlo. Su escala es más gruesa: no sirve para medir décimas de mL.' },
   { id: 's60', nombre: '50/60 mL (bomba)', V: 60, d: 26.6, minor: 1, major: 10, lock: true,
     uso: 'Bombas de jeringa e irrigación', esc: 'Marca cada 1 mL.', d2: 'Graduada en mL enteros. Con cono Luer-lock para que la línea no se suelte en la bomba.' },
-  { id: 'oral', nombre: 'Enteral ENFit (lila)', V: 10, d: 14.5, minor: 0.5, major: 1, oral: true, lock: false, rod: 0x9b6fd1,
+  { id: 'oral', nombre: 'Enteral ENFit 10 mL (lila)', V: 10, d: 14.5, minor: 0.5, major: 1, oral: true, lock: false, rod: 0x9b6fd1,
     uso: 'Solo vía oral o sonda enteral', esc: 'Émbolo y escala lila. Conector ENFit (ISO 80369-3).', d2: 'El conector ENFit no calza en un acceso endovenoso ni respiratorio: evita administrar por error una fórmula o un fármaco oral en la vena. El lila es el color más usado para identificarlas.' },
+  { id: 'oral60', nombre: 'Enteral ENFit 50/60 mL (lila)', V: 60, d: 26.6, minor: 1, major: 10, oral: true, lock: false, rod: 0x9b6fd1,
+    uso: 'Alimentación en bolo y lavado de sonda enteral', esc: 'Émbolo y escala lila. Conector ENFit.', d2: 'Para administrar alimentación o agua en bolo y lavar la sonda. Igual que la de 10 mL, su conector no calza en un acceso endovenoso.' },
   { id: 'seg', nombre: 'Con dispositivo de seguridad', V: 3, d: 8.7, minor: 0.1, major: 0.5, safety: true, needle: { od: 0.64, len: 25, hub: 0x2b56c6 }, capColor: 0x2b56c6,
     uso: 'Prevención de pinchazos', esc: 'Protector que cubre la aguja tras usarla.', d2: 'El protector se activa con una mano apenas se retira la aguja; no se reencapucha. Va directo al contenedor de cortopunzantes.' },
 ];
@@ -247,7 +251,7 @@ export function createSyringeScene() {
     const half = s.ro + 4.5;
     zc += (i ? half : 0); const z = zc; zc += half + 5;
     s.group.position.set(-40 - s.xz * 0.5, 0, z);
-    if (t.id === 's60') s.group.position.x = -40 - s.xz * 0.5 + 10;
+    if (t.id === 's60' || t.id === 'oral60') s.group.position.x = -40 - s.xz * 0.5 + 10;
     typesG.add(s.group);
     return { t, s, z };
   });

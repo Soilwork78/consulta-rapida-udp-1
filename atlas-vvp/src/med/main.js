@@ -60,7 +60,7 @@ async function startProcedure(step = 0) {
 
 let fly = null;
 function flyTo(pos, target, dur = 1.4) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...pos), t1: new THREE.Vector3(...target), t: 0, dur }; }
-const KITCAM = { partes: [[-8, 185, 150], [-8, 0, 8]], tipos: [[10, 400, 110], [10, 0, 14]], agujas: [[0, 215, 175], [6, 0, -6]] };
+const KITCAM = { partes: [[-8, 185, 150], [-8, 0, 8]], tipos: [[38, 600, 60], [38, 0, 2]], agujas: [[0, 215, 175], [6, 0, -6]] };
 const CAM = { jeringa: KITCAM.partes, capas: [[0, -8, 118], [0, -12, 0]], absorcion: [[0, -8, 118], [0, -12, 0]] };
 
 function goStep(i, instant = false) {

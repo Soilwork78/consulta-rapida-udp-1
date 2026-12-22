@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MODES, TUBES, CARRY, CARRY_CHIPS, KEY, STEPS, SRC, DISCLAIMER } from './data.js';
 import { createLineupScene, createCarryScene, createFillScene, makeTube } from './tubes.js';
 import { buildTubosProcedure, DRAW } from './procedure.js';
+import { createConsequenceScene, ERRORS } from './consec.js';
 import { createProcedureView } from '../shared/procedure.js';
 import { readRoute, writeRoute, linkButtonHTML, bindLinkButton, verifHTML } from '../route.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
@@ -33,10 +34,11 @@ scene.add(key);
 const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-80, 30, -60); scene.add(rim);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 64), new THREE.MeshStandardMaterial({ color: 0x182235, roughness: 0.95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
-const S = { mode: 'tubos', sel: 'citrato', carry: 'edta', fill: 100, step: 0, playing: false };
+const S = { err: 'coag', mode: 'tubos', sel: 'citrato', carry: 'edta', fill: 100, step: 0, playing: false };
 const line = createLineupScene(); scene.add(line.group);
 const carry = createCarryScene(); scene.add(carry.group);
 const fillS = createFillScene(); scene.add(fillS.group); fillS.group.position.y = 7;
+const cons = createConsequenceScene(); scene.add(cons.group);
 
 // ventana de la técnica: gradilla con los tubos de esta toma y su llenado
 const insetScene = new THREE.Scene(); insetScene.background = new THREE.Color(0x0c1220); insetScene.environment = scene.environment;
@@ -68,12 +70,14 @@ function goStep(i, instant = false) {
 
 let fly = null;
 function flyTo(pos, target, dur = 1.2) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...pos), t1: new THREE.Vector3(...target), t: 0, dur }; }
-const CAM = { tubos: [[2, 30, 58], [1, 6, 2]], arrastre: [[1, 4, 17], [1.5, 0, 0]], llenado: [[0, 9, 20], [0, 7, 0]] };
+const CAM = { tubos: [[2, 30, 58], [1, 6, 2]], arrastre: [[1, 4, 17], [1.5, 0, 0]], llenado: [[0, 9, 20], [0, 7, 0]], errores: [[0, 11, 27], [0, 5, 0]] };
 
 function applyScene() {
   line.group.visible = S.mode === 'tubos';
   carry.group.visible = S.mode === 'arrastre';
   fillS.group.visible = S.mode === 'llenado';
+  cons.group.visible = S.mode === 'errores';
+  if (S.mode === 'errores') cons.setError(S.err);
   floor.visible = S.mode !== 'tecnica';
   if (S.mode === 'tubos') line.select(S.sel);
   if (S.mode === 'arrastre') { const c = CARRY[S.carry]; carry.st.a = c.a; carry.st.b = c.b; carry.st.t = 0; }
@@ -108,6 +112,7 @@ function currentLabels() {
   if (S.mode === 'tubos') return line.labels();
   if (S.mode === 'arrastre') return carry.labels();
   if (S.mode === 'llenado') return fillS.labels();
+  if (S.mode === 'errores') return cons.labels();
   return [];
 }
 function renderTags() {
@@ -155,6 +160,12 @@ function renderTop() {
     b.hidden = false;
     b.innerHTML = CARRY_CHIPS.map(([k, l]) => `<button class="chip ${k === S.carry ? 'active' : ''}" data-c="${k}">${esc(l)}</button>`).join('');
     b.querySelectorAll('button').forEach(x => x.onclick = () => { S.carry = x.dataset.c; applyScene(); renderTop(); renderPanel(); renderTags(); syncRoute(); });
+    return;
+  }
+  if (S.mode === 'errores') {
+    b.hidden = false;
+    b.innerHTML = Object.entries(ERRORS).map(([k, e]) => `<button class="chip ${k === S.err ? 'active' : ''}" data-e="${k}">${esc(e.chip)}</button>`).join('');
+    b.querySelectorAll('button').forEach(x => x.onclick = () => { S.err = x.dataset.e; applyScene(); renderTop(); renderPanel(); renderTags(); syncRoute(); });
     return;
   }
   b.hidden = true;
@@ -207,6 +218,13 @@ function renderPanel() {
       <p class="why"><b>Por qué:</b> ${esc(c.d)}</p></div>`;
     h += `<div class="card"><div class="eyebrow">Cómo ocurre</div><p>La aguja posterior del holder perfora el tapón de cada tubo. Al sacar un tubo puede quedar en ella una gota de sangre con aditivo, que entra al tubo siguiente. Por eso el orden pone primero los tubos más sensibles y al final los que más contaminan.</p>
       <p class="hint">La EFLM revisó los estudios y concluye que la contaminación sí ocurre cuando no se respeta el orden, sobre todo en condiciones no ideales.</p></div>`;
+  }
+  if (m === 'errores') {
+    const E = ERRORS[S.err];
+    h += `<div class="card step"><div class="eyebrow">Mismo tubo · ${esc(E.tiempo)}</div><h3>${esc(E.titulo)}</h3><p>${esc(E.que)}</p></div>`;
+    h += `<div class="card"><div class="eyebrow">Lo que informaría el laboratorio</div><ul class="feat">${E.efecto.map(([a, f, d]) => `<li><b>${esc(f)} ${esc(a)}</b><span>${esc(d)}</span></li>`).join('')}</ul><p class="hint">Un resultado falso puede llevar a decisiones equivocadas, como tratar un potasio que en realidad es normal.</p></div>`;
+    h += `<div class="card note"><b>Cómo evitarlo:</b> ${esc(E.evitar)}</div>`;
+    h += `<p class="hint">Izquierda: técnica correcta. Derecha: con el error. Cambia el error arriba.</p>`;
   }
   if (m === 'llenado') {
     h += fillCard();
@@ -284,6 +302,7 @@ function loop(ts) {
   }
   if (pro.active) { pro.render(renderer, dtReal, t, insetView); requestAnimationFrame(loop); return; }
   if (S.mode === 'arrastre') carry.update(dt);
+  if (S.mode === 'errores') cons.update(dtReal);
   if (S.mode === 'llenado') {
     fillS.update(dt);
     if (fillS.st.inv !== lastInv || fillS.st.phase !== lastPhase) { lastInv = fillS.st.inv; lastPhase = fillS.st.phase; const el = $('#invCount'); if (el) el.textContent = lastInv; }
@@ -300,13 +319,14 @@ function loop(ts) {
 let routeReady = false;
 function syncRoute() {
   if (!routeReady) return;
-  const x = S.mode === 'tubos' ? S.sel : S.mode === 'arrastre' ? S.carry : '';
+  const x = S.mode === 'tubos' ? S.sel : S.mode === 'arrastre' ? S.carry : S.mode === 'errores' ? S.err : '';
   writeRoute(['tubos', S.mode, isPro() ? S.step + 1 : 0, x, S.mode === 'llenado' ? S.fill : '']);
 }
 function applyRoute(rt) {
   const mode = MODES.some(m => m.id === rt.mode) ? rt.mode : S.mode;
   if (rt.brand && TUBES.some(t => t.id === rt.brand)) S.sel = rt.brand;
   if (rt.brand && CARRY[rt.brand]) S.carry = rt.brand;
+  if (rt.brand && ERRORS[rt.brand]) S.err = rt.brand;
   if (/^\d+$/.test(rt.size || '') && +rt.size >= 50 && +rt.size <= 100) S.fill = Math.round(+rt.size / 5) * 5;
   enterMode(mode);
   const st = /^[1-9]\d*$/.test(rt.step || '') ? +rt.step - 1 : 0;
@@ -317,5 +337,5 @@ enterMode('tubos');
 applyRoute(readRoute('tubos'));
 routeReady = true; syncRoute();
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { pro, S, setMode, goStep, route: () => applyRoute(readRoute('tubos')), line, carry, fillS };
+window.__atlas = { pro, S, setMode, goStep, route: () => applyRoute(readRoute('tubos')), line, carry, fillS, cons };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

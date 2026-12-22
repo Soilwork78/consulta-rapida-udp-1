@@ -15,6 +15,7 @@ export const MODES = [
   { id: 'arrastre', label: 'Por qué el orden', escala: '× 3', unidad: 'milímetros', pregunta: '¿Qué pasa si un aditivo pasa al tubo siguiente?' },
   { id: 'llenado', label: 'Llenado y mezcla', escala: '× 2', unidad: 'mililitros', pregunta: '¿Por qué hay que llenar hasta la marca e invertir?' },
   { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'centímetros', pregunta: '¿Cómo se toma la muestra correctamente?' },
+  { id: 'errores', label: 'Errores y consecuencias', escala: '× 2', unidad: 'el mismo tubo', pregunta: '¿Qué le pasa a la muestra si me equivoco?' },
 ];
 
 // n = posición en el orden EFLM. cap = color habitual de la tapa (OMS 2010). L = largo del tubo (cm). ml = volumen ilustrativo.
