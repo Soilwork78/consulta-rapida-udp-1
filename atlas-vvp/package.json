@@ -2,7 +2,7 @@
   "name": "atlas-vvp",
   "private": true,
   "version": "1.0.0",
-  "description": "Atlas virtual inmersivo de dispositivos y procedimientos de enfermería (VVP, Foley, SNG, aspiración por TET)",
+  "description": "Atlas virtual inmersivo de dispositivos y procedimientos de enfermería (VVP, toma de muestras de sangre, administración de medicamentos)",
   "scripts": {
     "build": "rm -rf dist && esbuild src/app.js --bundle --splitting --minify --format=esm --target=es2020 --loader:.glb=binary --outdir=dist --chunk-names=chunks/[name]-[hash]",
     "build:offline": "node build-offline.mjs"

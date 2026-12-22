@@ -1,11 +1,9 @@
 import { isOwnWrite } from './route.js';
 import { initClassMode } from './shared/classmode.js';
 import { initPanelMode } from './shared/panelmode.js';
-// Atlas virtual de dispositivos: elige el módulo según el hash (#vvp, #foley) y lo carga.
+// Atlas virtual de dispositivos: elige el módulo según el hash (#vvp, #tubos, #med) y lo carga.
 const DEVICES = {
   vvp: { label: 'Vía venosa periférica', corto: 'VVP', load: () => import('./vvp/main.js') },
-  foley: { label: 'Sonda Foley', corto: 'Foley', load: () => import('./foley/main.js') },
-  sng: { label: 'Sonda nasogástrica', corto: 'SNG', load: () => import('./sng/main.js') },
   tubos: { label: 'Toma de muestras de sangre', corto: 'Muestras', load: () => import('./tubos/main.js') },
   med: { label: 'Administración de medicamentos', corto: 'Medicamentos', load: () => import('./med/main.js') },
 };
