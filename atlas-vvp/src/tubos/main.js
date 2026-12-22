@@ -179,6 +179,13 @@ function fillCard() {
     <p class="big ${ok ? '' : 'bad'}"><b>${n1(r)} : 1</b> sangre : citrato ${ok ? '✓' : '✗'}</p>
     <p class="why"><b>Por qué:</b> ${ok ? 'Con el tubo lleno hasta la marca la proporción es 9:1: el citrato justo para atrapar el calcio de esa sangre. El laboratorio agrega luego una cantidad fija de calcio y mide el tiempo de coagulación.' : 'Con menos sangre sobra citrato: atrapa también el calcio que agrega el laboratorio y diluye el plasma. Resultado: TP y TTPa falsamente prolongados. La EFLM desaconseja tubos llenados a menos del 90 %.'}</p></div>`;
 }
+function gasCard() {
+  return `<details class="card gas"><summary><b>¿Y la jeringa de gases?</b> No es parte de esta secuencia</summary>
+    <ul class="feat"><li><b>Punción arterial</b><span>Se toma solo la jeringa heparinizada. Los demás exámenes van por punción venosa.</span></li>
+    <li><b>Con línea arterial</b><span>1) Descarte (≥ 3 veces el volumen muerto del catéter) · 2) tubos, coagulación primero · 3) jeringa de gases al final.</span></li></ul>
+    <p class="why"><b>Por qué al final:</b> la jeringa trae heparina; si va antes, puede contaminar los tubos siguientes y alterar la coagulación.</p>
+    <p class="hint">No hay norma internacional para este orden: sigue el protocolo de tu centro.</p></details>`;
+}
 function renderPanel() {
   const m = S.mode;
   $('#panelHead').innerHTML = `<div class="eyebrow">Procedimiento · toma de muestras</div><h2>Toma de muestras de sangre</h2><p class="prod">${m === 'tecnica' ? 'Punción venosa con sistema al vacío' : 'Tubos al vacío: orden, llenado y mezcla'}</p>`;
@@ -189,6 +196,7 @@ function renderPanel() {
       <ul class="feat"><li><b>Aditivo</b><span>${esc(t.aditivo)}</span></li><li><b>Cómo actúa</b><span>${esc(t.accion)}</span></li><li><b>Exámenes</b><span>${esc(t.usos)}</span></li></ul>
       <p class="why"><b>Por qué en este lugar:</b> ${esc(t.porque)}</p></div>`;
     h += orderList();
+    h += gasCard();
     h += `<p class="hint">Toca un tubo en la escena o en la lista. Los colores de tapa son los habituales (OMS 2010), pero cambian según el fabricante: manda la etiqueta y el laboratorio local.</p>`;
   }
   if (m === 'arrastre') {
