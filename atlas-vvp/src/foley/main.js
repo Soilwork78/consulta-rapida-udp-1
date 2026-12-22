@@ -47,7 +47,9 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 import { createProcedureView } from '../shared/procedure.js';
 import { buildFoleyProcedure } from './procedure.js';
-const S = { brand: 'silicona', fr: 16, vias: 2, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm', comp: 'uretra', errAns: null, errFix: false, cmp: null };
+import { createXray } from './xray.js';
+const S = { brand: 'silicona', fr: 16, vias: 2, mode: 'rayosx', selected: null, step: 0, playing: false, molTab: 'latex', sex: 'm', comp: 'uretra', errAns: null, errFix: false, cmp: null };
+const xr = createXray({ canvas });
 const canvasJ = document.querySelector('#scene');
 const jui = createJourneyUI({ canvas: canvasJ });
 const pui = createPracticeUI();
@@ -233,6 +235,8 @@ function tickStep(dt) {
 // ---------------------------------------------------------------------------
 function applyModeState(keepCamera = false) {
   const m = S.mode;
+  if (m !== 'rayosx' && xr.active) xr.stop();
+  if (m === 'rayosx') { controls.enabled = false; if (!xr.active) xr.start({ fr: S.fr }); return; }
   if (m !== 'viaje' && jui.active) jui.stop();
   if (m !== 'practica' && pui.active) prac?.stop();
   showcase.visible = m === 'exterior' || m === 'interior';
@@ -408,7 +412,7 @@ function renderTop() {
     if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
   document.querySelectorAll('#gauges .gchip').forEach(b => b.onclick = () => {
-    if (b.disabled) return; S.fr = +b.dataset.g; rebuildDevice(); renderTop(); renderPanel(); renderTags(); renderTimeline();
+    if (b.disabled) return; S.fr = +b.dataset.g; xr.setFr(S.fr); rebuildDevice(); renderTop(); renderPanel(); renderTags(); renderTimeline();
     if (S.mode === 'interior' || S.mode === 'insercion') goStep(Math.min(S.step, (S.mode === 'interior' ? interiorSteps() : INSERTION_STEPS).length - 1), true);
     if (S.mode === 'tecnica') { pro.stop(); startProcedure(S.step); }
   });
@@ -463,6 +467,7 @@ function renderPanel() {
   $('#panelHead').innerHTML = `<div class="eyebrow">${esc(B.fabricante)}</div><h2>${esc(B.corto)}</h2><p class="prod">${esc(B.producto)}</p>`;
   let h = '';
   const m = S.mode;
+  if (m === 'rayosx') { $('#panelBody').innerHTML = xr.panelHTML(); $('#panelFoot').innerHTML = `<a href="${RCN_URL}" target="_blank" rel="noopener">RCN ↗</a><details class="note"><summary>Nota docente y verificación</summary>${verifHTML()}</details>`; return; }
   if (S.selected && (m === 'exterior' || m === 'interior')) h += partCard(S.selected);
   if (m === 'exterior') {
     h += frBox() + viasToggle();
@@ -649,6 +654,7 @@ function loop(ts) {
     camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
     if (fly.t >= fly.dur) fly = null;
   }
+  if (xr.active) { xr.render(renderer, dtReal, t); requestAnimationFrame(loop); return; }
   tickStep(dtReal);
   if (showcase.visible && device) {
     if (S.mode === 'exterior' && !S.selected) showcase.rotation.y = Math.sin(t * 0.25) * 0.2; else showcase.rotation.y *= 0.95;
@@ -718,5 +724,5 @@ applyRoute(readRoute('foley'));
 routeReady = true; syncRoute();
 if (fly) { camera.position.copy(fly.p1); controls.target.copy(fly.t1); fly = null; }
 $('#panelToggle').onclick = () => document.body.classList.toggle('panel-collapsed');
-window.__atlas = { pro, camera, controls, showcase, prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('foley')), setSex: (x) => { S.sex = x; ins.setSex(x); Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderPanel(); renderTags(); }, ins, device: () => device, bio, mol };
+window.__atlas = { xr, pro, camera, controls, showcase, prac: () => prac, S, setMode, goStep, route: () => applyRoute(readRoute('foley')), setSex: (x) => { S.sex = x; ins.setSex(x); Object.assign(ins.st, insStateAt(0)); goStep(0, true); renderPanel(); renderTags(); }, ins, device: () => device, bio, mol };
 requestAnimationFrame(ts => { $('#loading').classList.add('done'); loop(ts); });

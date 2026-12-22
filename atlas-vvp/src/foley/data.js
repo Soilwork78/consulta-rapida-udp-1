@@ -192,6 +192,7 @@ export const BRAND_PART_NOTES = {
 };
 
 export const MODES = [
+  { id: 'rayosx', label: 'Rayos X en vivo', escala: 'in vivo', unidad: 'lupa', pregunta: '¿Qué pasa por dentro mientras miro por fuera?' },
   { id: 'exterior', label: 'Exterior', escala: '1 : 1', unidad: 'centímetros', pregunta: '¿Qué estoy viendo?' },
   { id: 'interior', label: 'Interior (corte)', escala: '× 4', unidad: 'milímetros', pregunta: '¿Cómo funciona por dentro?' },
   { id: 'calibre', label: 'Calibre (Fr) y uretra', escala: '× 10', unidad: 'mm · sección', pregunta: '¿Por qué el calibre más pequeño?' },
