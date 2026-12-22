@@ -46,7 +46,7 @@ const rim = new THREE.DirectionalLight(0x7fd8ff, 0.8); rim.position.set(-50, 10,
 // ---------------------------------------------------------------------------
 // Estado global
 // ---------------------------------------------------------------------------
-const S = { brand: 'generico', gauge: 20, mode: 'rayosx', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false, cmp: null, cmpG: null };
+const S = { brand: 'generico', gauge: 20, mode: 'exterior', selected: null, step: 0, playing: false, molTab: 'pu', comp: 'mecanica', errAns: null, errFix: false, cmp: null, cmpG: null };
 
 // Escenarios
 const showcase = new THREE.Group(); scene.add(showcase);
