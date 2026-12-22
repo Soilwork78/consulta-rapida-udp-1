@@ -1,13 +1,12 @@
 // Maniquí de simulación (cabeza, cuello y tórax), en centímetros. Estilo "simulador clínico":
 // rasgos suaves, sin parecerse a ninguna persona real. Mira hacia +Z, arriba = +Y.
 import * as THREE from 'three';
+import { realSkin } from './skin.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const g2 = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
 
-export const MANNEQUIN_SKIN = () => new THREE.MeshPhysicalMaterial({
-  color: 0xe2b896, roughness: 0.5, sheen: 0.4, sheenColor: new THREE.Color(0xffe0cc), sheenRoughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.6,
-});
+export const MANNEQUIN_SKIN = () => realSkin({ tone: 0xdcab8a });
 
 // Cabeza: esfera deformada con rasgos gaussianos sobre las coordenadas de la cara.
 function headGeometry({ mouthOpen = 0 } = {}) {

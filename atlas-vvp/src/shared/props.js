@@ -1,9 +1,8 @@
 // Insumos clínicos genéricos para las escenas de técnica (unidades: centímetros).
 import * as THREE from 'three';
+import { realSkin } from './skin.js';
 
-export const SKIN = (tone = 0xd9a07f) => new THREE.MeshPhysicalMaterial({
-  color: tone, roughness: 0.55, metalness: 0, sheen: 0.35, sheenColor: new THREE.Color(0xffd9c4), sheenRoughness: 0.7, clearcoat: 0.08, clearcoatRoughness: 0.8,
-});
+export const SKIN = (tone = 0xd6a184) => realSkin({ tone });
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -15,11 +14,12 @@ function canvasTex(w, h, draw) {
 // Superficie de trabajo: cama/mesa con sabanilla absorbente.
 export function makeBed({ w = 120, d = 70 } = {}) {
   const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), new THREE.MeshStandardMaterial({ color: 0xdfe6ec, roughness: 0.85 }));
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), new THREE.MeshStandardMaterial({ color: 0x5c6b7a, roughness: 0.9 }));
   top.position.y = -2; top.receiveShadow = true; g.add(top);
   const padTex = canvasTex(256, 256, (x, W, H) => {
-    x.fillStyle = '#eaf2fa'; x.fillRect(0, 0, W, H);
-    x.strokeStyle = 'rgba(120,150,190,0.35)'; x.lineWidth = 2;
+    x.fillStyle = '#b9cfd9'; x.fillRect(0, 0, W, H);
+    for (let k = 0; k < 2500; k++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '60,90,110'},${Math.random() * 0.06})`; x.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+    x.strokeStyle = 'rgba(70,110,140,0.28)'; x.lineWidth = 2;
     for (let i = 0; i <= W; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i - W, H); x.stroke(); x.beginPath(); x.moveTo(i, 0); x.lineTo(i + W, H); x.stroke(); }
   });
   padTex.wrapS = padTex.wrapT = THREE.RepeatWrapping; padTex.repeat.set(4, 2.5);

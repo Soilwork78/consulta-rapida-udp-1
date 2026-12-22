@@ -5,6 +5,7 @@ import { createHand, POSES } from '../shared/hands.js';
 import { seg, mix, orientHand, placeBy } from '../shared/procedure.js';
 import { makeBed, makeTray, makeGauze, makeSharps, makeBand } from '../shared/props.js';
 import { MANNEQUIN_SKIN } from '../shared/mannequin.js';
+import { buildArm } from '../shared/arm.js';
 import { createProtractor, createBadge } from '../shared/gauges.js';
 import { makeTube, makeHolder } from './tubes.js';
 import { TUBES } from './data.js';
@@ -22,13 +23,12 @@ export async function buildTubosProcedure({ steps: SRC }) {
   const skin = MANNEQUIN_SKIN();
   // brazo izquierdo extendido, palma hacia arriba: hombro hacia −X, mano hacia +X; fosa antecubital en x ≈ 0
   const AY = 4, RY = 3.4, RZ = 4;
-  const arm = capsule(RZ, 50, skin); arm.scale.set(1, RY / RZ, 1); arm.position.set(-2, AY, 0); group.add(arm);
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), skin); hand.scale.set(5.5, 1.8, 4.4); hand.position.set(29, 3, 0); hand.castShadow = true; group.add(hand);
-  const top = z => AY + RY * Math.sqrt(Math.max(0, 1 - (z / RZ) ** 2));
+  const ARM = await buildArm({ skin, RY, RZ, base: AY - RY }); group.add(ARM.group);
+  const top = (z, x = 0) => ARM.top(z, x);
   // venas superficiales de la fosa antecubital (esquema): cefálica (lateral, +Z), basílica (medial, −Z) y mediana cubital oblicua
   const veinM = new THREE.MeshPhysicalMaterial({ color: 0x5b6fa8, roughness: 0.5, transparent: true, opacity: 0.75 });
   const veinOn = new THREE.MeshPhysicalMaterial({ color: 0x3d6bff, roughness: 0.4, emissive: 0x1d3cff, emissiveIntensity: 0.25 });
-  const veinTube = (pts, r, m) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => V(x, top(z) - 0.12, z))); const o = new THREE.Mesh(new THREE.TubeGeometry(c, 60, r, 10), m); group.add(o); return o; };
+  const veinTube = (pts, r, m) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => V(x, top(z, x) - 0.12, z))); const o = new THREE.Mesh(new THREE.TubeGeometry(c, 60, r, 10), m); group.add(o); return o; };
   const ceph = veinTube([[-14, 2.6], [-4, 2.5], [4, 2.4], [14, 2.2]], 0.28, veinM);
   const basil = veinTube([[-14, -2.7], [-4, -2.6], [4, -2.5], [14, -2.2]], 0.28, veinM);
   const med = veinTube([[4.5, 2.4], [2, 1.2], [-0.5, -0.4], [-3, -2.5]], 0.32, veinM);

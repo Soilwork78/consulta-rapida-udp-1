@@ -33,7 +33,7 @@ export async function loadHands() {
   return parsed;
 }
 
-const GLOVE = () => new THREE.MeshPhysicalMaterial({ color: 0x3f6fd1, roughness: 0.4, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0xa8c4ff), sheenRoughness: 0.6 });
+const GLOVE = () => new THREE.MeshPhysicalMaterial({ color: 0x4a63c9, roughness: 0.4, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0xa8c4ff), sheenRoughness: 0.6 });
 
 // Crea una mano: root (Object3D, en metros ×scale), setPose(pose, t?) mezcla hacia la pose.
 export async function createHand(side = 'right', { scale = 100, material } = {}) {
@@ -103,7 +103,8 @@ export async function createHand(side = 'right', { scale = 100, material } = {})
   return {
     root, bones, along, palm, material: mat, rig,
     pose: cur,
-    ghost(v) { const o = typeof v === 'number' ? v : v ? 0.36 : 1; if (mat.opacity === o) return; mat.transparent = !!v; mat.opacity = o; mat.depthWrite = !v; mat.needsUpdate = true; },
+    // guantes siempre opacos: lo de adentro se ve en la ventana "Dentro del cuerpo"
+    ghost() { if (mat.opacity === 1 && !mat.transparent) return; mat.transparent = false; mat.opacity = 1; mat.depthWrite = true; mat.needsUpdate = true; },
     setPose(p, k = 1) { for (const key in p) cur[key] = (cur[key] ?? 0) + (p[key] - (cur[key] ?? 0)) * k; apply(); },
   };
 }

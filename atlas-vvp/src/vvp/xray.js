@@ -3,6 +3,7 @@
 // punta del catéter, infusión, hueso y arteria. Cada escenario cambia ambos mundos a la vez.
 // Unidades: 1 = 1 mm. +x = hacia el corazón (sentido del flujo venoso); +y = arriba.
 import * as THREE from 'three';
+import { realSkin, skinDetail } from '../shared/skin.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { fitCamera, viewLayout } from '../shared/layout.js';
@@ -118,7 +119,7 @@ export function createXray({ canvas }) {
     uSwell: { value: new THREE.Vector4(-40, VZ, 0, 14) },// x, z, alto (mm), sigma
     uPale: { value: 0 }, uCord: { value: 0 }, uVein: { value: 0.55 },
   };
-  const skinMat = new THREE.MeshPhysicalMaterial({ color: 0xc98d6b, roughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0xffd8c2), sheenRoughness: 0.55, clearcoat: 0.1, clearcoatRoughness: 0.7 });
+  const skinMat = realSkin({ tone: 0xc99272, unit: 10 });
   skinMat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -152,6 +153,7 @@ export function createXray({ canvas }) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.91, 0.9), clamp(p, 0.0, 0.62));`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.28, clamp(uPale * exp(-dot(vW.xz - uSwell.xy, vW.xz - uSwell.xy) / (uSwell.w * uSwell.w)), 0.0, 1.0));`);
+    skinDetail(sh, { unit: 10 });
   };
   skinMat.customProgramCacheKey = () => 'xr-skin';
   const armGeo = armGeometry();
