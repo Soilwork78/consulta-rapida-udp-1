@@ -191,7 +191,7 @@ export function createXray({ canvas }) {
   const dressing = new THREE.Group(); outS.add(dressing);
   const lineG = new THREE.Group(); outS.add(lineG);
 
-  const S = { scen: 'flujo', gauge: 20, D: 4.0, vip: 0, inf: 0, full: false };
+  const S = { scen: 'flujo', gauge: 20, D: 4.0, vip: 0, inf: 0, full: false, on: false };
   let R = 2, yc = -5, catPts = [], catRc = 0.55, tip = new THREE.Vector3(), tipIn = true, xLumen = -48;
   const catYat = new Float32Array(400); // y del eje del catéter para x en [-100, 0) cada 0,25 mm
   let veinMeshes = [], cathIn = null, cathOutMesh = null;
@@ -377,7 +377,7 @@ export function createXray({ canvas }) {
   const bar = document.createElement('div'); bar.id = 'xbar'; bar.hidden = true; document.body.appendChild(bar);
   const hud = document.createElement('div'); hud.id = 'xhud'; hud.hidden = true; document.body.appendChild(hud);
   const tagsEl = document.createElement('div'); tagsEl.id = 'xtags'; document.body.appendChild(tagsEl);
-  const hint = document.createElement('div'); hint.id = 'xhint'; hint.hidden = true; hint.innerHTML = '<span>◎</span> Pasa la lupa sobre el brazo';
+  const hint = document.createElement('div'); hint.id = 'xhint'; hint.hidden = true; hint.innerHTML = '<span>✥</span> Arrastra la lupa sobre el brazo';
   document.body.appendChild(hint);
   const lensTag = document.createElement('div'); lensTag.id = 'xlens'; lensTag.textContent = 'RAYOS X · mismo instante'; document.body.appendChild(lensTag); lensTag.hidden = true;
 
@@ -390,7 +390,8 @@ export function createXray({ canvas }) {
         : { lab: 'Progresión', min: 0, max: 1, step: 0.01, v: S.inf, fmt: v => Math.round(v * 100) + ' %' };
     bar.innerHTML = `<div class="xs">${XR_SCEN.map(s => `<button class="${s.id === S.scen ? 'on' : ''}" data-s="${s.id}"><b>${s.t}</b><small>${s.sub}</small></button>`).join('')}</div>
       <label class="xr"><span>${sl.lab}</span><input type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}" value="${sl.v}"><b>${sl.fmt(sl.v)}</b></label>
-      <button class="xf ${S.full ? 'on' : ''}" title="Ver todo por dentro / volver a la lupa">${S.full ? '◎ Lupa' : '◉ Todo por dentro'}</button>`;
+      ${S.on ? `<button class="xf ${S.full ? 'on' : ''}" title="Ver todo por dentro / volver a la lupa">${S.full ? '◎ Lupa' : '◉ Todo por dentro'}</button>` : ''}
+      <button class="xon ${S.on ? 'on' : ''}" title="${S.on ? 'Apagar los rayos X' : 'Encender los rayos X para ver por dentro'}">${S.on ? '✕ Apagar rayos X' : '◉ Activar rayos X'}</button>`;
     bar.querySelectorAll('.xs button').forEach(b => b.onclick = () => setScen(b.dataset.s));
     const inp = bar.querySelector('input'), out = bar.querySelector('.xr b');
     inp.oninput = () => {
@@ -399,7 +400,13 @@ export function createXray({ canvas }) {
       else if (S.scen === 'flebitis') S.vip = v; else S.inf = v;
       renderHud(); onChange();
     };
-    bar.querySelector('.xf').onclick = () => { S.full = !S.full; renderBar(); };
+    const xf = bar.querySelector('.xf'); if (xf) xf.onclick = () => { S.full = !S.full; renderBar(); };
+    bar.querySelector('.xon').onclick = () => setOn(!S.on);
+  }
+  function setOn(v) {
+    S.on = v; if (!v) S.full = false;
+    lens.user = false; lens.place = v; hint.hidden = !v;
+    renderBar(); onChange();
   }
   function setScen(id) {
     S.scen = id; S.vip = id === 'flebitis' ? 2 : 0; S.inf = id === 'infiltracion' ? 0.55 : 0;
@@ -476,14 +483,14 @@ export function createXray({ canvas }) {
   }
 
   // ---------------- interacción: lupa ----------------
-  const lens = { x: 0, y: 0, tx: 0, ty: 0, r: 150, user: false, drag: false, idle: 0 };
+  const lens = { x: 0, y: 0, tx: 0, ty: 0, r: 150, user: false, drag: false, place: false };
   const onMove = e => {
     if (!active) return;
-    if (e.pointerType === 'touch' && !lens.drag) return;
+    if (!S.on || !lens.drag) return;
     const b = canvas.getBoundingClientRect();
-    lens.tx = e.clientX - b.left; lens.ty = e.clientY - b.top; lens.user = true; lens.idle = 0; hint.hidden = true;
+    lens.tx = e.clientX - b.left; lens.ty = e.clientY - b.top; lens.user = true; hint.hidden = true;
   };
-  canvas.addEventListener('pointerdown', e => { if (!active || e.button > 0) return; lens.drag = true; onMove(e); });
+  canvas.addEventListener('pointerdown', e => { if (!active || !S.on || e.button > 0) return; lens.drag = true; onMove(e); });
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', () => { lens.drag = false; });
 
@@ -621,39 +628,36 @@ export function createXray({ canvas }) {
     controls.update();
     const dt = Math.min(dtReal, 0.05);
     update(dt, t);
-    // lupa: modo atracción hasta que el usuario la mueva
+    // lupa: aparece sobre la punta del catéter al activarla; se mueve solo arrastrándola
     lens.r = THREE.MathUtils.clamp(Math.min(w, h) * 0.21, 92, 200);
-    pv.copy(tip).project(camera);
-    const sx = (pv.x * 0.5 + 0.5) * w, sy = (-pv.y * 0.5 + 0.5) * h;
-    lens.idle += dtReal;
-    if (!lens.user || lens.idle > 14) {
-      if (lens.user && lens.idle > 14) lens.user = false;
-      lens.tx = sx + Math.sin(t * 0.55) * lens.r * 0.55; lens.ty = sy + Math.sin(t * 0.9) * lens.r * 0.22;
-      hint.hidden = S.full;
+    if (lens.place) {
+      pv.copy(tip).project(camera);
+      lens.x = lens.tx = (pv.x * 0.5 + 0.5) * w; lens.y = lens.ty = (-pv.y * 0.5 + 0.5) * h; lens.place = false;
     }
-    const k = Math.min(1, dtReal * (lens.user ? 18 : 3));
+    const k = Math.min(1, dtReal * 18);
     lens.x += (lens.tx - lens.x) * k; lens.y += (lens.ty - lens.y) * k;
     const pr = renderer.getPixelRatio();
     lensU.uC.value.set(lens.x * pr, (h - lens.y) * pr); lensU.uR.value = lens.r * pr; lensU.uRes.value.set(db.x, db.y);
     lensU.uT.value = t; lensU.uFull.value = S.full ? 1 : 0; lensU.uZ.value = ZOOM; lensU.uPr.value = pr; lensU.tIn.value = rt.texture;
+    hint.hidden = !S.on || S.full || lens.user;
     hint.style.transform = `translate(${lens.x.toFixed(0)}px, ${(lens.y + lens.r + 18).toFixed(0)}px)`;
-    lensTag.hidden = S.full; lensTag.style.transform = `translate(${lens.x.toFixed(0)}px, ${(lens.y - lens.r - 26).toFixed(0)}px)`;
+    lensTag.hidden = !S.on || S.full; lensTag.style.transform = `translate(${lens.x.toFixed(0)}px, ${(lens.y - lens.r - 26).toFixed(0)}px)`;
 
     const ac = renderer.autoClear;
-    renderer.setRenderTarget(rt); renderer.setClearColor(0x040a14, 1); renderer.clear(); renderer.render(inS, camera);
+    if (S.on) { renderer.setRenderTarget(rt); renderer.setClearColor(0x040a14, 1); renderer.clear(); renderer.render(inS, camera); }
     renderer.setRenderTarget(null);
     renderer.render(outS, camera);
-    renderer.autoClear = false; renderer.render(quadS, quadCam); renderer.autoClear = ac;
-    renderTags(w, h, { x: lens.x, y: lens.y, r: lens.r });
+    if (S.on) { renderer.autoClear = false; renderer.render(quadS, quadCam); renderer.autoClear = ac; }
+    renderTags(w, h, S.on ? { x: lens.x, y: lens.y, r: lens.r } : { x: -1e4, y: -1e4, r: 0 });
   }
 
   function start(o = {}) {
     active = true; controls.enabled = true;
     if (o.gauge) S.gauge = o.gauge;
     camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt); controls.update();
-    lastSig = ''; lens.user = false; lens.idle = 0;
+    lastSig = ''; lens.user = false; S.on = false; S.full = false;
     buildVein(); buildCatheter();
-    bar.hidden = false; hud.hidden = false; tagsEl.hidden = false; hint.hidden = false;
+    bar.hidden = false; hud.hidden = false; tagsEl.hidden = false; hint.hidden = true;
     document.body.classList.add('xray');
     if (window.innerWidth > 820 && window.innerHeight > 520) document.body.classList.add('panel-collapsed');
     renderBar(); renderHud();
@@ -667,10 +671,10 @@ export function createXray({ canvas }) {
   function setGauge(g) { S.gauge = g; if (active) { buildCatheter(); renderHud(); } }
   function panelHTML() {
     return `<div class="card step"><div class="eyebrow">Rayos X en vivo</div><h3>Lo que pasa por dentro, en el mismo instante</h3>
-      <p>Pasa la lupa sobre el brazo. Afuera ves lo que verías en el paciente; adentro, la vena, la sangre y la punta del catéter.</p>
+      <p>Pulsa <b>Activar rayos X</b> y arrastra la lupa sobre el brazo. Afuera ves lo que verías en el paciente; adentro, la vena, la sangre y la punta del catéter.</p>
       <p class="why"><b>Prueba:</b> sube el calibre o achica la vena en <b>Funcionando</b>; mueve la escala en <b>Flebitis</b>; observa la piel y el tejido en <b>Infiltración</b>.</p></div>
       <p class="small src">Escala VIP: Jackson 1998. Relación catéter/vena ≤ 45 % y manejo de flebitis e infiltración: INS Standards of Practice 2024. Glóbulos rojos y partículas no están a escala; la evolución es ilustrativa.</p>
-      <p class="hint">Mouse: la lupa sigue el puntero; clic derecho y arrastrar para girar. Pantalla táctil: arrastra con un dedo; dos dedos para girar y acercar.</p>`;
+      <p class="hint">Mouse: arrastra la lupa con clic izquierdo; clic derecho y arrastrar para girar. Pantalla táctil: arrastra la lupa con un dedo; dos dedos para girar y acercar.</p>`;
   }
-  return { get active() { return active; }, start, stop, render, setGauge, panelHTML, S, set onChange(f) { onChange = f; }, setScen };
+  return { get active() { return active; }, start, stop, render, setGauge, panelHTML, S, set onChange(f) { onChange = f; }, setScen, setOn };
 }
