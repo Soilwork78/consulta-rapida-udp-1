@@ -20,6 +20,7 @@ export const MODES = [
   { id: 'jeringa', label: 'Jeringas y agujas', escala: '1 : 1', unidad: 'milímetros', pregunta: '¿Qué hace cada parte y qué jeringa elijo?' },
   { id: 'capas', label: 'Capas y ángulos', escala: '× 4', unidad: 'mm · tejido', pregunta: '¿Dónde queda la punta?' },
   { id: 'absorcion', label: 'Absorción', escala: '× 4', unidad: 'minutos', pregunta: '¿Por qué EV es inmediata y SC lenta?' },
+  { id: 'errores', label: 'Errores y consecuencias', escala: '× 2', unidad: 'el mismo tejido', pregunta: '¿Qué pasa en el cuerpo si me equivoco?' },
   { id: 'tecnica', label: 'Técnica paso a paso', escala: '1 : 1', unidad: 'escena clínica', pregunta: '¿Cómo se administra correctamente?' },
 ];
 

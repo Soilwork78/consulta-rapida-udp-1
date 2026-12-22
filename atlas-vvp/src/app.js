@@ -6,6 +6,7 @@ const DEVICES = {
   vvp: { label: 'Vía venosa periférica', corto: 'VVP', load: () => import('./vvp/main.js') },
   tubos: { label: 'Toma de muestras de sangre', corto: 'Muestras', load: () => import('./tubos/main.js') },
   med: { label: 'Administración de medicamentos', corto: 'Medicamentos', load: () => import('./med/main.js') },
+  vasos: { label: 'Anexo · Árbol vascular', corto: 'Árbol vascular', load: () => import('./vasos/main.js') },
 };
 const h = location.hash.slice(1).split('-')[0].toLowerCase();
 const id = DEVICES[h] && !DEVICES[h].soon ? h : 'vvp';
