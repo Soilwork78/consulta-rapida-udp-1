@@ -242,6 +242,7 @@ function renderPanel() {
   }
   if (m === 'errores') {
     const E = MED_ERRORS[S.err];
+    if (S.err === 'imcorta') h += `<div class="card vclip"><video src="assets/video/im-aguja-corta.mp4" poster="assets/video/im-aguja-corta.jpg" autoplay muted playsinline preload="metadata" data-n="1" title="Toca para repetir" onended="if(+this.dataset.n<3){this.dataset.n=+this.dataset.n+1;this.currentTime=0;this.play()}" onclick="this.dataset.n=1;this.currentTime=0;this.play()" onerror="this.closest('.vclip').remove()"></video><p class="hint">✓ Aguja larga: la punta llega al músculo. ✗ Aguja corta: la punta queda en la grasa. Se repite 3 veces; tócalo para verlo de nuevo. Ilustración esquemática generada con IA; el 3D muestra qué pasa con el fármaco.</p></div>`;
     h += `<div class="card step"><div class="eyebrow">Mismo tejido · ${esc(E.tiempo)}</div><h3>${esc(E.titulo)}</h3><p>${esc(E.que)}</p>${S.err === 'bolo' ? boloChart() + '<p class="hint">Curvas ilustrativas, no de un fármaco concreto.</p>' : ''}</div>`;
     h += `<div class="card"><div class="eyebrow">Consecuencia</div><ul class="feat">${E.efecto.map(([a, f, d]) => `<li><b>${esc(f)} ${esc(a)}</b><span>${esc(d)}</span></li>`).join('')}</ul></div>`;
     h += `<div class="card note"><b>Cómo evitarlo:</b> ${esc(E.evitar)}</div>`;
