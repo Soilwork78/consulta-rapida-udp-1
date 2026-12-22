@@ -59,10 +59,14 @@ for (const sx of [-1, 1]) {
   const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 4, 6, 12), glass); thumb.position.set(sx * 33, 80, 0.8); thumb.rotation.z = sx * 0.5; thumb.renderOrder = 3; bodyG.add(thumb);
 }
 
-// corazón
-const heartM = new THREE.MeshPhysicalMaterial({ color: 0xb3263a, roughness: 0.35, clearcoat: 0.6, emissive: 0x3a0610, emissiveIntensity: 0.6 });
-const heart = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), heartM);
-heart.scale.set(4.6, 5.8, 3.8); heart.position.set(1.4, 124.5, 4); heart.rotation.z = 0.55; heart.userData.vessel = 'corazon'; scene.add(heart);
+// corazón: base ancha arriba a la derecha y vértice (ápex) abajo a la izquierda
+const heartM = new THREE.MeshStandardMaterial({ color: 0xa3283a, roughness: 0.6, emissive: 0x3a0610, emissiveIntensity: 0.5 });
+const hp = [];
+for (let i = 0; i <= 24; i++) { const u = i / 24; const y = -1 + 2 * u; const r = Math.sin(Math.PI * Math.pow(u, 0.62)) * (0.55 + 0.45 * u) * (u > 0.92 ? 1 - (u - 0.92) * 4 : 1); hp.push(new THREE.Vector2(Math.max(0.001, r), y)); }
+const heartGeo = new THREE.LatheGeometry(hp, 40);
+const heart = new THREE.Mesh(heartGeo, heartM);
+heart.scale.set(4.2, 5.6, 3.4); heart.position.set(1.6, 124.5, 4); heart.rotation.z = 0.75; heart.rotation.x = -0.25; heart.userData.vessel = 'corazon'; scene.add(heart);
+const HS = [4.2, 5.6, 3.4];
 
 // ---------------------------------------------------------------------------
 // Vasos: tubos con radio que se afina y bandas que se mueven en el sentido del flujo
@@ -72,8 +76,9 @@ function stripeTex(c) {
   x.fillStyle = g; x.fillRect(0, 0, 64, 8);
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const COL = { a: { c: 0xd62839, e: '#ff7a7a', sel: 0xff4d5e }, v: { c: 0x2f62d8, e: '#8ab8ff', sel: 0x5b8cff } };
-const VIS = 1.35; // calibres aumentados para que se vean
+const COL = { a: { c: 0xc42236, e: '#ff7a7a', sel: 0xff4d5e }, v: { c: 0x2a55c4, e: '#8ab8ff', sel: 0x5b8cff } };
+const VIS = 1.0; // calibre esquemático; los vasos finos tienen un mínimo para que se vean
+const rMin = r => Math.max(r, 0.16);
 const vesselG = new THREE.Group(); scene.add(vesselG);
 const items = []; // { def, sx, mesh, mat, tex, curve, len, anchor }
 function taperTube(curve, r0, r1, seg, rad = 14) {
@@ -91,9 +96,9 @@ for (const def of VESSELS) {
     const pts = def.p(sx).map(a => V(...a));
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
     const len = curve.getLength();
-    const r0 = def.r[0] * VIS, r1 = def.r[1] * VIS;
+    const r0 = rMin(def.r[0] * VIS), r1 = rMin(def.r[1] * VIS);
     const tex = stripeTex(COL[def.t].e); tex.repeat.set(Math.max(1, len / 7), 1);
-    const mat = new THREE.MeshPhysicalMaterial({ color: COL[def.t].c, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.25, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 });
+    const mat = new THREE.MeshStandardMaterial({ color: COL[def.t].c, roughness: 0.62, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3 });
     const mesh = new THREE.Mesh(taperTube(curve, r0, r1, Math.max(12, Math.round(len * 1.6)), def.r[0] > 0.5 ? 20 : 12), mat);
     mesh.userData.vessel = def.id; vesselG.add(mesh);
     for (const [u, r] of [[0, r0], [1, r1]]) { const cap = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat); cap.position.copy(curve.getPointAt(u)); cap.userData.vessel = def.id; vesselG.add(cap); mesh.userData.caps = (mesh.userData.caps || []).concat(cap); }
@@ -120,11 +125,18 @@ function applyFilter() {
     it.mesh.visible = vis; it.mesh.userData.caps.forEach(c => c.visible = vis);
   }
 }
+function regionFade() {
+  for (const it of items) {
+    const far = S.mode !== 'cuerpo' && !it.def.reg.includes(S.mode) && S.sel !== it.def.id;
+    it.mat.transparent = far; it.mat.opacity = far ? 0.18 : 1; it.mat.depthWrite = !far;
+  }
+  const hf = S.mode === 'brazo' || S.mode === 'pierna'; heartM.transparent = hf; heartM.opacity = hf ? 0.2 : 1;
+}
 function applySel() {
   for (const it of items) {
     const on = S.sel === it.def.id;
     it.mat.color.set(on ? COL[it.def.t].sel : COL[it.def.t].c);
-    it.mat.emissiveIntensity = on ? 1.2 : S.sel ? 0.25 : 0.55;
+    it.mat.emissiveIntensity = on ? 0.9 : S.sel ? 0.12 : 0.3;
   }
   heartM.emissiveIntensity = S.sel === 'corazon' ? 1.4 : 0.6;
 }
@@ -136,39 +148,85 @@ function enterMode(id, instant = false) {
   S.mode = id;
   const c = CAMS[id];
   if (instant) { camera.position.set(...c[0]); controls.target.set(...c[1]); } else flyTo(...c);
-  renderNav(); renderTop(); renderPanel(); renderTags(); syncRoute();
+  regionFade(); renderNav(); renderTop(); renderPanel(); renderTags(); syncRoute();
 }
 
 // ---------------------------------------------------------------------------
-// Nombres
-const tagsEl = $('#tags'); let tags = [];
+// Nombres: dos columnas (arterias a la izquierda, venas a la derecha) con una línea guía hasta el vaso
+const CUERPO = ['aoasc', 'aotor', 'aoabd', 'ccd', 'subd', 'braq', 'rad', 'ilc', 'fem', 'popa', 'tibp', 'vcs', 'vci', 'yugi', 'subv', 'cef', 'bas', 'femv', 'safm', 'popv'];
+const tagsEl = $('#tags'); let tags = [], lineSvg = null;
+const pv = new THREE.Vector3();
+function pickItem(def) { // la instancia que mejor se ve: en el cuerpo completo, arterias del lado derecho del paciente y venas del izquierdo
+  const its = items.filter(it => it.def === def && it.mesh.visible); if (!its.length) return null;
+  if (its.length === 1) return its[0];
+  if (S.mode === 'cuerpo') return its.find(it => it.sx === (def.t === 'a' ? -1 : 1)) || its[0];
+  return its.reduce((m, it) => it.anchor.distanceTo(controls.target) < m.anchor.distanceTo(controls.target) ? it : m);
+}
 function currentLabels() {
   const L = [];
-  for (const it of items) {
-    if (!it.mesh.visible) continue;
-    if (it.sx === 1 && it.def.side === 'bi') continue; // un nombre por vaso par: en el lado derecho del paciente
-    const show = S.sel === it.def.id || (S.mode === 'cuerpo' ? it.def.major : it.def.reg.includes(S.mode));
-    if (show) L.push([it.def.n, it.anchor, it.def.t === 'a' ? 'art' : 'ven', it.def.id]);
+  for (const def of VESSELS) {
+    const show = S.sel === def.id || (S.mode === 'cuerpo' ? CUERPO.includes(def.id) : def.reg.includes(S.mode));
+    if (!show) continue;
+    const it = pickItem(def); if (!it) continue;
+    L.push([def.n, it.anchor, def.t === 'a' ? 'art' : 'ven', def.id]);
   }
-  if (S.mode === 'cuerpo' || S.mode === 'cuello' || S.sel === 'corazon') L.push(['Corazón', heart.position.clone().add(V(4, 4, 4)), 'art', 'corazon']);
-  if (S.mode === 'brazo') for (const sp of spots) L.push(['▶ ' + sp.s.t, sp.g.position.clone().add(V(-7, 1.5, 1.5)), 'go', 'spot:' + sp.s.id]);
+  if (S.mode === 'cuerpo' || S.mode === 'cuello' || S.sel === 'corazon') L.push(['Corazón', heart.position.clone().add(V(1.5, -1, 3.2)), 'art', 'corazon']);
+  if (S.mode === 'brazo') for (const sp of spots) L.push(['▶ ' + sp.s.t, sp.g.position.clone(), 'go', 'spot:' + sp.s.id]);
   return L;
 }
 function renderTags() {
   tagsEl.innerHTML = ''; tags = [];
+  lineSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lineSvg.setAttribute('class', 'vlines'); tagsEl.appendChild(lineSvg);
   for (const [name, w, cls, id] of currentLabels()) {
     const el = document.createElement('div'); el.className = 'lane-tag anat vtag ' + cls + (S.sel === id ? ' sel' : ''); el.innerHTML = `<b>${esc(name)}</b>`;
     el.onclick = () => id.startsWith('spot:') ? goSpot(id.slice(5)) : select(id);
-    tagsEl.appendChild(el); tags.push({ el, world: w.clone(), name, cls, id });
+    tagsEl.appendChild(el);
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); ln.setAttribute('class', 'vl ' + cls); lineSvg.appendChild(ln);
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); dot.setAttribute('r', '2.6'); dot.setAttribute('class', 'vd ' + cls); lineSvg.appendChild(dot);
+    tags.push({ el, ln, dot, world: w.clone(), name, cls, id, w: 0 });
   }
 }
-const pv = new THREE.Vector3();
 function updateTags() {
-  const r = canvas.getBoundingClientRect();
+  const r = canvas.getBoundingClientRect(), W = r.width, H = r.height;
+  const nav = $('#nav')?.getBoundingClientRect(), panel = $('#panel')?.getBoundingClientRect();
+  const leftSafe = nav && nav.width && nav.right < W * 0.4 ? nav.right + 12 : 12;
+  const rightSafe = panel && panel.width && panel.left > W * 0.55 && !document.body.classList.contains('panel-collapsed') ? panel.left - 12 : W - 12;
+  const cols = { L: [], R: [] }; let minX = Infinity, maxX = -Infinity;
   for (const t of tags) {
     pv.copy(t.world).project(camera);
-    t.el.style.transform = `translate(${(pv.x * 0.5 + 0.5) * r.width}px, ${(-pv.y * 0.5 + 0.5) * r.height}px)`;
-    t.el.style.display = pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05 ? '' : 'none';
+    t.sx = (pv.x * 0.5 + 0.5) * W; t.sy = (-pv.y * 0.5 + 0.5) * H;
+    t.on = pv.z < 1 && t.sx > -20 && t.sx < W + 20 && t.sy > -20 && t.sy < H + 20;
+    if (!t.w) t.w = t.el.offsetWidth || 120;
+    if (!t.on) continue;
+    if (t.cls === 'go') continue;
+    minX = Math.min(minX, t.sx); maxX = Math.max(maxX, t.sx);
+    (t.cls === 'art' ? cols.L : cols.R).push(t);
+  }
+  if (!cols.L.length && cols.R.length > 1) { // solo venas: repartir por posición
+    cols.R.sort((a, b) => a.sx - b.sx); cols.L = cols.R.splice(0, Math.floor(cols.R.length / 2));
+  } else if (!cols.R.length && cols.L.length > 1) { cols.L.sort((a, b) => a.sx - b.sx); cols.R = cols.L.splice(Math.ceil(cols.L.length / 2)); }
+  const gap = 34, lh = 23, top = 64, bottom = H - 16;
+  const cap = $('#miniCap'), cr = cap && getComputedStyle(cap).display !== 'none' ? cap.getBoundingClientRect() : null;
+  const lx = Math.max(leftSafe + Math.max(0, ...cols.L.map(t => t.w)), minX - gap);
+  const rx = Math.min(rightSafe - Math.max(0, ...cols.R.map(t => t.w)), maxX + gap);
+  for (const [col, x, side] of [[cols.L, lx, 'L'], [cols.R, rx, 'R']]) {
+    col.sort((a, b) => a.sy - b.sy);
+    const bottom = side === 'R' && cr && cr.width && x + Math.max(0, ...col.map(t => t.w)) > cr.left ? cr.top - 14 : H - 16;
+    let y = top - lh; for (const t of col) { y = Math.max(t.sy, y + lh); t.ly = y; }
+    const over = col.length ? col[col.length - 1].ly - bottom : 0;
+    if (over > 0) { let lim = bottom; for (let i = col.length - 1; i >= 0; i--) { col[i].ly = Math.min(col[i].ly, lim); lim = col[i].ly - lh; } }
+    for (let i = 1; i < col.length; i++) col[i].ly = Math.max(col[i].ly, col[i - 1].ly + lh); // si no cabe, que no se encimen
+    for (const t of col) {
+      t.el.style.display = '';
+      t.el.style.transform = side === 'L' ? `translate(${x - t.w}px, ${t.ly}px) translateY(-50%)` : `translate(${x}px, ${t.ly}px) translateY(-50%)`;
+      const ex = side === 'L' ? x : x, mx = side === 'L' ? x + 10 : x - 10;
+      t.ln.setAttribute('points', `${ex},${t.ly} ${mx},${t.ly} ${t.sx},${t.sy}`); t.ln.style.display = '';
+      t.dot.setAttribute('cx', t.sx); t.dot.setAttribute('cy', t.sy); t.dot.style.display = '';
+    }
+  }
+  for (const t of tags) {
+    if (t.cls === 'go' && t.on) { t.el.style.display = ''; t.el.style.transform = `translate(${t.sx - t.w / 2}px, ${t.sy + 26}px) translateY(-50%)`; t.ln.style.display = t.dot.style.display = 'none'; }
+    else if (!t.on) { t.el.style.display = 'none'; t.ln.style.display = t.dot.style.display = 'none'; }
   }
 }
 
@@ -258,7 +316,7 @@ function loop(ts) {
   // flujo: las arterias laten al ritmo cardíaco (~70 lpm); las venas fluyen continuo y más lento
   const beat = 1 + 0.6 * Math.max(0, Math.sin(t * 7.3)) ** 6;
   for (const it of items) it.tex.offset.x -= dt * (it.def.t === 'a' ? 0.9 * beat : 0.35);
-  heart.scale.set(4.6 * (1 + 0.03 * (beat - 1)), 5.8 * (1 + 0.03 * (beat - 1)), 3.8);
+  heart.scale.set(HS[0] * (1 + 0.03 * (beat - 1)), HS[1] * (1 + 0.03 * (beat - 1)), HS[2]);
   for (const sp of spots) { sp.ring.scale.setScalar(1 + 0.18 * Math.sin(t * 3)); sp.g.visible = S.mode === 'brazo' || S.mode === 'cuerpo'; }
   labelT += dt; if (labelT > 0.25) { labelT = 0; const L = currentLabels(); if (L.length !== tags.length || L.some((l, i) => l[3] !== tags[i].id)) renderTags(); }
   controls.update();
