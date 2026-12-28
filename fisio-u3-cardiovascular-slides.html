@@ -371,17 +371,17 @@ html{scroll-snap-type:y proximity!important}
   <div class="glow-circle" style="width:500px;height:500px;background:var(--green-ok);top:-150px;left:-120px;opacity:.07"></div>
   <div class="slide-content">
     <div class="accent-line reveal"></div>
-    <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">Manejo Shock Séptico — Hour-1 Bundle</h2>
+    <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">Manejo inicial del shock séptico (SSC 2026)</h2>
     <ul class="numbered-list reveal reveal-delay-2" style="margin-bottom:var(--content-gap);">
       <li><strong>Hemocultivos ×2</strong> (antes ATB) + Lactato sérico</li>
-      <li><strong>Antibióticos IV</strong> de amplio espectro (sin demora)</li>
-      <li><strong>Cristaloides 30 mL/kg</strong> si hipotensión o lactato ≥4 mmol/L</li>
-      <li><strong>Vasopresores</strong> si PAM &lt;65 mmHg pese a reposición → <strong>Norepinefrina 1° elección</strong></li>
+      <li><strong>Antibióticos IV</strong> de amplio espectro en la 1ª hora si hay shock</li>
+      <li><strong>Cristaloides ≥30 mL/kg</strong> en las primeras 3 h</li>
+      <li><strong>Vasopresores</strong> si PAM &lt;65 mmHg pese a reposición → <strong>Noradrenalina 1ª elección</strong> (puede partir por vía periférica vigilada)</li>
       <li><strong>Reevaluación hemodinámica</strong> (dinámicos: PLR, VPP)</li>
     </ul>
     <div class="mech-box reveal reveal-delay-3" style="margin-bottom:var(--content-gap);">
       <p class="mech-title">Scoring Sepsis</p>
-      <p><strong>SOFA score ≥2</strong> = disfunción orgánica. <strong>qSOFA:</strong> FR≥22 + Glasgow&lt;15 + PAS≤100 → ≥2 = screening sepsis fuera UCI.</p>
+      <p><strong>SOFA score ≥2</strong> = disfunción orgánica. <strong>qSOFA:</strong> FR≥22 + Glasgow&lt;15 + PAS≤100 → ≥2 alerta de mal pronóstico, pero no sirve como único tamizaje (preferir NEWS2).</p>
     </div>
   </div>
   <div class="section-num">5</div>
@@ -447,9 +447,9 @@ html{scroll-snap-type:y proximity!important}
       <div class="card reveal reveal-delay-3">
         <p style="color:var(--red-warn);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">CRISIS HIPERTENSIVA</p>
         <ul class="bullet-list">
-          <li><strong>Urgencia:</strong> PA>180/120 sin DOB → VO</li>
-          <li><strong>Emergencia:</strong> con DOB → IV titratable</li>
-          <li>Opciones: captopril, labetalol, nitroprusiato</li>
+          <li><strong>HTA severa</strong> (antes «urgencia»): &gt;180/120 sin daño agudo → VO, ambulatorio</li>
+          <li><strong>Emergencia:</strong> con daño agudo → IV titulado, PAS ↓ máx. 25% en 1ª hora</li>
+          <li>IV: labetalol, nitroprusiato</li>
         </ul>
       </div>
     </div>
@@ -457,39 +457,47 @@ html{scroll-snap-type:y proximity!important}
   <div class="section-num">7</div>
 </section>
 
-<!-- SLIDE 8 — HTA: Clasificación JNC y Tratamiento -->
+<!-- SLIDE 8 — HTA: Clasificación, metas y tratamiento (AHA/ACC 2025, ESC 2024, MINSAL 2026) -->
 <section class="slide bg-gradient grid-overlay" id="slide-8">
   <div class="glow-circle" style="width:400px;height:400px;background:var(--cyan);top:-100px;left:-80px;opacity:.08"></div>
   <div class="slide-content">
     <div class="accent-line reveal"></div>
-    <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">HTA: Clasificación y Tratamiento</h2>
+    <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">HTA: Clasificación, Metas y Tratamiento</h2>
     <table class="clinical-table reveal reveal-delay-2" style="margin-bottom:var(--content-gap);">
       <thead>
-        <tr><th>Categoría</th><th>PA sistólica</th><th>PA diastólica</th></tr>
+        <tr><th>AHA/ACC 2025</th><th>PA sistólica</th><th>PA diastólica</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Normal</strong></td><td>&lt;120</td><td>&lt;80</td></tr>
-        <tr><td><strong>Elevada</strong></td><td>120-129</td><td>&lt;80</td></tr>
-        <tr><td><strong>HTA Estadio 1</strong></td><td>130-139</td><td>80-89</td></tr>
-        <tr><td><strong>HTA Estadio 2</strong></td><td>≥140</td><td>≥90</td></tr>
-        <tr><td><strong>Crisis</strong></td><td>>180</td><td>>120</td></tr>
+        <tr><td><strong>Normal</strong></td><td>&lt;120</td><td>y &lt;80</td></tr>
+        <tr><td><strong>Elevada</strong></td><td>120-129</td><td>y &lt;80</td></tr>
+        <tr><td><strong>HTA etapa 1</strong></td><td>130-139</td><td>u 80-89</td></tr>
+        <tr><td><strong>HTA etapa 2</strong></td><td>≥140</td><td>o ≥90</td></tr>
+        <tr><td><strong>HTA severa</strong></td><td>&gt;180</td><td>o &gt;120</td></tr>
       </tbody>
     </table>
-    <div class="card-grid card-grid-2" style="margin-bottom:var(--content-gap);">
+    <div class="card-grid card-grid-3" style="margin-bottom:var(--content-gap);">
+      <div class="card reveal reveal-delay-3">
+        <p style="color:var(--red-warn);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">CHILE (MINSAL 2026)</p>
+        <ul class="bullet-list" style="font-size:var(--small-size);">
+          <li><strong>HTA:</strong> ≥140 o 90 si riesgo bajo/moderado; ≥130/80 si riesgo alto (ECV, DM2, ERC)</li>
+          <li><strong>Metas:</strong> &lt;140/90 y &lt;130/80, según riesgo</li>
+          <li><strong>Inicio:</strong> losartán + amlodipino</li>
+        </ul>
+      </div>
       <div class="card reveal reveal-delay-3">
         <p style="color:var(--teal);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">1ª LÍNEA</p>
-        <p style="font-size:var(--small-size);font-weight:600;margin-bottom:4px;">Sin comorbilidades:</p>
         <ul class="bullet-list" style="font-size:var(--small-size);">
-          <li>Tiazidas (clortalidona)</li>
-          <li>IECA/ARA-II</li>
+          <li>IECA o ARA-II</li>
           <li>BCC (amlodipino)</li>
+          <li>Tiazidas</li>
+          <li>Etapa 2: iniciar con 2 fármacos</li>
         </ul>
       </div>
       <div class="card reveal reveal-delay-3">
         <p style="color:var(--amber);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">COMORBILIDADES</p>
-        <ul class="bullet-list">
-          <li>DM: IECA/ARA-II (nefroprotección)</li>
-          <li>IC: IECA + BB + espironolactona</li>
+        <ul class="bullet-list" style="font-size:var(--small-size);">
+          <li>DM2/ERC: IECA o ARA-II</li>
+          <li>IC-FEVIr: 4 pilares</li>
           <li>Post-IAM: BB + IECA</li>
           <li>Angina: BB/BCC</li>
         </ul>
@@ -544,10 +552,10 @@ html{scroll-snap-type:y proximity!important}
       <div class="card reveal reveal-delay-2">
         <p style="color:var(--amber);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">MANEJO REPERFUSIÓN</p>
         <ul class="bullet-list">
-          <li><strong>ICP primaria &lt;90min</strong> (ideal)</li>
-          <li><strong>Fibrinólisis &lt;120min</strong> si no ICP</li>
-          <li><strong>MONA:</strong> Morfina, O₂ (SpO₂&lt;90%), Nitratos, AAS 300mg</li>
-          <li>P2Y12: ticagrelor/clopidogrel</li>
+          <li><strong>ICP primaria ≤90 min</strong> desde el primer contacto médico</li>
+          <li><strong>Fibrinólisis</strong> si la ICP no se logra en 120 min</li>
+          <li><strong>AAS</strong> de carga a todos. O₂ solo si SpO₂ &lt;90%; morfina y nitratos según dolor y PA</li>
+          <li>P2Y12: ticagrelor o prasugrel (clopidogrel si fibrinólisis)</li>
           <li>Troponina: ↑ 3h, pico 12-24h</li>
         </ul>
       </div>
@@ -622,10 +630,10 @@ html{scroll-snap-type:y proximity!important}
       <li><strong>IC-FEVIr (&lt;40%):</strong> sistólica. <strong>IC-FEVIp (≥50%):</strong> diastólica. NYHA I-IV</li>
       <li><strong>Pilares IC-FEVIr:</strong> IECA/ARA-II + BB + espironolactona + SGLT2i</li>
       <li><strong>Shock:</strong> Hipovolémico (↓vol) / Cardiogénico (↓contractilidad) / Distributivo (↓RVP) / Obstructivo</li>
-      <li><strong>Hour-1 bundle:</strong> cultivos→ATB→fluidos→vasopresores→reevaluación. <strong>Norepinefrina 1ª elección</strong></li>
+      <li><strong>Shock séptico:</strong> lactato y cultivos → ATB → fluidos → vasopresores → reevaluación. <strong>Noradrenalina 1ª elección</strong></li>
       <li><strong>Ateromatosis:</strong> LDL oxidado → foam cells → placa → ruptura → SCA</li>
       <li><strong>SRAA:</strong> Renina→Ang II→vasoconstricción + aldosterona→↑volemia→HTA</li>
-      <li><strong>HTA DOB:</strong> Cerebro/corazón/riñón/retina/aorta. <strong>Emergencia = con DOB</strong></li>
+      <li><strong>HTA DOB:</strong> Cerebro/corazón/riñón/retina/aorta. <strong>Emergencia = daño agudo</strong></li>
       <li><strong>IAM:</strong> tiempo-miocardio. <strong>ICP&lt;90min</strong>. Troponinas pico 12-24h. AAS + P2Y12</li>
     </ul>
   </div>

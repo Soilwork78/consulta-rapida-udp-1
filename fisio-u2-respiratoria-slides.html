@@ -289,30 +289,30 @@ html{scroll-snap-type:y proximity!important}
   <div class="glow-circle" style="width:400px;height:400px;background:var(--green-ok);top:-100px;right:-80px;opacity:.07"></div>
   <div class="slide-content">
     <div class="accent-line reveal"></div>
-    <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">Asma: GINA y Tratamiento Escalonado</h2>
+    <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">Asma: control y tratamiento por pasos (GINA)</h2>
     <table class="clinical-table reveal reveal-delay-2" style="margin-bottom:var(--content-gap);">
       <thead>
-        <tr><th>Gravedad</th><th>Síntomas</th><th>Nocturno</th><th>VEF1</th><th>Escalón</th></tr>
+        <tr><th>Últimas 4 semanas</th><th>¿Cuenta como mal control?</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Intermitente</strong></td><td>&lt;2 días/sem</td><td>≤2/mes</td><td>≥80%</td><td>1</td></tr>
-        <tr><td><strong>Leve persistente</strong></td><td>>2 días/sem</td><td>3-4/mes</td><td>≥80%</td><td>2</td></tr>
-        <tr><td><strong>Moderada persistente</strong></td><td>Diario</td><td>>1/sem</td><td>60-80%</td><td>3-4</td></tr>
-        <tr><td><strong>Grave persistente</strong></td><td>Continuo</td><td>Frecuente</td><td>&lt;60%</td><td>5</td></tr>
+        <tr><td><strong>Síntomas diurnos</strong></td><td>Sí, si son más de 2 veces por semana</td></tr>
+        <tr><td><strong>Despertar nocturno</strong></td><td>Sí, cualquiera</td></tr>
+        <tr><td><strong>Limitación de actividad</strong></td><td>Sí, cualquiera</td></tr>
+        <tr><td><strong>Resultado</strong></td><td>0: controlada · 1-2: parcial · 3 o más: no controlada</td></tr>
       </tbody>
     </table>
     <div class="card-grid card-grid-2" style="margin-bottom:var(--content-gap);">
       <div class="card reveal reveal-delay-3">
-        <p style="color:var(--teal);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">ESCALÓN 1-2</p>
+        <p style="color:var(--teal);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">PASOS 1-2</p>
         <ul class="bullet-list">
-          <li>SABA PRN (salbutamol)</li>
-          <li>Dosis bajas ICS: fluticasona/budesonida</li>
+          <li>ICS-formoterol en dosis baja a demanda (preferido, ≥12 años)</li>
+          <li>SABA solo: no recomendado</li>
         </ul>
       </div>
       <div class="card reveal reveal-delay-3">
-        <p style="color:var(--amber);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">ESCALÓN 3-5</p>
+        <p style="color:var(--amber);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">PASOS 3-5</p>
         <ul class="bullet-list">
-          <li>ICS + LABA (salmeterol)</li>
+          <li>ICS-formoterol diario y como rescate</li>
           <li>Anti-IL-5 (mepolizumab)</li>
           <li>Anti-IgE (omalizumab)</li>
         </ul>
@@ -379,9 +379,10 @@ html{scroll-snap-type:y proximity!important}
       <div class="card reveal reveal-delay-3">
         <p style="color:var(--teal);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">TRATAMIENTO ESTABLE</p>
         <ul class="bullet-list">
-          <li>LAMA (tiotropio) ± LABA ± ICS</li>
+          <li>Grupo A: un broncodilatador</li>
+          <li>Grupos B y E: LABA + LAMA (E con eosinófilos ≥300: + ICS)</li>
           <li>Rehabilitación pulmonar</li>
-          <li>O₂ si PaO₂ &lt;55 mmHg</li>
+          <li>O₂ si PaO₂ ≤55 mmHg</li>
           <li>Vacunas influenza/neumococo</li>
         </ul>
       </div>
@@ -602,7 +603,7 @@ html{scroll-snap-type:y proximity!important}
     <ul class="bullet-list reveal reveal-delay-2" style="font-size:clamp(0.7rem,1.3vw,0.95rem);">
       <li><strong>VEF1/CVF &lt;70%</strong> = patrón obstructivo (Asma/EPOC)</li>
       <li><strong>Asma:</strong> Th2 → IgE → mastocito → histamina/LTC4 → broncoespasmo; remodelado tardío</li>
-      <li><strong>GINA:</strong> escalonado (escalón 1: SABA PRN → escalón 5: biológicos)</li>
+      <li><strong>GINA:</strong> escalonado (paso 1: ICS-formoterol a demanda → paso 5: biológicos)</li>
       <li><strong>EPOC:</strong> Blue Bloater (bronquitis, hipercapnia) vs Pink Puffer (enfisema, normoxemia)</li>
       <li><strong>GOLD 1-4</strong> por VEF1. O₂ si PaO₂&lt;55. Objetivo SaO₂ 88-92% en EPOC</li>
       <li><strong>SDRA criterios Berlín:</strong> bilateral, PaO₂/FiO₂&lt;300, no cardíaco. VM protectora 6ml/kg</li>

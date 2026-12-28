@@ -370,12 +370,12 @@ html{scroll-snap-type:y proximity!important}
     <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">Cetoacidosis Diabética — Diagnóstico y Tratamiento</h2>
     <table class="clinical-table reveal reveal-delay-2" style="margin-bottom:var(--content-gap);font-size:var(--small-size);">
       <thead>
-        <tr><th>Severidad</th><th>Glucosa</th><th>pH</th><th>HCO₃</th><th>Cetonas</th></tr>
+        <tr><th>Severidad</th><th>Glucosa</th><th>pH</th><th>HCO₃</th><th>β-OHB (mmol/L)</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>Leve</strong></td><td>>250</td><td>7.25–7.30</td><td>15–18</td><td>+</td></tr>
-        <tr><td><strong>Moderada</strong></td><td>>250</td><td>7.00–7.25</td><td>10–15</td><td>++</td></tr>
-        <tr><td><strong>Grave</strong></td><td>>250</td><td>&lt;7.00</td><td>&lt;10</td><td>+++</td></tr>
+        <tr><td><strong>Leve</strong></td><td>≥200 o DM conocida</td><td>7.25–7.30</td><td>15–18</td><td>3–6</td></tr>
+        <tr><td><strong>Moderada</strong></td><td>≥200 o DM conocida</td><td>7.00–7.25</td><td>10–15</td><td>3–6</td></tr>
+        <tr><td><strong>Grave</strong></td><td>≥200 o DM conocida</td><td>&lt;7.00</td><td>&lt;10</td><td>>6</td></tr>
       </tbody>
     </table>
     <div class="card-grid card-grid-2" style="margin-bottom:var(--content-gap);">
@@ -383,10 +383,10 @@ html{scroll-snap-type:y proximity!important}
         <p style="color:var(--teal);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">TRATAMIENTO CAD (PROTOCOLO)</p>
         <ul class="bullet-list" style="font-size:var(--small-size);">
           <li>1° Fluidos: NaCl 0.9% 1 L/h primera hora</li>
-          <li>2° Insulina: 0.1 U/kg/h regular IV</li>
-          <li>3° K+: si K>3.5 antes de insulina</li>
-          <li>4° Bicarbonato: solo si pH<6.9</li>
-          <li>Monitorizar K+ cada hora</li>
+          <li>2° K+ antes de insulina: si &lt;3.5, corregir primero; entre 3.5 y 5.0, aportar junto con ella</li>
+          <li>3° Insulina regular IV: 0.1 U/kg/h</li>
+          <li>4° Bicarbonato: solo si pH &lt;7.0</li>
+          <li>Controlar K+ cada 2 a 4 horas</li>
         </ul>
       </div>
       <div class="card reveal reveal-delay-4">
@@ -462,7 +462,7 @@ html{scroll-snap-type:y proximity!important}
         <p style="color:var(--teal);font-weight:700;font-size:var(--small-size);margin-bottom:8px;">MICROANGIOPATÍA</p>
         <ul class="bullet-list" style="font-size:var(--small-size);">
           <li><strong>Retinopatía:</strong> 4 etapas; 1ª causa ceguera <75a en DM</li>
-          <li><strong>Nefropatía:</strong> microalbuminuria → macroalbuminuria → ERC (ADA 2025: IECA/ARA-II + finerenona + SGLT2i)</li>
+          <li><strong>Nefropatía:</strong> microalbuminuria → macroalbuminuria → ERC (ADA 2026: IECA/ARA-II + finerenona + SGLT2i)</li>
           <li><strong>Neuropatía:</strong> sensitiva distal, autonómica (ortostasis, gastroparesia), mononeuritis</li>
         </ul>
       </div>
@@ -490,12 +490,12 @@ html{scroll-snap-type:y proximity!important}
   <div class="glow-circle" style="width:500px;height:500px;background:var(--cyan);top:-150px;left:-100px;opacity:.07"></div>
   <div class="slide-content">
     <div class="accent-line reveal"></div>
-    <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">DM2 — Tratamiento Escalonado (ADA 2025)</h2>
+    <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">DM2 — Tratamiento según comorbilidad (ADA 2026)</h2>
     <ul class="bullet-list reveal reveal-delay-2" style="margin-bottom:var(--content-gap);font-size:var(--small-size);">
-      <li><strong>1° Escalón:</strong> Metformina (↓gluconeogénesis hepática, peso neutro/↓, económico) + cambios estilo de vida</li>
-      <li><strong>Con ECV establecida:</strong> Agregar SGLT2i (empagliflozina/dapagliflozina) o GLP-1 RA (semaglutida) → beneficio cardiovascular demostrado</li>
+      <li><strong>Base:</strong> estilo de vida + metformina en la mayoría (↓gluconeogénesis hepática, bajo costo)</li>
+      <li><strong>Con ECV o alto riesgo:</strong> SGLT2i (empagliflozina/dapagliflozina) o GLP-1 RA (semaglutida) → beneficio CV, independiente de HbA1c y metformina</li>
       <li><strong>Con IC o ERC:</strong> SGLT2i preferentes (↓hospitalización IC, ↓progresión ERC)</li>
-      <li><strong>Con obesidad:</strong> GLP-1 RA o SGLT2i (pérdida peso)</li>
+      <li><strong>Con obesidad:</strong> GLP-1 RA o tirzepatida (mayor pérdida de peso)</li>
       <li><strong>Si HbA1c muy elevada:</strong> Insulina basal (glargina/degludec) + reevaluar</li>
     </ul>
     <div class="card-grid card-grid-2" style="margin-bottom:var(--content-gap);">
@@ -600,8 +600,8 @@ html{scroll-snap-type:y proximity!important}
     <ul class="bullet-list reveal reveal-delay-2" style="font-size:var(--small-size);">
       <li>TAV → AGL + TNF-α/IL-6 → RI → SM</li>
       <li>SM: ≥3 criterios (CC, TG, HDL, PA, glucosa). GLP-1 RA: pérdida peso 10–15%</li>
-      <li>DM1: autoinmune (CD8+), insulinopenia absoluta. CAD: fluidos→insulina→K+</li>
-      <li>DM2: 8 defectos DeFronzo. HbA1c <7%. ADA 2025: SGLT2i + GLP-1 RA en ECV/IC/ERC</li>
+      <li>DM1: autoinmune (CD8+), insulinopenia absoluta. CAD: fluidos → K+ → insulina</li>
+      <li>DM2: 8 defectos DeFronzo. HbA1c <7%. ADA 2026: SGLT2i + GLP-1 RA en ECV/IC/ERC</li>
       <li>Complicaciones micro: retinopatía/nefropatía/neuropatía. Macro: IAM/ACV/EAP</li>
       <li>Hipoglucemia: regla 15-15. Severa: glucagón IM. Pie diabético: Wagner, inspección diaria</li>
       <li>Hipotiroidismo: TSH↑ T4↓, levotiroxina. Hipertiroidismo: TSH↓ T4↑, metimazol/radioyodo</li>

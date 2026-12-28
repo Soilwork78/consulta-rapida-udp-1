@@ -689,7 +689,7 @@ function renderBibliography() {
       grupo: '🩺 Endocrina',
       color: '#5a3e00',
       refs: [
-        { titulo: 'ADA Standards of Medical Care in Diabetes 2025', tipo: 'Guía clínica', autores: 'American Diabetes Association', año: '2025', url: 'https://diabetesjournals.org/care/article/48/Supplement_1/S181/157569/9-Pharmacologic-Approaches-to-Glycemic-Treatment', resumen: 'Fin de metformina universal; GLP-1 y SGLT2i como primera línea según comorbilidades; MCG en DM2 intensiva.' },
+        { titulo: 'ADA Standards of Care in Diabetes 2026 — Pharmacologic Approaches', tipo: 'Guía clínica', autores: 'American Diabetes Association', año: '2026', url: 'https://diabetesjournals.org/care/article/49/Supplement_1/S183/163934/9-Pharmacologic-Approaches-to-Glycemic-Treatment', resumen: 'Fin de metformina universal; GLP-1 y SGLT2i como primera línea según comorbilidades; MCG en DM2 intensiva.' },
         { titulo: 'ETA Guidelines for Hypothyroidism 2025', tipo: 'Guía clínica', autores: 'European Thyroid Association', año: '2025', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12323320/', resumen: 'Levotiroxina: 1.6–1.8 mcg/kg/día; no tratar hipotiroidismo subclínico leve en mayores de 65 años.' },
         { titulo: 'SCCM Glycemic Control in Critically Ill Adults 2024', tipo: 'Guía clínica', autores: 'Society of Critical Care Medicine', año: '2024', url: 'https://pubmed.ncbi.nlm.nih.gov/38240484/', resumen: 'Objetivo glucémico UCI: 140–180 mg/dL; hipoglucemia <70 mg/dL asociada a mayor mortalidad.' },
         { titulo: 'WHO Global Guideline on GLP-1 Medicines for Obesity', tipo: 'Guía OMS', autores: 'World Health Organization', año: '2025', url: 'https://www.who.int/news/item/01-12-2025-who-issues-global-guideline-on-the-use-of-glp-1-medicines-in-treating-obesity', resumen: 'Semaglutida y tirzepatida como primera línea en obesidad (IMC ≥30); tratamiento crónico.' },
@@ -716,14 +716,17 @@ function renderBibliography() {
         { titulo: 'Harrison\'s Principles of Internal Medicine, 21ª ed.', tipo: 'Libro de texto', autores: 'Loscalzo J. et al.', año: '2022', url: 'https://accessmedicine.mhmedical.com/book.aspx?bookID=3095', resumen: 'Texto de referencia mundial en medicina interna. Fisiopatología detallada de todas las patologías GES con enfoque mecanístico.' },
         { titulo: 'Robbins & Cotran — Patología Estructural y Funcional, 10ª ed.', tipo: 'Libro de texto', autores: 'Kumar V., Abbas A., Aster J.', año: '2021', url: 'https://www.elsevier.com/books/robbins-and-cotran-pathologic-basis-of-disease/kumar/978-0-323-53113-9', resumen: 'Referencia esencial de fisiopatología celular y tisular: lesión celular, ERO, inflamación, neoplasia, cicatrización.' },
         { titulo: 'Fisiopatología de la Enfermedad, 8ª ed. (Lange)', tipo: 'Libro de texto', autores: 'Hammer G., McPhee S.', año: '2019', url: 'https://accessmedicine.mhmedical.com/book.aspx?bookID=2744', resumen: 'Texto orientado a clínica: explica mecanismos de enfermedad órgano por órgano. Ideal para estudiantes de Enfermería.' },
-        { titulo: 'Guías GES MINSAL Chile — Decreto 44/2022', tipo: 'Política sanitaria', autores: 'MINSAL Chile', año: '2022', url: 'https://www.minsal.cl/garantias-explicitas-en-salud-ges/', resumen: 'Decreto actualizado GES con 87 patologías garantizadas: acceso, oportunidad, calidad y protección financiera en Chile.' },
-        { titulo: 'AHA/ASA 2021 Stroke Prevention Guideline', tipo: 'Guía clínica', autores: 'American Heart Association/American Stroke Association', año: '2021', url: 'https://www.ahajournals.org/doi/10.1161/STR.0000000000000375', resumen: 'Prevención primaria y secundaria de AVE; manejo de FA, HTA, DM2 y dislipidemia como factores de riesgo.' },
+        { titulo: 'Garantías Explícitas en Salud: 90 problemas de salud', tipo: 'Política sanitaria', autores: 'MINSAL / Superintendencia de Salud', año: '2025', url: 'https://www.superdesalud.gob.cl/tax-temas-de-orientacion/garantias-explicitas-en-salud-ges-1962/', resumen: 'Listado oficial vigente desde diciembre de 2025: acceso, oportunidad, calidad y protección financiera.' },
+        { titulo: 'AHA/ASA 2021 Secondary Stroke Prevention Guideline', tipo: 'Guía clínica', autores: 'American Heart Association/American Stroke Association', año: '2021', url: 'https://www.ahajournals.org/doi/10.1161/STR.0000000000000375', resumen: 'Prevención secundaria del ACV y AIT: manejo de FA, HTA, DM2 y dislipidemia.' },
+        { titulo: 'AHA/ASA 2026 — Early Management of Acute Ischemic Stroke', tipo: 'Guía clínica', autores: 'AHA/ASA', año: '2026', url: 'https://www.ahajournals.org/doi/10.1161/STR.0000000000000513', resumen: 'Tenecteplasa o alteplasa <4.5 h; trombectomía hasta 24 h en casos seleccionados.' },
+        { titulo: 'ACC/AHA 2025 — Acute Coronary Syndromes', tipo: 'Guía clínica', autores: 'ACC/AHA y otras sociedades', año: '2025', url: 'https://www.ahajournals.org/doi/10.1161/CIR.0000000000001309', resumen: 'ICP ≤90 min desde el primer contacto; ticagrelor o prasugrel preferidos; O₂ solo si SpO₂ <90%.' },
+        { titulo: 'HEARTS en Chile — Vía Clínica de Hipertensión Arterial 2.0', tipo: 'Guía nacional', autores: 'MINSAL Chile / OPS', año: '2026', url: 'https://www.minsal.cl/wp-content/uploads/2026/09/HEARTS.pdf', resumen: 'Criterios diagnósticos según riesgo, metas de PA y protocolo de tratamiento escalonado para APS (lámina 21).' },
         { titulo: 'KDIGO 2024 CKD Clinical Practice Guideline', tipo: 'Guía clínica', autores: 'Kidney Disease: Improving Global Outcomes', año: '2024', url: 'https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf', resumen: 'Clasificación ERC por TFG y albuminuria; metas terapéuticas; nefroprotección con IECA, SGLT2i.' },
-        { titulo: 'GOLD 2024 — Global Strategy for COPD', tipo: 'Guía clínica', autores: 'Global Initiative for Chronic Obstructive Lung Disease', año: '2024', url: 'https://goldcopd.org/2024-gold-report/', resumen: 'Clasificación GOLD I-IV; broncodilatación doble como base; grupos ABCD; manejo de exacerbaciones.' },
-        { titulo: 'GINA 2024 — Global Strategy for Asthma', tipo: 'Guía clínica', autores: 'Global Initiative for Asthma', año: '2024', url: 'https://ginasthma.org/2024-gina-report/', resumen: 'Escalera terapéutica actualizada; ICS/formoterol como rescate; biológicos en asma severo.' },
+        { titulo: 'GOLD 2026 — Global Strategy for COPD', tipo: 'Guía clínica', autores: 'Global Initiative for Chronic Obstructive Lung Disease', año: '2026', url: 'https://goldcopd.org/wp-content/uploads/2026/01/GOLD-REPORT-2026-v1.3-8Dec2025_WMV2.pdf', resumen: 'Grupos A, B y E; LABA+LAMA como base en B y E; una exacerbación moderada ya define grupo E.' },
+        { titulo: 'GINA — Global Strategy for Asthma (informe vigente)', tipo: 'Guía clínica', autores: 'Global Initiative for Asthma', año: '2026', url: 'https://ginasthma.org/reports/', resumen: 'ICS-formoterol como rescate preferido en todos los pasos; SABA solo desaconsejado; biológicos en asma grave.' },
         { titulo: 'WHO Cardiovascular Disease Key Facts 2024', tipo: 'Informe OMS', autores: 'World Health Organization', año: '2024', url: 'https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)', resumen: 'ECV: primera causa de muerte mundial (17.9 millones/año). Factores de riesgo modificables y contexto Chile.' },
         { titulo: 'Programa Nacional de Diabetes y ECV — Chile 2023', tipo: 'Guía nacional', autores: 'MINSAL Chile', año: '2023', url: 'https://www.minsal.cl/programa-de-salud-cardiovascular/', resumen: 'Protocolo nacional para DM2, HTA e IC en APS chilena. Metas, seguimiento y derivación.' },
-        { titulo: 'ADA 2025 Standards of Diabetes Care', tipo: 'Guía clínica', autores: 'American Diabetes Association', año: '2025', url: 'https://diabetesjournals.org/care/issue/48/Supplement_1', resumen: 'Estándar de cuidado en DM1 y DM2; fisiopatología, farmacología y manejo de complicaciones.' },
+        { titulo: 'ADA Standards of Care in Diabetes 2026 — Suplemento completo', tipo: 'Guía clínica', autores: 'American Diabetes Association', año: '2026', url: 'https://diabetesjournals.org/care/issue/49/Supplement_1', resumen: 'Estándar de cuidado en DM1 y DM2; fisiopatología, farmacología y manejo de complicaciones.' },
         { titulo: 'European Stroke Journal — Thrombolysis Update 2024', tipo: 'Revisión', autores: 'ESO / European Stroke Organisation', año: '2024', url: 'https://journals.sagepub.com/doi/10.1177/23969873241271096', resumen: 'Ventana extendida para tPA; candidatos a trombectomía mecánica 6-24h; score NIHSS y penumbra.' },
         { titulo: 'Hematología Clínica — Pérez Ruiz et al. 6ª ed.', tipo: 'Libro de texto', autores: 'Pérez Ruiz E., Lemes Castellano A.', año: '2020', url: 'https://www.elsevier.com/books/hematologia-clinica/978-84-9113-399-2', resumen: 'Eritropoyesis, anemias, hemostasia, coagulopatías y hematooncología. Referencia en español para Enfermería.' },
         { titulo: 'ISTH 2021 Guidelines — DIC Diagnosis and Management', tipo: 'Guía clínica', autores: 'International Society on Thrombosis and Haemostasis', año: '2021', url: 'https://pubmed.ncbi.nlm.nih.gov/34216193/', resumen: 'Score diagnóstico CID; anticoagulación, PFC, crioprecipitados; manejo en UCI.' },
@@ -733,7 +736,6 @@ function renderBibliography() {
       grupo: '🫁 Digestivo · AINEs · Vacunas',
       color: '#0d3b2e',
       refs: [
-        { titulo: 'ACG Clinical Guideline: H. pylori Treatment 2024', tipo: 'Guía clínica', autores: 'American College of Gastroenterology', año: '2024', url: 'https://journals.lww.com/ajg/fulltext/2024/09000/acg_clinical_guideline__treatment_of_helicobacter.13.aspx', resumen: 'Cuádruple terapia primera línea con >15–25% resistencia a claritromicina; 14 días; vonoprazan en rescate.' },
         { titulo: 'PPI Deprescribing — Systematic Review 2024', tipo: 'Revisión sistemática', autores: 'PMC / NCBI', año: '2024', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11508458/', resumen: 'Estrategias de discontinuación gradual de IBP; RAM a largo plazo (B12, Mg²⁺, fracturas).' },
         { titulo: 'BNSSG NHS PPI Deprescribing Algorithm 2024', tipo: 'Algoritmo clínico', autores: 'NHS BNSSG ICB', año: '2024', url: 'https://remedy.bnssg.icb.nhs.uk/media/w0glm3vl/bnssg-proton-pump-inhibitor-ppi-de-prescribing-algorithm-update-2024.pdf', resumen: 'Algoritmo paso a paso para suspensión segura de IBP en atención primaria.' },
         { titulo: 'KDIGO 2024 CKD Guideline — NSAID Use', tipo: 'Guía clínica', autores: 'Kidney Disease: Improving Global Outcomes', año: '2024', url: 'https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf', resumen: 'Evitar AINEs con eGFR <30 mL/min; riesgo de progresión de ERC y nefrotoxicidad.' },
@@ -3021,39 +3023,39 @@ const GES_DATA = [
   // ── CARDIOVASCULAR ──────────────────────────────────────────
   {
     id:'ges-hta', sistema:'❤️ Cardiovascular', nombre:'Hipertensión Arterial',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Primario / Secundario',
+    ges:'GES N° 21 · Hipertensión arterial, 15 años y más', nivel:'Primario / Secundario',
     descripcion:'PA sistólica ≥140 mmHg o diastólica ≥90 mmHg en adultos. GES garantiza diagnóstico, tratamiento farmacológico y control periódico.',
     fisio:'Disfunción endotelial, ↑resistencia vascular periférica, activación SRAA/SNS. Complicaciones: IC, ERC, ACV, retinopatía.',
-    farmaco:'IECA/ARA II (primera línea), tiazidas, amlodipino, atenolol. Metas: <130/80 en DM/ERC.',
+    farmaco:'Inicio en APS: losartán 50 mg + amlodipino 5 mg; luego se agrega hidroclorotiazida (Vía Clínica HTA 2.0, MINSAL 2026). Metas: <140/90 con riesgo CV bajo o moderado; <130/80 con riesgo alto o muy alto (ECV, DM2, ERC).',
     enfermeria:'Control adherencia, AMPA, educación DASH, restricción sodio <2 g/día, derivación oportuna.'
   },
   {
     id:'ges-iam', sistema:'❤️ Cardiovascular', nombre:'Infarto Agudo al Miocardio (IAM)',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Urgencia / UCI',
+    ges:'GES N° 5 · Infarto agudo al miocardio', nivel:'Urgencia / UCI',
     descripcion:'Necrosis miocárdica por oclusión coronaria (trombo sobre placa ateromatosa). GES garantiza reperfusión (trombólisis o PCI) dentro de plazos definidos.',
     fisio:'Ruptura placa → trombosis → isquemia → necrosis. Zona de penumbra isquémica: isquemia reversible en primeras horas. Enzimas: CK-MB y Troponina I/T.',
-    farmaco:'AAS + clopidogrel, heparina, βbloqueadores, IECA, estatinas. Alteplase en STEMI si no hay PCI <2h.',
+    farmaco:'AAS + inhibidor P2Y12 (ticagrelor o prasugrel si ICP; clopidogrel si fibrinólisis), anticoagulación, estatina de alta intensidad, βbloqueador, IECA. O₂ solo si SpO₂ <90%. Fibrinólisis en IAMCEST si no se logra ICP en <120 min.',
     enfermeria:'Monitoreo ECG continuo, acceso venoso, O₂ si SatO₂<90%, administrar AAS 300 mg si no contraindicado, preparar para cateterismo.'
   },
   {
     id:'ges-ic', sistema:'❤️ Cardiovascular', nombre:'Insuficiencia Cardíaca (IC)',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Primario / Secundario / Terciario',
-    descripcion:'Incapacidad del corazón de mantener el gasto cardíaco. GES cubre IC sistólica (FE<40%). Más prevalente en >65 años.',
+    ges:'No es GES · Incluida por relevancia clínica', nivel:'Primario / Secundario / Terciario',
+    descripcion:'Incapacidad del corazón de mantener el gasto cardíaco. Se clasifica según FE: reducida (≤40%), levemente reducida (41-49%) y preservada (≥50%). Más prevalente en >65 años.',
     fisio:'↓GC → activación SRAA+SNS → retención Na⁺/H₂O → congestión venosa. IC-FER vs IC-FEP. Clasificación NYHA I-IV.',
     farmaco:'IECA o sacubitrilo-valsartán, βbloqueadores, espironolactona, diuréticos de asa (furosemida), SGLT2 inhibidores.',
     enfermeria:'Control diario de peso (alerta >1 kg/día), balance hídrico, posición semisentada, monitoreo SpO₂ y disnea.'
   },
   {
     id:'ges-fa', sistema:'❤️ Cardiovascular', nombre:'Fibrilación Auricular (FA)',
-    ges:'Desde 2022 · Decreto 44/2022', nivel:'Secundario / Terciario',
-    descripcion:'Arritmia supraventricular más frecuente. GES garantiza diagnóstico, manejo agudo y anticoagulación crónica.',
+    ges:'No es GES · Incluida por relevancia clínica', nivel:'Secundario / Terciario',
+    descripcion:'Arritmia supraventricular más frecuente. Principal riesgo: ACV cardioembólico; la anticoagulación se decide con CHA₂DS₂-VA.',
     fisio:'Actividad eléctrica auricular caótica → pérdida de contracción auricular → estasis sanguínea → riesgo de embolismo. CHADS₂-VASc para estratificación.',
     farmaco:'Anticoagulación: warfarina (INR 2-3) o DOAC (apixabán, rivaroxabán). Control FC: βbloqueadores, diltiazem. Cardioversión: amiodarona.',
     enfermeria:'Monitoreo pulso y ECG, control INR si warfarina, educar sobre signos de sangrado, toma diaria de anticoagulante.'
   },
   {
     id:'ges-tep', sistema:'❤️ Cardiovascular', nombre:'Tromboembolismo Pulmonar (TEP)',
-    ges:'No GES específico · Alta urgencia', nivel:'Urgencia / UCI',
+    ges:'No es GES · Incluida por relevancia clínica', nivel:'Urgencia / UCI',
     descripcion:'Obstrucción arterial pulmonar por trombo (generalmente proveniente de TVP). Alta mortalidad si no se trata a tiempo.',
     fisio:'Obstrucción → ↑presión arteria pulmonar → IC derecha aguda → ↓GC → hipoxemia. Score de Wells y D-dímero para diagnóstico.',
     farmaco:'Heparina no fraccionada EV inmediata, LMWH, anticoagulantes orales a largo plazo. Trombólisis en TEP masivo (rtPA).',
@@ -3062,40 +3064,40 @@ const GES_DATA = [
   // ── RESPIRATORIO ────────────────────────────────────────────
   {
     id:'ges-asma', sistema:'🫁 Respiratorio', nombre:'Asma Bronquial',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'Inflamación crónica de la vía aérea con hiperreactividad bronquial. GES cubre desde los 3 años. Tratamiento paso a paso según GINA.',
+    ges:'GES N° 39 y 61 · Asma: moderada y grave en menores de 15 años; 15 años y más', nivel:'Primario / Secundario',
+    descripcion:'Inflamación crónica de la vía aérea con hiperreactividad bronquial. Tratamiento paso a paso según GINA.',
     fisio:'Inflamación eosinofílica (IgE-mediada) → broncoespasmo, edema, hipersecreción mucosa → obstrucción reversible. Espirometría: patrón obstructivo reversible.',
-    farmaco:'SABA (salbutamol) de rescate. ICS (budesonida, fluticasona) como controlador. ICS/LABA en moderado-severo. Montelukast. Anti-IgE (omalizumab) en severo.',
+    farmaco:'Preferido en ≥12 años: ICS-formoterol en dosis baja como rescate y, según el paso, también de mantención. SABA solo no se recomienda (GINA). Montelukast. Anti-IgE (omalizumab) en severo.',
     enfermeria:'Técnica inhaladora, Peak-Flow, identifica triggers, plan de acción escrito, evitar AAS en sensibles.'
   },
   {
     id:'ges-epoc', sistema:'🫁 Respiratorio', nombre:'EPOC',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Primario / Secundario',
+    ges:'GES N° 38 · EPOC de tratamiento ambulatorio', nivel:'Primario / Secundario',
     descripcion:'Obstrucción crónica del flujo aéreo no totalmente reversible. GES garantiza espirometría diagnóstica y tratamiento. Principal causa: tabaquismo.',
-    fisio:'Inflamación neutrofílica → destrucción alveolar (enfisema) + hipersecreción mucosa (bronquitis crónica) → atrapamiento aéreo, IR tipo I/II. GOLD I-IV.',
-    farmaco:'SABA/SAMA de rescate. LABA + LAMA (doble broncodilatación). ICS en exacerbaciones frecuentes. O₂ crónico si PaO₂<55 mmHg.',
+    fisio:'Inflamación neutrofílica → destrucción alveolar (enfisema) + hipersecreción mucosa (bronquitis crónica) → atrapamiento aéreo, IR tipo I/II. GOLD 1-4 y grupos A, B y E.',
+    farmaco:'SABA/SAMA de rescate. LABA + LAMA (doble broncodilatación) en grupos B y E. Triple con ICS si exacerba y eosinófilos ≥300. O₂ crónico si PaO₂ ≤55 mmHg.',
     enfermeria:'Cese tabáquico urgente, rehabilitación pulmonar, vacunas (influenza anual, neumocócica), técnica inhaladora, oxímetro domiciliario.'
   },
   {
     id:'ges-neumonia', sistema:'🫁 Respiratorio', nombre:'Neumonía del Adulto',
-    ges:'Desde 2007 · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'Infección aguda del parénquima pulmonar. GES garantiza diagnóstico (Rx tórax) y tratamiento ATB dentro de 4 horas en hospitalizados.',
+    ges:'GES N° 20 · Neumonía ambulatoria, 65 años y más', nivel:'Primario / Secundario',
+    descripcion:'Infección aguda del parénquima pulmonar. El GES cubre el manejo ambulatorio en personas de 65 años y más.',
     fisio:'Invasión alveolar → respuesta inflamatoria → exudado alveolar → consolidación → ↓V/Q → hipoxemia. Score PSI/CURB-65 para hospitalización.',
     farmaco:'NAC: amoxicilina o amoxicilina-clavulánico VO. Neumonía grave: cefalosporina 3ª + macrólido. SARM: vancomicina. Hospitalización: vía EV.',
-    enfermeria:'Posición Fowler, O₂ si SpO₂<92%, hidratación EV, control de temperatura, administrar ATB dentro del plazo GES, fisioterapia respiratoria.'
+    enfermeria:'Posición Fowler, O₂ si SpO₂<92%, hidratación EV, control de temperatura, administrar ATB en el horario indicado, fisioterapia respiratoria.'
   },
   // ── ENDOCRINO / METABÓLICO ──────────────────────────────────
   {
     id:'ges-dm2', sistema:'🔬 Endocrino / Metabólico', nombre:'Diabetes Mellitus Tipo 2 (DM2)',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'Trastorno metabólico por resistencia a la insulina y disfunción de célula β. GES cubre >15 años. Meta HbA1c <7%. Más de 1 millón de pacientes en Chile.',
+    ges:'GES N° 7 · Diabetes mellitus tipo 2', nivel:'Primario / Secundario',
+    descripcion:'Trastorno metabólico por resistencia a la insulina y disfunción de célula β. Meta HbA1c <7%. Más de 1 millón de pacientes en Chile.',
     fisio:'RI en músculo/hígado/tejido adiposo → hiperglucemia crónica → glicosilación proteica → daño micro/macrovascular (nefropatía, retinopatía, neuropatía, ACV, IAM).',
-    farmaco:'Metformina (primera línea). iSGLT2 (empagliflozina) y arGLP-1 (semaglutida) con beneficio CV. Insulina en falla oral. Objetivo HbA1c personalizado.',
+    farmaco:'Elección según comorbilidad: iSGLT2 (empagliflozina) y/o arGLP-1 (semaglutida) si hay ECV, IC o ERC; metformina como base frecuente. Insulina si hay déficit o descompensación. Objetivo HbA1c personalizado.',
     enfermeria:'Educación automanejo, pie diabético, automonitoreo de glicemia, inyección insulina, hipoglicemia: 15 g CHO, DAFO.'
   },
   {
     id:'ges-dm1', sistema:'🔬 Endocrino / Metabólico', nombre:'Diabetes Mellitus Tipo 1 (DM1)',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Primario / Secundario / Terciario',
+    ges:'GES N° 6 · Diabetes mellitus tipo 1', nivel:'Primario / Secundario / Terciario',
     descripcion:'Destrucción autoinmune de célula β → déficit absoluto de insulina. GES cubre todos los grupos etarios. Requiere insulinoterapia de por vida.',
     fisio:'Ataque autoinmune mediado por LT CD8 → apoptosis célula β → insulinopenia → CAD si no insulinoterapia. Péptido C indetectable en DM1.',
     farmaco:'Insulinas basales (glargina, detemir) + bolo (lispro, aspártica). Ratio basal:bolo 50:50. Bomba insulina en casos seleccionados.',
@@ -3103,8 +3105,8 @@ const GES_DATA = [
   },
   {
     id:'ges-hipotir', sistema:'🔬 Endocrino / Metabólico', nombre:'Hipotiroidismo',
-    ges:'Desde 2005 (hipotiroides congénito y embarazo) · Decreto 44/2022', nivel:'Primario',
-    descripcion:'Déficit de hormonas tiroideas. GES cubre hipotiroidismo congénito (tamizaje neonatal) e hipotiroidismo en embarazo. Causa más común: Hashimoto.',
+    ges:'GES N° 76 · Hipotiroidismo, 15 años y más', nivel:'Primario',
+    descripcion:'Déficit de hormonas tiroideas. GES cubre a personas de 15 años y más. El congénito se pesquisa con tamizaje neonatal. Causa más común: Hashimoto.',
     fisio:'↓T3/T4 → ↑TSH → ↑TRH. Manifestaciones: bradicardia, intolerancia al frío, constipación, mixedema, bradipsiquia. Coma mixedematoso: emergencia.',
     farmaco:'Levotiroxina (LT4) VO en ayunas. Meta TSH 0.5-2.5 mIU/L en embarazo. Interacción con calcio, hierro, IBP (↓absorción).',
     enfermeria:'Administrar LT4 en ayunas, control TSH semestral, reconocer mixedema (hipotermia, bradipnea, alteración consciencia).'
@@ -3112,15 +3114,15 @@ const GES_DATA = [
   // ── RENAL ───────────────────────────────────────────────────
   {
     id:'ges-erc', sistema:'🫘 Renal / Urológico', nombre:'Enfermedad Renal Crónica (ERC)',
-    ges:'Desde 2010 · Decreto 44/2022', nivel:'Primario / Secundario / Terciario',
-    descripcion:'TFG <60 mL/min/1.73m² o daño renal >3 meses. GES cubre estadios 3b-5 y diálisis. Causas principales en Chile: DM2 e HTA.',
+    ges:'GES N° 1 y 64 · ERC terminal y su prevención secundaria', nivel:'Primario / Secundario / Terciario',
+    descripcion:'TFG <60 mL/min/1.73m² o daño renal >3 meses. GES cubre la etapa terminal (diálisis y trasplante) y su prevención secundaria. Causas principales en Chile: DM2 e HTA.',
     fisio:'Reducción nefronal → hiperfiltración compensadora → esclerosis progresiva → ↓TFG. Consecuencias: anemia (↓EPO), hiperK⁺, acidosis metabólica, HTP secundaria, osteodistrofia.',
     farmaco:'IECA/ARA II (nefroprotección), eritropoyetina recombinante, vitamina D activa, resinas de intercambio iónico (kayexalato), quelantes de fósforo.',
     enfermeria:'Diálisis: cuidado fístula AV, control de peso interdialítico, restricción K⁺/P, balance hídrico, acceso venoso en brazo opuesto a fístula.'
   },
   {
     id:'ges-itu', sistema:'🫘 Renal / Urológico', nombre:'Infección del Tracto Urinario (ITU)',
-    ges:'GES parcial (ITU en embarazo) · Decreto 44/2022', nivel:'Primario',
+    ges:'No es GES · Incluida por relevancia clínica', nivel:'Primario',
     descripcion:'Infección bacteriana del tracto urinario bajo (cistitis) o alto (pielonefritis). Alta prevalencia en mujeres. En embarazo: riesgo de parto prematuro.',
     fisio:'Ascenso bacteriano (E. coli 80%) → inflamación urotélio → disuria, polaquiuria, urgencia. Pielonefritis: fiebre, puñopercusión, bacteriemia posible.',
     farmaco:'Cistitis no complicada: nitrofurantoína o fosfomicina 3 días. Pielonefritis: ciprofloxacino 7 días. Embarazo: amoxicilina-clavulánico o cefalosporinas.',
@@ -3129,15 +3131,15 @@ const GES_DATA = [
   // ── NEUROLÓGICO ─────────────────────────────────────────────
   {
     id:'ges-avei', sistema:'🧠 Neurológico', nombre:'ACV Isquémico (AVE)',
-    ges:'Desde 2013 · Decreto 44/2022', nivel:'Urgencia / Unidad AVC',
-    descripcion:'Déficit neurológico focal por oclusión arterial cerebral. GES garantiza reperfusión con tPA EV <4.5h e ingreso a unidad AVC. Tiempo es cerebro.',
+    ges:'GES N° 37 · ACV isquémico, 15 años y más', nivel:'Urgencia / Unidad AVC',
+    descripcion:'Déficit neurológico focal por oclusión arterial cerebral. La reperfusión es tiempo dependiente: trombólisis EV <4.5h y trombectomía en casos seleccionados. Tiempo es cerebro.',
     fisio:'Trombo/émbolo → isquemia → zona de penumbra (recuperable en horas) → necrosis si no reperfusión. Excitotoxicidad por glutamato. Score NIHSS.',
-    farmaco:'Alteplase 0.9 mg/kg EV dentro de 4.5h (criterios estrictos). Trombectomía mecánica <6-24h en grandes vasos. AAS post-tPA a las 24h.',
+    farmaco:'Tenecteplasa 0.25 mg/kg (máx 25 mg) o alteplasa 0.9 mg/kg (máx 90 mg) EV dentro de 4.5h. Trombectomía hasta 24h en grandes vasos seleccionados. AAS a las 24h de la trombólisis, con imagen de control.',
     enfermeria:'Escala Cincinnati (PFH), activar código AVC, NO baje PA si no >185/110, monitoreo neurovascular cada 15min, glicemia, temperatura.'
   },
   {
     id:'ges-epilepsia', sistema:'🧠 Neurológico', nombre:'Epilepsia',
-    ges:'Desde 2015 · Decreto 44/2022', nivel:'Primario / Secundario',
+    ges:'GES N° 22 y 60 · Epilepsia no refractaria, desde 1 año', nivel:'Primario / Secundario',
     descripcion:'Trastorno caracterizado por ≥2 crisis epilépticas no provocadas. GES garantiza acceso a antiepilépticos y especialista. Afecta ~1% población.',
     fisio:'Hiperactividad neuronal sincrónica → crisis. Tipos: focal (consciencia preservada o alterada), generalizada (ausencia, tónico-clónica, mioclónica). EEG diagnóstico.',
     farmaco:'Fármacos de primera línea: valproato (generalizada), lamotrigina, carbamazepina (focal). Status epilepticus: diacepam/lorazepam EV + fenitoína/levetiracetam.',
@@ -3145,15 +3147,15 @@ const GES_DATA = [
   },
   {
     id:'ges-alzheimer', sistema:'🧠 Neurológico', nombre:'Demencia / Alzheimer',
-    ges:'Desde 2016 · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'Síndrome de deterioro cognitivo progresivo. Alzheimer representa 60-70%. GES garantiza diagnóstico, tratamiento y apoyo al cuidador en >65 años.',
+    ges:'GES N° 85 · Alzheimer y otras demencias', nivel:'Primario / Secundario',
+    descripcion:'Síndrome de deterioro cognitivo progresivo. Alzheimer representa 60-70%. GES garantiza diagnóstico, tratamiento; el apoyo al cuidador es parte del plan.',
     fisio:'Depósitos de Aβ (placas seniles) y proteína Tau hiperfosforilada (ovillos neurofibrilares) → muerte neuronal colinérgica → atrofia hipocampo y corteza.',
-    farmaco:'Inhibidores AChE: donepezilo, rivastigmina (moderada eficacia). Memantina en estadios moderado-grave. Sin tratamiento modificador de enfermedad aprobado actualmente.',
+    farmaco:'Inhibidores AChE: donepezilo, rivastigmina (moderada eficacia). Memantina en estadios moderado-grave. Anticuerpos antiamiloide (lecanemab, donanemab): aprobados en otros países para etapa precoz, con beneficio modesto y riesgo de ARIA.',
     enfermeria:'Seguridad del entorno, rutinas estables, comunicación adaptada, prevención caídas, apoyo familia/cuidador, evaluación MMSE periódica.'
   },
   {
     id:'ges-parkinson', sistema:'🧠 Neurológico', nombre:'Parkinson',
-    ges:'Desde 2016 · Decreto 44/2022', nivel:'Primario / Secundario',
+    ges:'GES N° 62 · Enfermedad de Parkinson', nivel:'Primario / Secundario',
     descripcion:'Trastorno neurodegenerativo con pérdida de neuronas dopaminérgicas en sustancia nigra. GES garantiza tratamiento farmacológico y kinesiología.',
     fisio:'↓Dopamina → desequilibrio DA/Ach en ganglios basales → temblor en reposo (4-6 Hz), rigidez en rueda dentada, bradicinesia, inestabilidad postural. Cuerpos de Lewy (α-sinucleína).',
     farmaco:'Levodopa + carbidopa (más eficaz). Agonistas DA: pramipexol, ropinirol. IMAO-B: selegilina, rasagilina. MAO-B para fases iniciales.',
@@ -3162,23 +3164,23 @@ const GES_DATA = [
   // ── HEMATOLÓGICO / ONCOLÓGICO ───────────────────────────────
   {
     id:'ges-ca-mama', sistema:'🎗️ Oncológico', nombre:'Cáncer de Mama',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Secundario / Terciario',
-    descripcion:'Neoplasia maligna más frecuente en mujeres chilenas. GES garantiza diagnóstico dentro de 15 días y tratamiento dentro de 30 días. Cribado: mamografía 50-69 años.',
+    ges:'GES N° 8 · Cáncer de mama', nivel:'Secundario / Terciario',
+    descripcion:'Neoplasia maligna más frecuente en mujeres chilenas. GES garantiza diagnóstico y tratamiento con plazos definidos. Cribado: mamografía 50-69 años.',
     fisio:'Proliferación descontrolada epitelio ductal/lobulillar. Subtipos moleculares: Luminal A/B (RE+), HER2+, Triple negativo. Metástasis óseas, pulmonares, hepáticas.',
     farmaco:'Según subtipo: cirugía + radioterapia + quimioterapia (AC→T) + hormonoterapia (tamoxifeno, letrozol) + trastuzumab si HER2+. CDK4/6 inhibidores en metastásico.',
     enfermeria:'Manejo PICC/catéter venoso central, cuidado náuseas/mucositis, linfedema post-mastectomía, apoyo emocional, enseñar autoexamen.'
   },
   {
     id:'ges-ca-cervix', sistema:'🎗️ Oncológico', nombre:'Cáncer Cervicouterino',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Secundario / Terciario',
-    descripcion:'Neoplasia maligna del cuello uterino, 99% asociada a VPH. GES garantiza tratamiento dentro de 30 días. Cribado: Papanicolaou cada 3 años (25-64 años).',
+    ges:'GES N° 3 · Cáncer cervicouterino', nivel:'Secundario / Terciario',
+    descripcion:'Neoplasia maligna del cuello uterino, casi siempre asociada a VPH. GES garantiza diagnóstico y tratamiento con plazos definidos. Cribado en mujeres de 25-64 años: Papanicolaou cada 3 años o test de VPH según programa local.',
     fisio:'VPH oncogénico (16, 18) → integración viral → inhibición p53/Rb → transformación maligna epitelio escamoso. Progresión NIC I→II→III→carcinoma invasor (años).',
     farmaco:'Estadios tempranos: cirugía (histerectomía radical). Estadios avanzados: cisplatino + radioterapia concomitante. Vacuna VPH preventiva (Gardasil/Cervarix).',
     enfermeria:'Educación sexual, promover vacunación VPH adolescentes, apoyo psicoemocional, cuidado post-histerectomía, signos de fístula vesicovaginal.'
   },
   {
     id:'ges-ca-colon', sistema:'🎗️ Oncológico', nombre:'Cáncer Colorrectal',
-    ges:'Desde 2010 · Decreto 44/2022', nivel:'Secundario / Terciario',
+    ges:'GES N° 70 · Cáncer colorrectal, 15 años y más', nivel:'Secundario / Terciario',
     descripcion:'Segunda causa de muerte por cáncer en Chile. GES garantiza diagnóstico y tratamiento. Factores de riesgo: dieta occidental, obesidad, tabaco, antecedentes familiares.',
     fisio:'Secuencia adenoma → carcinoma (10-15 años). Mutaciones: APC, KRAS, p53. Metástasis hepáticas y pulmonares frecuentes. Marcador: CEA (seguimiento).',
     farmaco:'Cirugía resectiva (colectomía). QT adyuvante: FOLFOX (5-FU + leucovorín + oxaliplatino). Bevacizumab (anti-VEGF) en metastásico. Cetuximab si KRAS wild-type.',
@@ -3186,15 +3188,15 @@ const GES_DATA = [
   },
   {
     id:'ges-ca-prostata', sistema:'🎗️ Oncológico', nombre:'Cáncer de Próstata',
-    ges:'Desde 2015 · Decreto 44/2022', nivel:'Secundario / Terciario',
-    descripcion:'Neoplasia maligna más frecuente en hombres chilenos. GES garantiza tratamiento dentro de 30 días. Cribado: PSA + tacto rectal >50 años (o >40 en riesgo).',
+    ges:'GES N° 28 · Cáncer de próstata, 15 años y más', nivel:'Secundario / Terciario',
+    descripcion:'Neoplasia maligna más frecuente en hombres chilenos. GES garantiza tratamiento con plazos definidos. Tamizaje con PSA: decisión informada y compartida desde los 50 años (antes si hay riesgo).',
     fisio:'Adenocarcinoma glándula prostática (zona periférica 70%). Score Gleason para gradificación. Metástasis óseas líticas/blásticas. Dependiente de andrógenos.',
     farmaco:'Localizado bajo riesgo: vigilancia activa o prostatectomía radical. Hormono-sensible: LHRH agonistas (leuprolida) + antiandrógenos. Quimio: docetaxel en RCR.',
     enfermeria:'Cuidado post-prostatectomía: incontinencia urinaria (Kegel), disfunción eréctil, complicaciones DVT, manejo catéter vesical, PSA periódico.'
   },
   {
     id:'ges-linfoma', sistema:'🎗️ Oncológico', nombre:'Linfoma (Hodgkin / No Hodgkin)',
-    ges:'Desde 2015 · Decreto 44/2022', nivel:'Terciario',
+    ges:'GES N° 17 · Linfomas, 15 años y más', nivel:'Terciario',
     descripcion:'Neoplasia del tejido linfoide. LH: más frecuente en jóvenes, alta curabilidad. LNH: grupo heterogéneo, distinto pronóstico. GES garantiza tratamiento.',
     fisio:'LH: células de Reed-Sternberg (CD15+/CD30+). LNH: B (DLBCL, folicular) o T. Estadificación Ann Arbor I-IV. B síntomas: fiebre, sudoración nocturna, baja de peso >10%.',
     farmaco:'LH: ABVD (doxorrubicina, bleomicina, vinblastina, dacarbazina). DLBCL: R-CHOP (rituximab + CHOP). Trasplante autólogo en recaída.',
@@ -3203,7 +3205,7 @@ const GES_DATA = [
   // ── DIGESTIVO / HEPÁTICO ─────────────────────────────────────
   {
     id:'ges-cirr', sistema:'🫁 Digestivo / Hepático', nombre:'Cirrosis Hepática y DHC',
-    ges:'No GES específico · Alto impacto', nivel:'Secundario / Terciario',
+    ges:'GES N° 88 · Tratamiento farmacológico tras el alta por cirrosis', nivel:'Secundario / Terciario',
     descripcion:'Fibrosis hepática difusa con nódulos regenerativos. En Chile: causa principal es alcohol. Complicaciones: ascitis, encefalopatía, HTP, HDA variceal.',
     fisio:'Necrosis hepatocitaria → fibrosis → ↑resistencia portal → HTP (>12 mmHg) → várices esofágicas + circulación hiperdinámica. Child-Pugh y MELD para pronóstico.',
     farmaco:'Propranolol (profilaxis variceal), furosemida + espironolactona (ascitis), rifaximina + lactulosa (EH), norfloxacino (PBE). Trasplante hepático en estadios terminales.',
@@ -3211,7 +3213,7 @@ const GES_DATA = [
   },
   {
     id:'ges-hepatitisb', sistema:'🫁 Digestivo / Hepático', nombre:'Hepatitis B Crónica',
-    ges:'Desde 2015 · Decreto 44/2022', nivel:'Secundario / Terciario',
+    ges:'GES N° 68 · Hepatitis crónica por virus B', nivel:'Secundario / Terciario',
     descripcion:'Infección crónica por VHB (>6 meses). GES garantiza diagnóstico y tratamiento antiviral. Riesgo de cirrosis y CHC. Vacuna VHB en Programa Nacional.',
     fisio:'VHB (ADN) → hepatocito → respuesta inmune → inflamación crónica → fibrosis. Marcadores: HBsAg, Anti-HBc, HBeAg, carga viral. Reactivación en inmunosuprimidos.',
     farmaco:'Tenofovir o entecavir (análogos nucleosídicos/nucleotídicos). INF pegilado en casos seleccionados. Meta: carga viral indetectable.',
@@ -3219,7 +3221,7 @@ const GES_DATA = [
   },
   {
     id:'ges-hepatitisc', sistema:'🫁 Digestivo / Hepático', nombre:'Hepatitis C Crónica',
-    ges:'Desde 2019 · Decreto 44/2022', nivel:'Secundario / Terciario',
+    ges:'GES N° 69 · Hepatitis crónica por virus C', nivel:'Secundario / Terciario',
     descripcion:'Infección crónica por VHC (ARN). 80% cronifica. GES garantiza tratamiento con antivirales de acción directa (DAA). Riesgo de cirrosis y CHC.',
     fisio:'VHC → inflamación crónica portal y lobulillar → fibrosis progresiva (Metavir F0-F4). Sin vacuna disponible. Genotipo 1a/1b más frecuente en Chile.',
     farmaco:'DAA: sofosbuvir/ledipasvir o glecaprevir/pibrentasvir. Tasa de curación >95%. Sin interferón en nuevos esquemas. Duración 8-12 semanas.',
@@ -3228,24 +3230,24 @@ const GES_DATA = [
   // ── MUSCULOESQUELÉTICO ──────────────────────────────────────
   {
     id:'ges-ar', sistema:'🦴 Musculoesquelético', nombre:'Artritis Reumatoide (AR)',
-    ges:'Desde 2007 · Decreto 44/2022', nivel:'Secundario / Terciario',
-    descripcion:'Enfermedad autoinmune sistémica con artritis simétrica periférica. GES garantiza diagnóstico temprano y tratamiento con DMARDs dentro de 45 días.',
+    ges:'GES N° 52 · Artritis reumatoide', nivel:'Secundario / Terciario',
+    descripcion:'Enfermedad autoinmune sistémica con artritis simétrica periférica. GES garantiza diagnóstico temprano y tratamiento con FARME (DMARDs).',
     fisio:'Autoimmunidad (anti-CCP, FR) → sinovitis → pannus → destrucción cartílago/hueso. Criterios ACR/EULAR 2010. DAS28 para actividad. Manifestaciones extrarticulares: nódulos, vasculitis.',
     farmaco:'Metotrexato (primera línea), cloroquina, leflunomida. Biológicos (anti-TNF: etanercept, adalimumab; anti-IL6: tocilizumab) en falla DMARD. JAK inhibidores: baricitinib.',
     enfermeria:'Administrar metotrexato 1 vez/semana (no diario → toxicidad fatal), suplementar ácido fólico, protección solar (cloroquina), signos de infección en biológicos.'
   },
   {
     id:'ges-osteoporosis', sistema:'🦴 Musculoesquelético', nombre:'Osteoporosis y Fractura de Cadera',
-    ges:'Desde 2007 (fractura cadera) · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'Reducción de masa ósea y deterioro de microarquitectura → fragilidad. GES cubre fractura cadera >65 años. DMO: T-score ≤-2.5. Fractura de cadera: alta mortalidad a 1 año.',
+    ges:'No es GES · Incluida por relevancia clínica', nivel:'Primario / Secundario',
+    descripcion:'Reducción de masa ósea y deterioro de microarquitectura → fragilidad. DMO: T-score ≤-2.5. Fractura de cadera: alta mortalidad a 1 año.',
     fisio:'Desequilibrio osteoblastos/osteoclastos → pérdida ósea. Posmenopausia: ↓estrógenos → ↑RANKL → ↑resorción. FRAX para riesgo de fractura a 10 años.',
     farmaco:'Bisfosfonatos: alendronato (semanal), zolendronato (anual EV). Denosumab (anti-RANKL). Teriparatida (anabólico). Calcio 1000-1200 mg + Vitamina D 800-1000 UI/día.',
     enfermeria:'Prevención caídas (ambiente, calzado, visión), administrar bisfosfonatos con vaso lleno de agua en ayunas, permanecer 30 min en pie, reconocer osteonecrosis mandibular.'
   },
   {
     id:'ges-artrosis', sistema:'🦴 Musculoesquelético', nombre:'Artrosis de Cadera y Rodilla',
-    ges:'Desde 2009 · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'Degeneración articular por pérdida de cartílago. GES garantiza cirugía de reemplazo articular en casos indicados. Segunda causa de discapacidad en adultos mayores.',
+    ges:'GES N° 12 y 41 · Endoprótesis de cadera ≥65 años; tratamiento médico ≥55 años', nivel:'Primario / Secundario',
+    descripcion:'Degeneración articular por pérdida de cartílago. GES cubre endoprótesis de cadera (≥65 años con limitación severa) y tratamiento médico de artrosis leve o moderada (≥55 años). Segunda causa de discapacidad en adultos mayores.',
     fisio:'Desequilibrio síntesis/degradación cartílago (metaloproteasas) → exposición hueso subcondral → osteofitos → inflamación sinovial reactiva. Kellgren-Lawrence I-IV.',
     farmaco:'Paracetamol (primera línea). AINEs tópicos/sistémicos (GI corto plazo). Infiltración intraarticular: corticoides o ácido hialurónico. Duloxetina en dolor crónico.',
     enfermeria:'Ejercicio aeróbico en agua, reducción de peso (↓carga articular), calor local, bastón si asimetría, cuidado post-artroplastia (TVP, luxación protésica).'
@@ -3253,7 +3255,7 @@ const GES_DATA = [
   // ── INFECCIOSAS ──────────────────────────────────────────────
   {
     id:'ges-vih', sistema:'🦠 Infecciosas', nombre:'VIH / SIDA',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Secundario / Terciario',
+    ges:'GES N° 18 · VIH/SIDA', nivel:'Secundario / Terciario',
     descripcion:'Infección por VIH con destrucción progresiva de LT CD4. GES garantiza TARV gratuito para todos los diagnósticos confirmados y manejo de infecciones oportunistas.',
     fisio:'VIH (retrovirus) → tropismo CD4 → replicación → ↓CD4 → SIDA (<200 cel/μL) → infecciones oportunistas (PCP, toxoplasma, CMV, MAC) y neoplasias (sarcoma Kaposi, LNH).',
     farmaco:'TARV: 2 INTI + 1 InInt (bictegravir/FTC/TAF preferido). Meta: carga viral indetectable <50 cop/mL. PrEP: emtricitabina/tenofovir en alto riesgo.',
@@ -3261,8 +3263,8 @@ const GES_DATA = [
   },
   {
     id:'ges-tbc', sistema:'🦠 Infecciosas', nombre:'Tuberculosis (TBC)',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'Infección por Mycobacterium tuberculosis. Notificación obligatoria. GES garantiza diagnóstico bacteriológico (BK + cultivo) y tratamiento DOTS/TAES gratuito.',
+    ges:'No es GES · Cubierta por el Programa Nacional de Tuberculosis', nivel:'Primario / Secundario',
+    descripcion:'Infección por Mycobacterium tuberculosis. Notificación obligatoria. No es GES: el Programa Nacional entrega diagnóstico (prueba molecular rápida, baciloscopía, cultivo) y tratamiento supervisado gratuitos.',
     fisio:'M. tuberculosis → fagocitado pero sobrevive en macrófago → granuloma caseoso → reactivación en inmunosupresión. PPD/IGRA detecta infección latente (no enfermedad activa).',
     farmaco:'Primera fase (2 meses): HRZE (isoniacida, rifampicina, pirazinamida, etambutol). Continuación (4 meses): HR. Resistente: amikacina, linezolid, bedaquilina.',
     enfermeria:'Aislamiento respiratorio + mascarilla N95, DOTS (tratamiento supervisado), control de contactos, pesquisar hepatotoxicidad (isoniacida+rifampicina), PPD de contactos.'
@@ -3270,7 +3272,7 @@ const GES_DATA = [
   // ── SALUD MENTAL ─────────────────────────────────────────────
   {
     id:'ges-depresion', sistema:'🧩 Salud Mental', nombre:'Depresión',
-    ges:'Desde 2006 · Decreto 44/2022', nivel:'Primario / Secundario',
+    ges:'GES N° 34 y 89 · Depresión, 15 años y más; grave en menores de 15', nivel:'Primario / Secundario',
     descripcion:'Trastorno del estado de ánimo con tristeza persistente ≥2 semanas + síntomas neurovegetativos. GES garantiza tratamiento en APS. Causa líder de discapacidad en Chile.',
     fisio:'↓monoaminas (serotonina, noradrenalina, dopamina) en sistema límbico. Hiperactividad eje HHA → hipercortisolemia. Reducción volumen hipocampal en crónico. HAMD-17 o PHQ-9.',
     farmaco:'ISRS (sertralina 50-200 mg, escitalopram) como primera línea. IRSN: venlafaxina (ansiedad comórbida). TCA: amitriptilina (dolor crónico). Litio en bipolar.',
@@ -3278,7 +3280,7 @@ const GES_DATA = [
   },
   {
     id:'ges-esquizo', sistema:'🧩 Salud Mental', nombre:'Esquizofrenia',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Secundario / Terciario',
+    ges:'GES N° 15 · Esquizofrenia', nivel:'Secundario / Terciario',
     descripcion:'Trastorno psicótico crónico con síntomas positivos (alucinaciones, delirios) y negativos (abulia, alogia). GES garantiza tratamiento farmacológico y psicosocial.',
     fisio:'Hiperdopaminergia en vía mesolímbica (síntomas positivos) + hipodopaminergia en vía mesocortical (síntomas negativos). Reducción volumen hipocampo/prefrontal.',
     farmaco:'Antipsicóticos típicos: haloperidol, clorpromazina. Atípicos (preferidos): clozapina (refractario), risperidona, olanzapina, quetiapina. Depot mensual para adherencia.',
@@ -3286,8 +3288,8 @@ const GES_DATA = [
   },
   {
     id:'ges-consumo', sistema:'🧩 Salud Mental', nombre:'Consumo Perjudicial de Alcohol/Drogas',
-    ges:'Desde 2013 · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'GES garantiza tratamiento ambulatorio para consumo perjudicial y dependencia de alcohol y drogas en adolescentes y adultos.',
+    ges:'GES N° 53 · Consumo de riesgo bajo a moderado, menores de 20 años', nivel:'Primario / Secundario',
+    descripcion:'GES garantiza tratamiento ambulatorio para consumo perjudicial y dependencia de riesgo bajo a moderado de alcohol y drogas en menores de 20 años.',
     fisio:'Activación sistema de recompensa (núcleo accumbens, DA) → tolerancia → dependencia → síndrome abstinencia. Wernicke-Korsakoff: déficit tiamina por alcoholismo crónico.',
     farmaco:'Alcohol: diazepam en abstinencia (CIWA), tiamina EV/IM, naltrexona o acamprosato en mantenimiento. Opioides: buprenorfina/naloxona (sustitutivo). Cocaína: no aprobado.',
     enfermeria:'Escala CIWA para monitoreo abstinencia alcohólica, tiamina ANTES de glucosa en sospecha de Wernicke, apoyo motivacional, no juzgar, derivación a programa.'
@@ -3295,15 +3297,15 @@ const GES_DATA = [
   // ── MATERNO-INFANTIL ─────────────────────────────────────────
   {
     id:'ges-prematuro', sistema:'👶 Materno-Infantil', nombre:'Prematuridad (<32 semanas)',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Terciario (UCI Neonatal)',
-    descripcion:'Nacimiento antes de las 32 semanas de gestación. GES garantiza atención en UCI neonatal, corticoides antenatales y surfactante. Principal causa de mortalidad infantil.',
+    ges:'GES N° 24 y 40 · Prevención del parto prematuro; dificultad respiratoria del recién nacido', nivel:'Terciario (UCI Neonatal)',
+    descripcion:'Nacimiento antes de las 32 semanas de gestación. GES cubre la prevención del parto prematuro y el síndrome de dificultad respiratoria del recién nacido. Principal causa de mortalidad infantil.',
     fisio:'Inmadurez pulmonar: déficit surfactante → síndrome distrés respiratorio neonatal (SDR). Hemorragia intraventricular, enterocolitis necrotizante, retinopatía del prematuro (ROP).',
     farmaco:'Corticoides antenatales: betametasona IM 2 dosis (reducen SDR 40%). Surfactante exógeno (beractant, poractant) intratraqueal. Cafeína (apnea del prematuro). Indometacina (DAP).',
     enfermeria:'UCIN: posición canguro, control temperatura, monitoreo SpO₂, nutrición parenteral, manejo incubadora, prevenir infecciones nosocomiales, apoyo a padres.'
   },
   {
     id:'ges-rop', sistema:'👶 Materno-Infantil', nombre:'Retinopatía del Prematuro (ROP)',
-    ges:'Desde 2005 · Decreto 44/2022', nivel:'Terciario',
+    ges:'GES N° 57 · Retinopatía del prematuro', nivel:'Terciario',
     descripcion:'Proliferación anormal de vasos retinianos en prematuros <32 sem o <1500 g. GES garantiza cribado y tratamiento con láser o anti-VEGF antes de progresión a ceguera.',
     fisio:'Hiperóxia → supresión VEGF → detención vascularización → hipoxia relativa → ↑VEGF → proliferación vascular anormal → posible desprendimiento retina.',
     farmaco:'Anti-VEGF intravítreo: bevacizumab o ranibizumab (preferido actualmente). Fotocoagulación láser en estadios avanzados. Cirugía (vitrectomía) en desprendimiento.',
@@ -3311,8 +3313,8 @@ const GES_DATA = [
   },
   {
     id:'ges-embarazo', sistema:'👶 Materno-Infantil', nombre:'Embarazo, Parto y Puerperio',
-    ges:'Programa PADB + GES · Decreto 44/2022', nivel:'Primario / Secundario',
-    descripcion:'GES garantiza control prenatal desde primer trimestre, parto institucional, puerperio y planificación familiar. Chile tiene alta cobertura de parto hospitalario (>99%).',
+    ges:'GES N° 24, 54 y 66 · Parto prematuro, analgesia del parto y salud oral en la gestación', nivel:'Primario / Secundario',
+    descripcion:'El control prenatal, parto y puerperio se cubren por programas ministeriales; el GES agrega prevención del parto prematuro, analgesia del parto y salud oral. Chile tiene alta cobertura de parto hospitalario (>99%).',
     fisio:'Adaptaciones fisiológicas: ↑GC 40%, ↓RVP, anemia dilucional, hipercoagulabilidad, ↓TFG (↑GFR). Complicaciones: preeclampsia, DPPNI, RPM, DPP, HPP.',
     farmaco:'Ácido fólico periconcepcional (previene DTN), hierro en anemia, labetalol/nifedipino en HTA. Sulfato de Mg en preeclampsia grave (anticonvulsivante). Oxitocina en HPP.',
     enfermeria:'PARTOGRAMA OMS, 3 demoras en emergencias obstétricas, manejo activo 3ª etapa del parto (oxitocina + tracción controlada del cordón), vigilancia HPP primeras 2h.'
@@ -3320,15 +3322,15 @@ const GES_DATA = [
   // ── URGENCIA / CRÍTICO ───────────────────────────────────────
   {
     id:'ges-sepsis', sistema:'🚨 Crítico / Urgencia', nombre:'Sepsis y Shock Séptico',
-    ges:'No GES específico · Alta mortalidad', nivel:'UCI',
+    ges:'No es GES · Incluida por relevancia clínica', nivel:'UCI',
     descripcion:'Sepsis: disfunción orgánica amenazante por infección. Shock séptico: sepsis + hipotensión refractaria. Mortalidad 30-50% en shock. Bundle "1 hora" de Surviving Sepsis.',
-    fisio:'Infección → respuesta inflamatoria sistémica → disfunción endotelial → coagulopatía → fallo multiorgánico. qSOFA ≥2: sospechar sepsis. SOFA >2: definición diagnóstica.',
-    farmaco:'ATB EV de amplio espectro dentro 1h (piperacilina-tazobactam + vancomicina empírico). Norepinefrina primera línea vasopresora. Corticoides si shock refractario. Vitamina C+Tiamina (experimental).',
-    enfermeria:'Bundle 1h: hemocultivos → lactato → ATB → 30 mL/kg SF EV. Control temperatura, monitoreo horario diuresis, PAM ≥65 mmHg, escala SOFA diaria.'
+    fisio:'Infección → respuesta inflamatoria sistémica → disfunción endotelial → coagulopatía → fallo multiorgánico. No usar qSOFA como único tamizaje (preferir NEWS2 u otro). Aumento de SOFA ≥2: definición.',
+    farmaco:'ATB EV de amplio espectro según foco: en la 1ª hora si hay shock o sepsis probable. Norepinefrina primera línea vasopresora. Hidrocortisona si persiste el requerimiento de vasopresor.',
+    enfermeria:'Prioridades: lactato → hemocultivos → ATB → cristaloides ≥30 mL/kg en 3h. Control temperatura, monitoreo horario diuresis, PAM ≥65 mmHg, escala SOFA diaria.'
   },
   {
     id:'ges-trauma', sistema:'🚨 Crítico / Urgencia', nombre:'Gran Quemado',
-    ges:'Desde 2007 · Decreto 44/2022', nivel:'Terciario (Unidad Quemados)',
+    ges:'GES N° 55 · Gran quemado', nivel:'Terciario (Unidad Quemados)',
     descripcion:'GES garantiza atención especializada en quemados graves (>20% SCQ o quemaduras especiales). Chile tiene red de Centros de Quemados distribuidos regionalmente.',
     fisio:'Destrucción barrera cutánea → pérdida fluidos masiva → hipovolemia → shock → respuesta inflamatoria sistémica. Regla de los 9 (Wallace) para SCQ. Profundidad: I, IIA, IIB, III.',
     farmaco:'Fórmula de Parkland: 4 mL/kg/% SCQ en 24h (primer 50% en 8h post-quemadura). Morfina EV para dolor. ATB solo en infección documentada. Escarotomía si circunferencial.',
@@ -3348,7 +3350,7 @@ function renderGESAnexo(area) {
     <div class="calc-card">
       <h3>🇨🇱 Patologías GES — Garantías Explícitas de Salud</h3>
       <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px">
-        Decreto 44/2022 MINSAL · ${GES_DATA.length} patologías con relevancia para Fisiopatología ENF UDP · Haz clic en cualquier patología para ver descripción, fisiopatología, farmacología y rol de enfermería.
+        El GES vigente cubre 90 problemas de salud (decreto en vigor desde diciembre de 2025). Aquí hay ${GES_DATA.length} fichas útiles para Fisiopatología, y cada una indica si es GES · Haz clic en cualquiera para ver descripción, fisiopatología, farmacología y rol de enfermería.
       </p>
       <div class="ges-grid-v5"><div class="ges-side-card"><h4>GES Chile</h4><p style="font-size:12px;color:var(--text-muted);line-height:1.55">Resumen docente del sistema GES. Las garantías legales son Acceso, Oportunidad, Protección financiera y Calidad.</p><div class="ges-mini-grid"><div class="ges-mini"><strong>Acceso</strong><span>Ingreso a prestaciones definidas.</span></div><div class="ges-mini"><strong>Oportunidad</strong><span>Plazos máximos definidos por problema.</span></div><div class="ges-mini"><strong>Protección financiera</strong><span>Copago regulado.</span></div><div class="ges-mini"><strong>Calidad</strong><span>Red y estándares exigibles.</span></div></div></div><div class="ges-side-card"><h4>Ley Ricarte Soto</h4><p style="font-size:12px;color:var(--text-muted);line-height:1.55">Protección financiera para diagnósticos y tratamientos de alto costo definidos por decreto. Útil para que el estudiante identifique implicancias, continuidad y rol de enfermería.</p><div class="ricarte-chip-row"><span class="ricarte-chip">Alto costo</span><span class="ricarte-chip">Cobertura financiera</span><span class="ricarte-chip">Continuidad</span><span class="ricarte-chip">Farmacovigilancia</span></div><div style="margin-top:12px"><button class="legacy-chip-btn" onclick="switchCDSSMode('ricarte', document.querySelectorAll('.cdss-mode')[7])">Abrir Ley Ricarte Soto</button></div></div></div><div style="display:flex;gap:8px;margin-bottom:16px;align-items:center">
         <input type="text" id="ges-search" placeholder="🔍  Buscar patología..." oninput="filterGES(this.value)"
@@ -3402,7 +3404,7 @@ function renderGESAnexo(area) {
       </div>
     </div>
     <div style="font-size:11px;color:var(--text-muted);margin-top:10px;padding:8px 12px;background:#f8fafc;border-radius:8px;border:1px solid var(--border)">
-      ⚠️ Información con fines académicos basada en Decreto GES 44/2022 MINSAL Chile. Verificar vigencia en <strong>minsal.cl</strong>. No reemplaza protocolos institucionales.
+      ⚠️ Información con fines académicos basada en el listado GES vigente (90 problemas de salud). Verificar vigencia en <strong>minsal.cl</strong>. No reemplaza protocolos institucionales.
     </div>`;
 
   area.innerHTML = html;

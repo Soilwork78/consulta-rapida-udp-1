@@ -56,7 +56,7 @@ const INTERACTION_DB = [
   {drugA:'metformina', drugB:'medio de contraste yodado', severity:'critical',
    mechanism:'Contraste puede causar IRA → acumulación metformina',
    clinicalEffect:'Acidosis láctica potencialmente mortal',
-   recommendation:'Suspender metformina 48h antes y después del contraste. Verificar creatinina'},
+   recommendation:'Con AKI, VFG <30 o contraste intraarterial: suspender al momento del examen y por 48h, y reiniciar con función renal estable. Con VFG ≥30 y contraste IV no suele requerirse. Prima el protocolo local'},
   {drugA:'insulina', drugB:'propranolol', severity:'major',
    mechanism:'Betabloqueantes enmascaran síntomas de hipoglicemia',
    clinicalEffect:'Hipoglicemia inadvertida (oculta taquicardia y temblor)',
@@ -320,11 +320,11 @@ const INTERACTION_DB = [
 // ─── ALERGIAS CRUZADAS ─────────────────────────────────────
 const CROSS_REACTIVITY = [
   {group:'penicilinas', members:['amoxicilina','ampicilina','penicilina','piperacilina','cloxacilina'],
-   crossWith:['cefalosporinas de 1° generación'], risk:'5-10%'},
+   crossWith:['cefalosporinas de 1° generación'], risk:'~2% (mayor si comparten cadena lateral: cefalexina/cefadroxilo con ampicilina/amoxicilina)'},
   {group:'cefalosporinas', members:['cefazolina','cefadroxilo','cefalexina','ceftriaxona','cefotaxima','ceftazidima'],
    crossWith:['penicilinas'], risk:'1-2%'},
   {group:'sulfonamidas', members:['sulfametoxazol','trimetoprim-sulfametoxazol','cotrimoxazol'],
-   crossWith:['furosemida','tiazidas','sulfonilureas'], risk:'Bajo pero documentado'},
+   crossWith:['furosemida','tiazidas','sulfonilureas'], risk:'Muy bajo (no antibióticas)'},
   {group:'AINEs', members:['aspirina','ibuprofeno','naproxeno','diclofenaco','ketorolaco','piroxicam'],
    crossWith:['otros AINEs'], risk:'Variable, mayor con misma clase'},
 ];
@@ -444,7 +444,7 @@ const DOSE_RULES = {
   },
   'enoxaparina': {
     _category: 'anticoagulantes_antiplaquetarios',
-    sc: {weightBased:true, minPerKg:1.0, maxPerKg:1.5, absoluteMax:150, typicalMin:40, typicalMax:120, unit:'mg',
+    sc: {weightBased:true, minPerKg:0.4, maxPerKg:1.5, absoluteMax:150, typicalMin:40, typicalMax:120, unit:'mg',
          renalAdjusted:true, ageAdjusted:false,
          getRenalAdjustedMax: (egfr) => egfr < 30 ? 1.0 : 1.5,
          notes:'En IRC (eGFR<30): 1mg/kg/día. Monitorizar anti-Xa si disponible'}
@@ -480,7 +480,7 @@ const DOSE_RULES = {
   },
   'nitroglicerina': {
     _category: 'cardiovascular_otros',
-    iv: {weightBased:true, minPerKg:0.5, maxPerKg:5, absoluteMax:400, typicalMin:5, typicalMax:200, unit:'mcg/min',
+    iv: {weightBased:false, absoluteMax:400, typicalMin:5, typicalMax:200, unit:'mcg/min',
          renalAdjusted:false, ageAdjusted:false,
          notes:'Titular según PA y dolor. Proteger de la luz. Tolerancia con uso >24h continuo'},
     sl: {weightBased:false, absoluteMax:1.2, typicalMin:0.4, typicalMax:0.8, unit:'mg',
@@ -580,7 +580,7 @@ const DOSE_RULES = {
          notes:'Antiinflamatorio potente. 30x más potente que hidrocortisona. Vigilar glicemia e infecciones'},
     oral: {weightBased:false, absoluteMax:40, typicalMin:0.5, typicalMax:8, unit:'mg',
            renalAdjusted:false, ageAdjusted:false,
-           notes:'Dosis varía según indicación. En EPOC exacerbado: 40 mg/día x 5 días'}
+           notes:'Dosis varía según indicación. No confundir con prednisona: 40 mg/día x 5 días en EPOC exacerbado es dosis de PREDNISONA (6 mg de dexametasona ≈ 40 mg de prednisona)'}
   },
   'hidrocortisona': {
     _category: 'corticoides',
@@ -699,10 +699,10 @@ const DOSE_RULES = {
   // ─── ELECTROLITOS / OTROS ───
   'potasio cloruro': {
     _category: 'electrolitos_fluidos',
-    iv: {weightBased:false, absoluteMax:40, typicalMin:10, typicalMax:20, unit:'mEq/h',
+    iv: {weightBased:false, absoluteMax:20, typicalMin:5, typicalMax:10, unit:'mEq/h',
          renalAdjusted:true, ageAdjusted:false,
          getRenalAdjustedMax: (egfr) => egfr < 30 ? 10 : 20,
-         notes:'NUNCA en bolo directo (riesgo arritmia letal). Máx 40 mEq/h con monitoreo cardíaco. Diluir adecuadamente. Vigilar K+ sérico'},
+         notes:'NUNCA en bolo directo (riesgo arritmia letal). Periférica: máx 10 mEq/h y 40 mEq/L. Central: hasta 20 mEq/h con monitoreo ECG (más, solo en UCI por indicación médica). Diluir adecuadamente. Vigilar K+ sérico'},
     oral: {weightBased:false, absoluteMax:100, typicalMin:8, typicalMax:40, unit:'mEq',
            renalAdjusted:true, ageAdjusted:false,
            getRenalAdjustedMax: (egfr) => egfr < 30 ? 20 : 40,
@@ -746,13 +746,13 @@ const DOSE_RULES = {
     _category: 'anticoagulantes_antiplaquetarios',
     oral: {weightBased:false, absoluteMax:500, typicalMin:100, typicalMax:325, unit:'mg',
            renalAdjusted:false, ageAdjusted:false,
-           notes:'IAM: masticar 500 mg stat. Mantención 100 mg/día. Antiagregante de primera línea GES'}
+           notes:'SCA: carga masticada de 150-325 mg, según protocolo local (guía GES: hasta 500 mg). Mantención 100 mg/día. Antiagregante de primera línea GES'}
   },
   'alteplasa': {
     _category: 'anticoagulantes_antiplaquetarios',
     iv: {weightBased:true, minPerKg:0.6, maxPerKg:0.9, absoluteMax:90, typicalMin:50, typicalMax:90, unit:'mg',
          renalAdjusted:false, ageAdjusted:false,
-         notes:'ACV isquémico: 0.9 mg/kg (10% bolo, 90% en 60 min). Ventana 4.5h. IAM: protocolo acelerado. TEP masivo: 100 mg en 2h'}
+         notes:'ACV isquémico: 0.9 mg/kg, máx 90 mg (10% bolo, 90% en 60 min). Ventana 4.5h. Alternativa equivalente: tenecteplasa 0.25 mg/kg en bolo, máx 25 mg. IAM: protocolo acelerado. TEP masivo: 100 mg en 2h'}
   },
   'carvedilol': {
     _category: 'cardiovascular_antihipertensivos',
@@ -777,7 +777,7 @@ const DOSE_RULES = {
     _category: 'antidotos_emergencia',
     iv: {weightBased:true, minPerKg:0.05, maxPerKg:2, absoluteMax:140, typicalMin:4, typicalMax:30, unit:'mcg/min',
          renalAdjusted:false, ageAdjusted:false,
-         notes:'Shock séptico 1ª línea: 0.05-2 mcg/kg/min. Vía central obligatoria (necrosis si extravasa). Titular según PAM ≥65'}
+         notes:'Shock séptico 1ª línea: 0.05-2 mcg/kg/min. Vía central de preferencia; puede iniciarse por vía periférica proximal y vigilada mientras se instala (necrosis si extravasa). Titular según PAM ≥65'}
   },
   'isosorbide dinitrato': {
     _category: 'cardiovascular_otros',
@@ -802,7 +802,7 @@ const DOSE_RULES = {
     _category: 'antidotos_emergencia',
     iv: {weightBased:true, minPerKg:10, maxPerKg:15, absoluteMax:1000, typicalMin:500, typicalMax:1000, unit:'mg',
          renalAdjusted:true, ageAdjusted:false,
-         getRenalAdjustedMax: (egfr) => egfr < 30 ? 500 : 1000,
+         renalAbsolute:true, getRenalAdjustedMax: (egfr) => egfr < 30 ? 500 : 1000,
          notes:'Hemorragia aguda/politrauma: 1 g en 10 min + 1 g en 8h (protocolo CRASH-2). ACV hemorrágico en estudio'}
   },
   'nimodipino': {
@@ -936,11 +936,11 @@ const DOSE_RULES = {
     _category: 'anticonvulsivantes',
     iv: {weightBased:true, minPerKg:20, maxPerKg:60, absoluteMax:4500, typicalMin:500, typicalMax:1500, unit:'mg',
          renalAdjusted:true, ageAdjusted:false,
-         getRenalAdjustedMax: (egfr) => egfr < 30 ? 500 : egfr < 50 ? 750 : 1500,
+         renalAbsolute:true, getRenalAdjustedMax: (egfr) => egfr < 30 ? 500 : egfr < 50 ? 750 : 1500,
          notes:'Carga: 20-60 mg/kg. Mantención: 500-1500 mg c/12h. Menos interacciones que fenitoína. Ajustar en ERC'},
     oral: {weightBased:false, absoluteMax:3000, typicalMin:250, typicalMax:1500, unit:'mg',
            renalAdjusted:true, ageAdjusted:false,
-           getRenalAdjustedMax: (egfr) => egfr < 30 ? 500 : egfr < 50 ? 750 : 1500,
+           renalAbsolute:true, getRenalAdjustedMax: (egfr) => egfr < 30 ? 500 : egfr < 50 ? 750 : 1500,
            notes:'250-1500 mg c/12h. Titular lento. RAM: irritabilidad, somnolencia. Seguro en DHC'}
   },
   'ácido valproico': {
@@ -982,7 +982,7 @@ const DOSE_RULES = {
     _category: 'antibioticos',
     iv: {weightBased:true, minPerKg:3, maxPerKg:12, absoluteMax:800, typicalMin:200, typicalMax:400, unit:'mg',
          renalAdjusted:true, ageAdjusted:false,
-         getRenalAdjustedMax: (egfr) => egfr < 50 ? 200 : 400,
+         renalAbsolute:true, getRenalAdjustedMax: (egfr) => egfr < 50 ? 200 : 400,
          notes:'Candidemia: 400-800 mg/día. Candidiasis mucosa: 200 mg/día. Ajustar en ERC. Inhibe CYP2C9/3A4 (muchas interacciones)'},
     oral: {weightBased:false, absoluteMax:400, typicalMin:50, typicalMax:200, unit:'mg',
            renalAdjusted:true, ageAdjusted:false,
@@ -1253,7 +1253,9 @@ function validateDose(drug, dose, route, patientWeight, patientAge, renalFunctio
   // Ajuste por edad
   if (rules.ageAdjusted && rules.getAgeAdjustedMax && patientAge !== undefined && patientAge > 0) {
     factors.push('edad');
-    const ageMax = rules.getAgeAdjustedMax(patientAge);
+    // En fármacos por peso el límite por edad viene por kg: se lleva a dosis total
+    const ageLimit = rules.getAgeAdjustedMax(patientAge);
+    const ageMax = rules.weightBased && patientWeight ? +(ageLimit * patientWeight).toFixed(2) : ageLimit;
     if (ageMax === 0) {
       return {valid: false,
               message: `Contraindicado para edad ${patientAge} años`,
@@ -1277,7 +1279,7 @@ function validateDose(drug, dose, route, patientWeight, patientAge, renalFunctio
               suggestedRange: null, factors: [...factors, 'renal_contraindicated'], notes: rules.notes};
     }
     // Para weight-based, comparar con renalMax * peso
-    if (rules.weightBased && patientWeight) {
+    if (rules.weightBased && patientWeight && !rules.renalAbsolute) {
       const renalMaxDose = renalMax * patientWeight;
       if (dose > renalMaxDose) {
         return {valid: false,
