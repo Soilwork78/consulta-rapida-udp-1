@@ -276,7 +276,7 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       t: 'Higiene de manos y guantes',
       d: 'Fricción con solución alcohólica (≥ 60 % etanol o 70 % isopropanol) y guantes limpios de un solo uso.',
       porque: 'La solución alcohólica es preferible al lavado salvo suciedad visible: actúa más rápido y se cumple más. Los guantes limpios bastan si, tras la antisepsia, no se vuelve a tocar el sitio (técnica sin contacto); si hay que volver a palpar, se usan guantes estériles.',
-      fuente: 'INS 2024, Std. 17 (Level I) y Std. 33',
+      fuente: 'INS 2024, Std. 17 (nivel I) y Std. 33',
       cam: orbit([0, 12, 8], 62, 0, 22), dur: 3.5,
       play(u) {
         const w = Math.sin(u * Math.PI * 8) * 1.2;
@@ -304,7 +304,7 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       t: 'Palpar la vena',
       d: 'Con la yema de los dedos: una buena vena es elástica, rebota al soltarla y sigue un trayecto recto. Si hay vello, cortarlo con tijera o maquinilla, no rasurar.',
       porque: 'Se palpa antes de la antisepsia, no después. Rasurar produce microabrasiones que favorecen la colonización bacteriana.',
-      fuente: 'INS 2024, Std. 31 (retiro de vello, Level I)',
+      fuente: 'INS 2024, Std. 31 (retiro de vello, nivel I)',
       cam: orbit([XS, 4, 0], 46, -30, 42), dur: 4,
       play(u) {
         tqOn(); hide(R);
@@ -318,7 +318,7 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       t: 'Antisepsia de la piel',
       d: 'Clorhexidina alcohólica de al menos 2 %, con fricción, y dejar secar por completo sin soplar ni abanicar. No volver a tocar el sitio.',
       porque: 'El alcohol actúa en segundos y la clorhexidina se une a la queratina (efecto residual). Recién seca alcanza su acción completa: puncionar húmedo arrastra antiséptico y bacterias al trayecto.',
-      fuente: 'INS 2024, Std. 31 (Level I)',
+      fuente: 'INS 2024, Std. 31 (nivel I)',
       cam: orbit([XS - 1, 3, 0], 50, -28, 44), dur: 6,
       play(u) {
         tqOn(); hide(L);
@@ -357,7 +357,7 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       tags: u => [u > 0.3 && ['Tracción de la piel', tracPt.clone().add(new THREE.Vector3(0, 0.4, 0))], u > 0.85 && ['Bisel hacia arriba', tipAt(-1.0, theta0).add(new THREE.Vector3(0, 0.6, 0))]],
     },
     {
-      t: 'Punción en ángulo de 15–30°',
+      t: 'Punción en ángulo de 10–30°',
       d: 'Insertar con un movimiento firme y continuo, en el eje de la vena, hasta ver el retorno de sangre en la cámara.',
       porque: 'El ángulo depende de la profundidad: más superficial, más bajo. Si se pierde la vena, no se redirige a ciegas: se retira y se usa un catéter nuevo. Máximo 2 intentos por profesional y 4 en total.',
       fuente: 'INS 2024, Std. 33',
@@ -503,7 +503,7 @@ export async function buildVvpProcedure({ gauge = 20, brand = 'generico' } = {})
       t: 'Fijar, rotular y registrar',
       d: 'Apósito transparente semipermeable estéril sobre el sitio, fijación de la extensión con un asa, rótulo y registro. Valorar el sitio en cada turno y antes de cada uso.',
       porque: 'El apósito transparente permite ver el sitio sin retirarlo. Fijar reduce el movimiento del catéter, el dolor y los recambios. Se retira cuando lo indica la clínica, no por un plazo fijo.',
-      fuente: 'INS 2024, Std. 36 (estabilización, Level I), Std. 39 y 44',
+      fuente: 'INS 2024, Std. 36 (estabilización, nivel I), Std. 39 y 44',
       cam: orbit([XS, 3, 1], 42, -12, 55), dur: 5,
       play(u) {
         tq.visible = false; veins(0); hide(L);

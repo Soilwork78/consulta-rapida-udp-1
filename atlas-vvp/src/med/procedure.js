@@ -145,7 +145,7 @@ export async function buildMedProcedure({ route = 'sc', steps: SRC }) {
     const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.4, 16), new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false })); arrow.renderOrder = 19; group.add(arrow);
     const zdir = V(0, 0, 1).sub(n.clone().multiplyScalar(n.z)).normalize(); // hacia el abdomen, tangente a la piel
     const syr = makeSyringe({ len: 6.5, r: 0.6, liquid: 0xfff2c6, tipLen: 0.6, label: '3 mL' }); group.add(syr.group);
-    const nd = addNeedle(syr, 2.5, 0x2b56c6);
+    const nd = addNeedle(syr, 3.8, 0x1f2430);
     const TR = V(-6, 0.1, 36); tray.position.copy(TR); sharps.position.set(24, 0, 36);
     const syrRest = TR.clone().add(V(-6, 1.3, 0)), gauzeRest = TR.clone().add(V(8, 0.5, 3));
     focus = site;
@@ -164,7 +164,7 @@ export async function buildMedProcedure({ route = 'sc', steps: SRC }) {
     const CAM_ROOM = orbit([-6, 16, 8], 125, 32, 30), CAM_HIP = orbit([site.x + 1, site.y, site.z + 1], 52, 28, 52), CAM_SITE = orbit([site.x, site.y + 2, site.z + 1], 32, 30, 30);
     steps = [
       { cam: CAM_ROOM, dur: 4, play() {}, tags: () => [['Verificar fármaco, dosis y volumen', V(-30, 34, 0)]] },
-      { cam: orbit([TR.x, TR.y + 2, TR.z], 46, 40, 50), dur: 5, play() {}, tags: () => [['Jeringa 3 mL · aguja 23 G 25 mm', syrRest.clone().add(V(0, 2, 0))], ['Largo según peso (CDC)', syrRest.clone().add(V(4, 5, -2))]] },
+      { cam: orbit([TR.x, TR.y + 2, TR.z], 46, 40, 50), dur: 5, play() {}, tags: () => [['Jeringa 3 mL · aguja 22 G 38 mm', syrRest.clone().add(V(0, 2, 0))], ['Largo según el sitio y la grasa', syrRest.clone().add(V(4, 8, -2))]] },
       { cam: CAM_ROOM, dur: 4, play() {}, tags: () => [['Decúbito lateral · cadera expuesta', V(0, 32, 0)]] },
       { cam: CAM_HIP, dur: 9, play(u) {
           const k = seg(u, 0.05, 0.3); landmarks.forEach((o, i) => { o.visible = u > 0.3 + i * 0.07; });
@@ -177,14 +177,14 @@ export async function buildMedProcedure({ route = 'sc', steps: SRC }) {
       { cam: CAM_SITE, dur: 6, inset: 5, insetBig: true, insetLabel: 'Dentro: la piel y la grasa se corren ~2,5 cm sobre el músculo', play(u) { mark.visible = false; zShift(seg(u, 0.15, 0.7)); LH.ghost(0.3);
           arrow.visible = u > 0.15 && u < 0.8; arrow.position.copy(site).addScaledVector(n, 1.2).addScaledVector(zdir, 1.2); arrow.quaternion.setFromUnitVectors(V(0, 1, 0), zdir); },
         tags: u => [u > 0.3 && ['Desplazar ~2,5 cm y mantener', site.clone().add(V(0, 5, 0))]] },
-      { cam: CAM_SITE, dur: 7, inset: 6, insetBig: true, insetLabel: 'Dentro: la aguja cruza la grasa y llega al músculo', play(u) { zShift(1); LH.ghost(0.3); pose(mix(-3.5, 2.5, seg(u, 0.35, 0.55)), 1); RH.ghost(0.3); showAngle(site, zdir.clone().negate(), n, 90, 'intramuscular'); },
+      { cam: CAM_SITE, dur: 7, inset: 6, insetBig: true, insetLabel: 'Dentro: la aguja cruza la grasa y llega al músculo', play(u) { zShift(1); LH.ghost(0.3); pose(mix(-3.5, 3.6, seg(u, 0.35, 0.55)), 1); RH.ghost(0.3); showAngle(site, zdir.clone().negate(), n, 90, 'intramuscular'); },
         tags: u => [u > 0.55 && ['90°, como dardo', site.clone().add(V(-4, 7, 0))]] },
-      { cam: CAM_SITE, dur: 5, inset: 7, insetLabel: 'Dentro: en el ventroglúteo no hay vasos grandes', play(u) { zShift(1); LH.ghost(0.3); pose(2.5, 1); RH.ghost(0.3); },
+      { cam: CAM_SITE, dur: 5, inset: 7, insetLabel: 'Dentro: en el ventroglúteo no hay vasos grandes', play(u) { zShift(1); LH.ghost(0.3); pose(3.6, 1); RH.ghost(0.3); },
         tags: () => [['Aspirar solo si la política o el fabricante lo indican', site.clone().add(V(0, 7, 0))]] },
-      { cam: CAM_SITE, dur: 8, inset: 8, insetBig: true, insetLabel: 'Dentro: el depósito queda en el músculo', play(u) { zShift(1); LH.ghost(0.3); pose(2.5, 1 - seg(u, 0.1, 0.9)); RH.ghost(0.3); badge.set(site.clone().add(V(-8, 7, 0)), Math.round(seg(u, 0.1, 0.9) * 20) + ' s', '≈ 10 s por mL · 2 mL', '#7dd3fc'); },
+      { cam: CAM_SITE, dur: 8, inset: 8, insetBig: true, insetLabel: 'Dentro: el depósito queda en el músculo', play(u) { zShift(1); LH.ghost(0.3); pose(3.6, 1 - seg(u, 0.1, 0.9)); RH.ghost(0.3); badge.set(site.clone().add(V(-8, 7, 0)), Math.round(seg(u, 0.1, 0.9) * 20) + ' s', '≈ 10 s por mL · 2 mL', '#7dd3fc'); },
         tags: u => [u > 0.2 && ['Lento y constante', site.clone().add(V(3, 6, 2))]] },
       { cam: CAM_SITE, dur: 9, inset: 9, insetBig: true, insetLabel: 'Dentro: al soltar la piel, el trayecto queda en Z y sella el músculo', play(u) {
-          const out = seg(u, 0.5, 0.65); pose(mix(2.5, -4, out), 0); RH.ghost(0.3);
+          const out = seg(u, 0.5, 0.65); pose(mix(3.6, -4, out), 0); RH.ghost(0.3);
           zShift(1 - seg(u, 0.7, 0.9)); LH.ghost(0.3);
           if (u < 0.5) badge.set(site.clone().add(V(-8, 7, 0)), Math.round(seg(u, 0, 0.45) * 10) + ' s', 'esperar con la aguja', '#ffd166');
         },

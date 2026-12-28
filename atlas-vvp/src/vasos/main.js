@@ -291,7 +291,7 @@ function renderPanel() {
     h += `<p class="hint">Toca un vaso o su nombre para ver su recorrido. Arrastra para girar, pellizca o usa la rueda para acercarte.</p>`;
   }
   $('#panelBody').innerHTML = h;
-  $('#panelFoot').innerHTML = `<a href="${SRC.openstax}" target="_blank" rel="noopener">OpenStax A&amp;P 2e ↗</a> · <a href="${SRC.ksl}" target="_blank" rel="noopener">KSLM 2025 ↗</a> · <a href="${SRC.ins}" target="_blank" rel="noopener">INS 2021 ↗</a><details class="note"><summary>Nota docente y verificación</summary><p>${esc(DISCLAIMER)}</p>${verifHTML()}</details>${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${SRC.openstax}" target="_blank" rel="noopener">OpenStax A&amp;P 2e ↗</a> · <a href="${SRC.ksl}" target="_blank" rel="noopener">KSLM 2025 ↗</a> · <a href="${SRC.ins}" target="_blank" rel="noopener">INS 2024 ↗</a><details class="note"><summary>Sobre este modelo y sus fuentes</summary><p>${esc(DISCLAIMER)}</p>${verifHTML()}</details>${linkButtonHTML()}`;
   bindLinkButton();
 }
 

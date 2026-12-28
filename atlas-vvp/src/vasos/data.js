@@ -5,7 +5,7 @@
 export const SRC = {
   openstax: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways',
   ksl: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12187494/',
-  ins: 'https://doi.org/10.1097/NAN.0000000000000396',
+  ins: 'https://pubmed.ncbi.nlm.nih.gov/38211609/',
 };
 
 export const MODES = [
@@ -138,7 +138,7 @@ export const INFO = {
   ile: { d: 'Bajo el ligamento inguinal pasa a llamarse femoral.' },
   fem: { d: 'Baja por el muslo y atraviesa el hiato del aductor para llegar detrás de la rodilla.', c: 'En la ingle, de lateral a medial: nervio, arteria y vena femorales. Su pulso se palpa bajo el punto medio del ligamento inguinal.' },
   femp: { d: 'Principal irrigación de los músculos del muslo.' },
-  popa: { d: 'Detrás de la rodilla. Se divide en tibial anterior y tibial posterior.', c: 'Su pulso se palpa en el hueco poplíteo con la rodilla un poco flectada.' },
+  popa: { d: 'Detrás de la rodilla. Se divide en tibial anterior y tibial posterior.', c: 'Su pulso se palpa en el hueco poplíteo con la rodilla un poco flexionada.' },
   tiba: { d: 'Pasa al compartimento anterior de la pierna y continúa como arteria dorsal del pie.' },
   pedia: { d: 'Recorre el dorso del pie.', c: 'Su pulso (pedio) se palpa en el dorso del pie, lateral al tendón del extensor largo del dedo gordo.' },
   tibp: { d: 'Baja por el compartimento posterior y pasa detrás del maléolo medial.', c: 'Su pulso se palpa detrás del maléolo medial.' },
@@ -155,7 +155,7 @@ export const INFO = {
   bas: { d: 'Superficial. Nace del lado del meñique de la red dorsal, sube por la cara medial y a mitad del brazo se hace profunda.', c: 'Última opción para la toma de muestras: en el pliegue del codo corre cerca de la arteria braquial y del nervio mediano.' },
   medc: { d: 'Une la cefálica con la basílica por delante del pliegue del codo.', c: 'Primera opción para la toma de muestras: superficial, gruesa y fija. La aponeurosis del bíceps la separa de la arteria braquial y del nervio mediano.', go: [['Toma de muestras', '#tubos-tecnica-1'], ['Instalar una VVP', '#vvp-tecnica-1']] },
   meda: { d: 'Sube por el centro de la cara anterior del antebrazo. Su trayecto varía mucho entre personas.' },
-  dors: { d: 'Red de venas en el dorso de la mano: de ella nacen la cefálica y la basílica.', c: 'Sitio accesible para un catéter periférico. En adultos, las normas INS 2021 prefieren las venas del antebrazo: el catéter dura más y molesta menos. Evitar las zonas de flexión.', go: [['Instalar una VVP', '#vvp-tecnica-1']] },
+  dors: { d: 'Red de venas en el dorso de la mano: de ella nacen la cefálica y la basílica.', c: 'Sitio accesible para un catéter periférico. En adultos, las normas INS 2024 prefieren las venas del antebrazo: el catéter dura más y molesta menos. Evitar las zonas de flexión.', go: [['Instalar una VVP', '#vvp-tecnica-1']] },
   vci: { d: 'Sube a la derecha de la aorta y lleva a la aurícula derecha la sangre del abdomen y las piernas.' },
   renv: { d: 'La izquierda es más larga: cruza por delante de la aorta.' },
   ilcv: { d: 'Las dos se unen a la derecha de la línea media para formar la vena cava inferior.' },
@@ -174,4 +174,4 @@ export const SPOTS = [
   { id: 'ante', n: 'Antebrazo', vessel: 'cef', at: sx => [sx * 28.3, 100, 2.8], go: '#vvp-tecnica-1', t: 'Instalar una VVP' },
 ];
 
-export const DISCLAIMER = 'Modelo esquemático con fines docentes: trayectos simplificados de un adulto en posición anatómica, con calibres aumentados para que se vean. La anatomía venosa superficial varía mucho entre personas. Nombres según la Terminología Anatómica.';
+export const DISCLAIMER = 'Modelo esquemático con fines educativos: trayectos simplificados de un adulto en posición anatómica, con calibres aumentados para que se vean. La anatomía venosa superficial varía mucho entre personas. Nombres según la Terminología Anatómica.';

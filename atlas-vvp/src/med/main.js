@@ -188,7 +188,7 @@ function capasCard() {
   if (r === 'ev') why = 'La cánula queda dentro de la luz de la vena: el fármaco entra directo a la circulación, sin fase de absorción.';
   else if (ti.ok && r === 'im') why = 'La aguja atravesó la grasa y la fascia: el fármaco queda en el músculo, muy irrigado.';
   else if (ti.ok) why = 'La punta quedó en la grasa: absorción lenta y sostenida, como se busca en la vía SC.';
-  else if (r === 'im') why = `La aguja de ${g.len} mm no alcanza el músculo: el fármaco queda en la grasa, se absorbe distinto e irrita. Con más tejido subcutáneo se necesita una aguja más larga (25–38 mm si pesa más de 70 kg, CDC).`;
+  else if (r === 'im') why = `La aguja de ${g.len} mm no alcanza el músculo: el fármaco queda en la grasa, se absorbe distinto e irrita. Con más tejido subcutáneo se necesita una aguja más larga (38 mm en ventroglúteo; en deltoides, 25–38 mm sobre 70 kg, CDC).`;
   else if (ti.layer === 'mus' || ti.layer === 'fas') why = 'La punta llegó al músculo: absorción más rápida e impredecible y más dolor. Con poca grasa se usa 45° y pliegue cutáneo.';
   else why = 'La punta quedó demasiado superficial (dermis): el fármaco forma una pápula y se absorbe mal.';
   return `<div class="card step"><div class="eyebrow">${esc(g.nombre)} · aguja ${g.g} G de ${g.len} mm</div>
@@ -280,7 +280,7 @@ function renderPanel() {
   if (m !== 'errores' && (!src || src === 'sc')) links.push(`<a href="${SRC.sc}" target="_blank" rel="noopener">Open RN · Subcutánea ↗</a>`);
   if (m !== 'errores' && (!src || src === 'im')) links.push(`<a href="${SRC.im}" target="_blank" rel="noopener">Open RN · Intramuscular ↗</a>`, `<a href="${SRC.cdc}" target="_blank" rel="noopener">CDC · largo de aguja ↗</a>`);
   if (m !== 'errores' && (!src || src === 'ev')) links.push(`<a href="${SRC.ev}" target="_blank" rel="noopener">Open RN · EV directa ↗</a>`, `<a href="${SRC.ismp}" target="_blank" rel="noopener">ISMP ↗</a>`, `<a href="${SRC.rnao}" target="_blank" rel="noopener">RNAO 2021 ↗</a>`);
-  $('#panelFoot').innerHTML = links.join(' · ') + `<details class="note"><summary>Nota docente y verificación</summary><p>${esc(DISCLAIMER)}</p>${verifHTML()}</details>${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = links.join(' · ') + `<details class="note"><summary>Sobre este modelo y sus fuentes</summary><p>${esc(DISCLAIMER)}</p>${verifHTML()}</details>${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
 }
 function renderTimeline() {

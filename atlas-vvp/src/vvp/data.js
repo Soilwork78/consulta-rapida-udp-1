@@ -98,7 +98,7 @@ export const PARTS = {
       ['Propiedad', 'Varias facetas = punta más aguda con menor área de contacto.'],
       ['Diseño', 'La punta corta el tejido como un bisturí, en vez de empujarlo y desgarrarlo.'],
       ['Vaso', 'Orificio de entrada más pequeño y limpio en la pared venosa.'],
-      ['Clínica', 'Bisel hacia arriba, ángulo 15–30° según profundidad, y bajar el ángulo apenas aparece el flash.'],
+      ['Clínica', 'Bisel hacia arriba, ángulo 10–30° según profundidad, y bajar el ángulo apenas aparece el flash.'],
     ],
   },
   hub: {
@@ -251,7 +251,7 @@ export const INTERIOR_STEPS = [
   { t: 'Flash secundario', d: 'Una muesca o ranura en la aguja deja que la sangre fluya hacia el espacio entre la aguja y el catéter, donde se ve a través de la pared del catéter.',
     porque: 'Confirma que también el CATÉTER está en la vena (doble flash).' },
   { t: 'Retiro de la aguja', d: 'Al retirar la aguja, el mecanismo pasivo cubre el bisel. El septum se cierra detrás de la aguja y la sangre queda contenida en el hub.',
-    porque: 'Seguridad pasiva = cero punciones accidentales. Control de sangre = no hay que comprimir la vena ni hay derrame.' },
+    porque: 'Seguridad pasiva = menos punciones accidentales. Control de sangre = no hay que comprimir la vena ni hay derrame.' },
   { t: 'Conexión', d: 'El Luer macho empuja el actuador, que abre la hendidura del septum: ahora la vía es continua desde la línea hasta la vena.',
     porque: 'La vía solo se abre cuando hay una conexión real, y se vuelve a sellar al desconectar (en los septum multiacceso).' },
 ];
@@ -266,7 +266,7 @@ export const INSERTION_STEPS = [
     porque: 'Se ocluye el retorno venoso, pero no el arterial: aumenta la presión y el diámetro de la vena. Un blanco más grande y con más presión da un flash más rápido.' },
   { t: 'Antisepsia', d: 'Clorhexidina alcohólica de al menos 2 % (INS 2024; la guía CDC 2011 acepta > 0,5 %), con fricción, y dejar secar por completo (sin soplar ni abanicar).',
     porque: 'El alcohol actúa rápido y la clorhexidina se une a la queratina de la piel (efecto residual). Recién seca alcanza su acción completa; puncionar húmedo arrastra bacterias, arde y puede introducir antiséptico a la vena (INS 2024 lo menciona como causa de flebitis química).' },
-  { t: 'Punción', d: 'Bisel hacia arriba, ángulo de 15–30° según la profundidad, piel traccionada. Avanzar hasta ver el flash.',
+  { t: 'Punción', d: 'Bisel hacia arriba, ángulo de 10–30° según la profundidad, piel traccionada. Avanzar hasta ver el flash.',
     porque: 'Bisel arriba: la punta corta la pared anterior primero y es menos probable atravesar la pared posterior. Traccionar la piel fija la vena para que no "ruede".' },
   { t: 'Bajar el ángulo y avanzar 1–2 mm', d: 'Con el flash, se baja el ángulo casi paralelo a la piel y se avanza un poco más.',
     porque: 'La aguja sobresale 1–2 mm del catéter: si se desliza el catéter apenas aparece el flash, su punta queda fuera de la vena o rasga la pared.' },
@@ -356,4 +356,4 @@ export const MOLECULES = {
   },
 };
 
-export const DISCLAIMER = 'Modelo 3D genérico y esquemático con fines docentes: representa la tecnología actual de los catéteres periféricos, no un producto específico. Antes de usar un catéter, consulte sus instrucciones de uso y los protocolos de su institución.';
+export const DISCLAIMER = 'Modelo 3D genérico y esquemático con fines educativos: representa la tecnología actual de los catéteres periféricos, no un producto específico. Antes de usar un catéter, consulte sus instrucciones de uso y los protocolos de su institución.';

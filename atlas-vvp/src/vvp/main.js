@@ -589,7 +589,7 @@ function renderPanel() {
   $('#panelHead').innerHTML = `<div class="eyebrow">${esc(B.fabricante)}</div><h2>${esc(B.corto)}</h2><p class="prod">${esc(B.producto)}</p>`;
   let h = '';
   const m = S.mode;
-  if (m === 'rayosx') { $('#panelBody').innerHTML = xr.panelHTML(); $('#panelFoot').innerHTML = `<a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a><details class="note"><summary>Nota docente y verificación</summary>${verifHTML()}</details>`; return; }
+  if (m === 'rayosx') { $('#panelBody').innerHTML = xr.panelHTML(); $('#panelFoot').innerHTML = `<a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a><details class="note"><summary>Sobre este modelo y sus fuentes</summary>${verifHTML()}</details>`; return; }
   if (S.selected && ['exterior', 'despiece', 'interior'].includes(m)) h += partCard(S.selected);
   if (m === 'exterior') {
     h += gaugeBox();
@@ -688,7 +688,7 @@ function renderPanel() {
     h += `<div class="card note"><b>INS 2024:</b> máximo 2 intentos por profesional y 4 en total; ante acceso venoso difícil, ecografía o derivar al equipo de accesos vasculares.</div>`;
   }
   $('#panelBody').innerHTML = h;
-  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a>` : ''}<details class="note"><summary>Nota docente y verificación</summary><details class="note"><summary>Nota docente</summary><p>${esc(DISCLAIMER)}</p></details>${verifHTML()}</details>${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${esc(B.source)}" target="_blank" rel="noopener">Fuente: ${esc(B.sourceLabel)} ↗</a>${(m === 'complicaciones' || m === 'error') ? ` · <a href="${INS_URL}" target="_blank" rel="noopener">INS 2024 ↗</a>` : ''}<details class="note"><summary>Sobre este modelo y sus fuentes</summary><p>${esc(DISCLAIMER)}</p>${verifHTML()}</details>${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
   if (m === 'complicaciones') bindCompPanel(id => { S.comp = id; clinic.set({ kind: id, t: 0.4 }); renderPanel(); renderSlider(); renderTags(); });
   if (m === 'error') bindErrorPanel({

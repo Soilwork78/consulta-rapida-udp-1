@@ -239,7 +239,7 @@ function renderPanel() {
   }
   $('#panelBody').innerHTML = h;
   document.querySelectorAll('#panelBody .tb').forEach(b => b.onclick = () => selectTube(b.dataset.t));
-  $('#panelFoot').innerHTML = `<a href="${SRC.eflm}" target="_blank" rel="noopener">EFLM-COLABIOCLI 2018 ↗</a> · <a href="${SRC.orden}" target="_blank" rel="noopener">EFLM · orden de llenado ↗</a> · <a href="${SRC.oms}" target="_blank" rel="noopener">OMS 2010 ↗</a><details class="note"><summary>Nota docente y verificación</summary><p>${esc(DISCLAIMER)}</p>${verifHTML()}</details>${linkButtonHTML()}`;
+  $('#panelFoot').innerHTML = `<a href="${SRC.eflm}" target="_blank" rel="noopener">EFLM-COLABIOCLI 2018 ↗</a> · <a href="${SRC.orden}" target="_blank" rel="noopener">EFLM · orden de llenado ↗</a> · <a href="${SRC.oms}" target="_blank" rel="noopener">OMS 2010 ↗</a><details class="note"><summary>Sobre este modelo y sus fuentes</summary><p>${esc(DISCLAIMER)}</p>${verifHTML()}</details>${linkButtonHTML()}`;
   bindLinkButton(); syncRoute();
 }
 function renderTimeline() {

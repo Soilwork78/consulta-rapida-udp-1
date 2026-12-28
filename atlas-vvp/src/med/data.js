@@ -27,9 +27,9 @@ export const MODES = [
 // Colores de cono según ISO 6009 (agujas hipodérmicas).
 export const NEEDLES = [
   { id: 'n18', g: 18, mm: 38, od: 1.27, color: '#f4a3b8', uso: 'Cargar', d: 'Aguja gruesa para cargar desde el vial o la ampolla. Se cambia por la aguja de administración: nunca se inyecta con ella.' },
-  { id: 'n22', g: 22, mm: 38, od: 0.72, color: '#1f2430', uso: 'IM · adulto > 70 kg', d: 'IM en adulto grande: 25–38 mm, para atravesar más tejido subcutáneo y llegar al músculo.' },
-  { id: 'n23', g: 23, mm: 25, od: 0.64, color: '#2b56c6', uso: 'IM · adulto promedio', d: 'IM en adulto promedio: 25 mm. Soluciones acuosas: 20–25 G; oleosas: 18–21 G.' },
-  { id: 'n25', g: 25, mm: 16, od: 0.51, color: '#f08a24', uso: 'SC', d: 'SC: 25–31 G y 13–16 mm (½–⅝ pulgada). Corta y fina: deposita el fármaco en la grasa, no en el músculo.' },
+  { id: 'n22', g: 22, mm: 38, od: 0.72, color: '#1f2430', uso: 'IM · ventroglúteo', d: 'IM en ventroglúteo (adulto): 38 mm, para atravesar la grasa de la cadera. También en deltoides de personas de mayor peso.' },
+  { id: 'n23', g: 23, mm: 25, od: 0.64, color: '#2b56c6', uso: 'IM · deltoides', d: 'IM en deltoides, adulto de hasta 70 kg: 25 mm. Soluciones acuosas: 20–25 G; oleosas: 18–21 G.' },
+  { id: 'n25', g: 25, mm: 16, od: 0.51, color: '#f08a24', uso: 'SC', d: 'SC: 25–31 G y 13–16 mm (½–⅝ pulgada). Corta y fina: deposita el fármaco en la grasa, no en el músculo. Para insulina se prefieren aún más cortas: 4 mm en lápiz y 6 mm en jeringa.' },
 ];
 
 export const ROUTE_CHIPS = {
@@ -51,6 +51,7 @@ export const LAYER_NAMES = { epi: 'Epidermis', der: 'Dermis', sc: 'Tejido subcut
 export const KEY = {
   sc: [
     ['Aguja', '25–31 G · 13–16 mm (½–⅝")'],
+    ['Insulina', 'aguja de 4 mm (lápiz) o 6 mm (jeringa)'],
     ['Ángulo', '90° adulto normal u obeso · 45° delgado'],
     ['Volumen', '≤ 1 mL adulto · ≤ 0,5 mL niño'],
     ['Velocidad', '10 s por mL, sin mover la jeringa'],
@@ -58,7 +59,7 @@ export const KEY = {
   ],
   im: [
     ['Aguja', 'acuosa 20–25 G · oleosa 18–21 G'],
-    ['Largo', 'delgado 16–25 mm · promedio 25 mm · > 70 kg 25–38 mm'],
+    ['Largo', 'deltoides: 25 mm hasta 70 kg, 25–38 mm sobre 70 kg · ventroglúteo: 38 mm'],
     ['Ángulo', '90°, como dardo, piel estabilizada (sin pellizcar)'],
     ['Volumen', 'adulto 2–5 mL según sitio · deltoides ≈ 1 mL'],
     ['Velocidad', '≈ 10 s por mL (revisar el fármaco)'],
@@ -77,7 +78,7 @@ export const ROUTES = {
     nombre: 'Subcutánea', sitio: 'Abdomen, a más de 5 cm del ombligo',
     steps: [
       { t: 'Verificar la indicación', d: 'Comprobar paciente, fármaco, dosis, vía y hora contra la prescripción, y preguntar por alergias. La heparina y la insulina son de alto riesgo: muchas instituciones exigen doble verificación.', porque: 'Un error de dosis por vía SC no se puede retirar. En fármacos de alto riesgo, un segundo par de ojos detecta errores que el primero no ve.' },
-      { t: 'Preparar la jeringa', d: 'Higiene de manos. Jeringa con aguja 25–31 G de 13–16 mm. Volumen máximo 1 mL en adultos. La insulina se administra solo con jeringa de insulina.', porque: 'Una aguja corta y fina deja el fármaco en la grasa. Más de 1 mL distiende el tejido, duele y se absorbe mal.' },
+      { t: 'Preparar la jeringa', d: 'Higiene de manos. Jeringa con aguja 25–31 G de 13–16 mm. Volumen máximo 1 mL en adultos. La insulina se administra solo con jeringa de insulina o lápiz, con aguja de 4 a 6 mm.', porque: 'Una aguja corta y fina deja el fármaco en la grasa. Más de 1 mL distiende el tejido, duele y se absorbe mal.' },
       { t: 'Elegir y rotar el sitio', d: 'Abdomen entre el reborde costal y la cresta ilíaca, a más de 5 cm del ombligo. Otros sitios: cara externa del brazo y cara anterior del muslo. Rotar entre inyecciones.', porque: 'Alrededor del ombligo hay tejido fibroso y vasos. Repetir el mismo punto produce lipohipertrofia, que hace errática la absorción.' },
       { t: 'Limpiar la piel', d: 'Limpiar 30 segundos con movimiento circular firme y dejar secar por completo.', porque: 'El antiséptico necesita tiempo de contacto. Si se inyecta con la piel húmeda, el alcohol entra al tejido y arde.' },
       { t: 'Formar el pliegue', d: 'Con la mano no dominante, tomar y pellizcar la piel del sitio. Retirar el capuchón tirando en línea recta.', porque: 'El pliegue separa la grasa del músculo: aumenta la distancia de seguridad para que la punta no llegue al músculo.' },
@@ -92,7 +93,7 @@ export const ROUTES = {
     nombre: 'Intramuscular', sitio: 'Ventroglúteo, técnica en Z',
     steps: [
       { t: 'Verificar la indicación', d: 'Comprobar paciente, fármaco, dosis, vía y hora, y preguntar por alergias. Revisar si el fármaco es acuoso u oleoso y el volumen.', porque: 'El volumen y la viscosidad definen el calibre de la aguja y el sitio: un volumen grande no cabe en el deltoides.' },
-      { t: 'Elegir la aguja', d: 'Calibre: acuosas 20–25 G, oleosas 18–21 G. Largo según peso: delgado 16–25 mm, promedio 25 mm, más de 70 kg 25–38 mm.', porque: 'La aguja debe atravesar toda la grasa. Si es corta, el fármaco queda en el tejido subcutáneo: se absorbe distinto e irrita.' },
+      { t: 'Elegir la aguja', d: 'Calibre: acuosas 20–25 G, oleosas 18–21 G. Largo para ventroglúteo en adultos: 38 mm, ajustado según la grasa del sitio. Los 25 mm habituales son para deltoides.', porque: 'La aguja debe atravesar toda la grasa. Si es corta, el fármaco queda en el tejido subcutáneo: se absorbe distinto e irrita.' },
       { t: 'Posición del paciente', d: 'Higiene de manos y guantes. Paciente en decúbito lateral o supino, con la cadera expuesta y privacidad.', porque: 'Con el músculo relajado la inyección duele menos y la aguja entra recta.' },
       { t: 'Localizar el ventroglúteo', d: 'Mano derecha para la cadera izquierda. Palma sobre el trocánter mayor y pulgar hacia el ombligo. Índice sobre la espina ilíaca anterosuperior y dedo medio abierto hacia la cresta ilíaca. Se inyecta en la V entre ambos dedos.', porque: 'Es el sitio más seguro en adultos y niños: músculo glúteo medio y menor, grueso, sin nervios ni vasos grandes. El dorsoglúteo se evita por el nervio ciático.' },
       { t: 'Limpiar la piel', d: 'Limpiar el sitio con antiséptico y dejar secar.', porque: 'Reduce la carga bacteriana de la piel que la aguja arrastra al músculo.' },
@@ -123,7 +124,7 @@ export const ROUTES = {
 export const ABSORB = {
   ev: { k: 50, t: 'Endovenosa', d: 'El fármaco entra directo a la sangre: no hay fase de absorción. El efecto empieza en segundos y la biodisponibilidad es completa.' },
   im: { k: 0.55, t: 'Intramuscular', d: 'El músculo está muy irrigado: el fármaco pasa a los capilares más rápido que desde la grasa.' },
-  sc90: { k: 0.2, t: 'Subcutánea', d: 'La grasa tiene pocos capilares: la absorción es lenta y sostenida. Por eso se usa para heparinas e insulinas de acción prolongada.' },
+  sc90: { k: 0.2, t: 'Subcutánea', d: 'La grasa tiene pocos capilares: la absorción es lenta y sostenida. Por eso se usa para heparinas e insulinas.' },
 };
 
 export const DISCLAIMER = 'Escenas esquemáticas con fines educativos. Espesores de tejido aproximados de un adulto; varían según la persona y el sitio. Las curvas de absorción son ilustrativas, no la farmacocinética de un fármaco concreto. Siga siempre la prescripción, la ficha del fármaco y los protocolos de su institución.';
