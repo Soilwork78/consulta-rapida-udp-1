@@ -1,4 +1,4 @@
-const CACHE_NAME = 'consulta-rapida-udp-v7.0';
+const CACHE_NAME = 'consulta-rapida-udp-v7.1';
 const ASSETS = [
   './',
   './index.html',
@@ -54,17 +54,22 @@ const ASSETS = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS))
+      .then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k !== CACHE_NAME);
+    await Promise.all(old.map(k => caches.delete(k)));
+    await self.clients.claim();
+    // Si había una versión anterior, recarga las pestañas abiertas para que muestren la nueva.
+    if (old.length) {
+      const tabs = await self.clients.matchAll({ type: 'window' });
+      tabs.forEach(tab => tab.navigate(tab.url).catch(() => {}));
+    }
+  })());
 });
 
 self.addEventListener('fetch', event => {
@@ -74,7 +79,7 @@ self.addEventListener('fetch', event => {
   const sameOrigin = new URL(event.request.url).origin === self.location.origin;
   if (!sameOrigin) return;
   event.respondWith(
-    fetch(event.request).then(response => {
+    fetch(event.request, { cache: 'no-cache' }).then(response => {
       if (response && response.ok) {
         const clone = response.clone();
         event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone)));
