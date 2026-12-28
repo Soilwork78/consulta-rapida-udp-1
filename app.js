@@ -70,7 +70,6 @@ function showHome() {
   currentSessionId = null;
   clearNavActive();
   setTimeout(initHomeCanvas, 60);
-  setTimeout(renderLegacyDashboard, 80);
 }
 
 // ─── Neural Network Canvas Animation ────────────────────────
@@ -93,10 +92,10 @@ function initHomeCanvas() {
     {r:59,  g:130, b:246},  // blue
     {r:16,  g:185, b:129},  // green
     {r:139, g:92,  b:246},  // purple
-    {r:200, g:220, b:255},  // soft white
+    {r:217, g:105, b:74},   // coral
   ];
 
-  const N = 70;
+  const N = 34;
   const nodes = Array.from({length: N}, (_, i) => {
     const c = PALETTE[Math.floor(Math.random() * PALETTE.length)];
     return {
@@ -110,7 +109,7 @@ function initHomeCanvas() {
     };
   });
   // Make some "hub" nodes larger
-  [2, 8, 15, 25, 40, 55].forEach(i => { nodes[i].r = 3.8; });
+  [2, 8, 15, 25, 31].forEach(i => { nodes[i].r = 3.8; });
 
   const DIST = 155;
   let animId;
@@ -174,7 +173,7 @@ function initHomeCanvas() {
       ctx.fill();
     });
 
-    animId = requestAnimationFrame(frame);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) animId = requestAnimationFrame(frame);
   }
 
   frame();
@@ -214,7 +213,7 @@ function showSubject(subject) {
               : '💙 Cuidados de Enfermería';
   const code  = subject === 'farm' ? 'ENF3013 · 3° semestre'
               : subject === 'fisio' ? 'ENF3014 · 4° semestre'
-              : 'ENF2010–ENF2011 · 2°–3° semestre';
+              : 'ENF3015 · 3°–4° semestre';
   const heroTheme = subject === 'farm' ? 'blue' : subject === 'fisio' ? 'green' : 'purple';
   const dotColors = subject === 'farm'
     ? ['#60a5fa','#93c5fd','#bfdbfe']
@@ -307,6 +306,8 @@ function loadSession(id, subject) {
   trackVisit(id);
 
   // Actualizar sidebar
+  const sideTab = document.querySelector(`.sidebar-tab[data-subject="${subject}"]`);
+  if (sideTab) switchSidebarTab(subject, sideTab);
   clearNavActive();
   const navEl = document.getElementById('nav-' + id);
   if (navEl) {
@@ -343,7 +344,7 @@ function loadSession(id, subject) {
                      : 'Cuidados de Enfermería';
   const code = subject === 'farm' ? 'ENF3013'
              : subject === 'fisio' ? 'ENF3014'
-             : 'ENF2010–ENF2011';
+             : 'ENF3015';
   document.getElementById('cv-breadcrumb').innerHTML =
     `<span onclick="showHome()">Inicio</span> / <span onclick="showSubject('${subject}')">${subjectLabel}</span> / ${unitTitle}`;
   document.getElementById('cv-title').textContent = session.title;
@@ -399,24 +400,24 @@ function renderContenido(session) {
     : null;
 
   const resourceBanner = slideInfo
-    ? `<div class="card" style="background:linear-gradient(135deg,#0f2744 0%,#16375d 45%,#154a47 100%);border:none;margin-bottom:12px">
+    ? `<div class="card" style="background:#e5f0f7;border-color:#c9dfed;margin-bottom:12px">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
           <div style="font-size:2rem">🎞️</div>
           <div style="flex:1;min-width:180px">
-            <div style="color:#dff6ff;font-weight:700;font-size:14px;margin-bottom:3px">Presentación disponible</div>
-            <div style="color:#b8d9f4;font-size:12px">${slideInfo.desc}</div>
+            <div style="color:#33281f;font-weight:700;font-size:14px;margin-bottom:3px">Presentación disponible</div>
+            <div style="color:#19609a;font-size:12px">${slideInfo.desc}</div>
           </div>
           <a href="${slideInfo.file}" target="_blank"
-             style="display:inline-flex;align-items:center;gap:6px;background:#1e8cff;color:#fff;text-decoration:none;
+             style="display:inline-flex;align-items:center;gap:6px;background:#c4532f;color:#fff;text-decoration:none;
                     padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;
-                    box-shadow:0 8px 24px rgba(0,0,0,0.22)">
-            📊 Ver slides
+                    box-shadow:0 8px 24px rgba(110,72,40,0.062)">
+            📊 Ver presentación
           </a>
         </div>
       </div>`
     : '';
 
-  let html = resourceBanner + buildStudyCockpit(session, currentSubject, slideInfo) + `<div class="card"><h3>📌 Temas principales — abre cada bloque y estudia por capas</h3>
+  let html = resourceBanner + buildStudyCockpit(session, (findSession(session.id) || {}).subject || currentSubject, slideInfo) + `<div class="card"><h3>📌 Temas principales — abre cada bloque y estudia por capas</h3>
     <div class="topics-list">`;
 
   (session.topics || []).forEach((topic, i) => {
@@ -431,7 +432,7 @@ function renderContenido(session) {
         </div>
         <span class="topic-toggle">▶</span>
       </div>
-      <div style="padding:0 16px 10px;color:#8fb0d0;font-size:12px">${preview}</div>
+      <div style="padding:0 16px 10px;color:#6b5a50;font-size:12px">${preview}</div>
       ${def ? `<div class="topic-def">${def}</div>` : ''}
     </div>`;
   });
@@ -597,7 +598,7 @@ function renderAlertas(session) {
 function renderConexiones(session, subject) {
   const pane = document.getElementById('tab-conexiones');
   if (!session.connections || session.connections.length === 0) {
-    pane.innerHTML = `<div class="empty-guidance"><strong>Sin conexiones cruzadas cargadas.</strong><div style="margin-top:6px;color:#d7e6f5">Aun así, conviene relacionar esta sesión con signos, decisiones clínicas y fármacos que ya hayas revisado.</div></div>`;
+    pane.innerHTML = `<div class="empty-guidance"><strong>Sin conexiones cruzadas cargadas.</strong><div style="margin-top:6px;color:#33281f">Aun así, conviene relacionar esta sesión con signos, decisiones clínicas y fármacos que ya hayas revisado.</div></div>`;
     return;
   }
   let html = `<div class="card"><h3>🔗 Integración cruzada — entiende cómo conversa esta sesión con otras áreas</h3><div class="modern-connections">`;
@@ -748,12 +749,12 @@ function renderBibliography() {
 
   // Color map per grupo (dark glassmorphism palette)
   const colorMap = {
-    '🦠 Antiinfecciosos':           { bg:'rgba(16,185,129,.12)', border:'rgba(16,185,129,.25)', accent:'#34d399', badge:'rgba(16,185,129,.2)', badgeText:'#6ee7b7' },
-    '❤️ Cardiovascular':            { bg:'rgba(239,68,68,.1)',   border:'rgba(239,68,68,.2)',   accent:'#f87171', badge:'rgba(239,68,68,.15)', badgeText:'#fca5a5' },
-    '🩺 Endocrina':                  { bg:'rgba(245,158,11,.1)',  border:'rgba(245,158,11,.2)',  accent:'#fbbf24', badge:'rgba(245,158,11,.15)',badgeText:'#fde68a' },
-    '🧠 SNC':                        { bg:'rgba(139,92,246,.1)',  border:'rgba(139,92,246,.2)',  accent:'#a78bfa', badge:'rgba(139,92,246,.15)',badgeText:'#ddd6fe' },
-    '🫀 Fisiopatología ENF3014':     { bg:'rgba(6,182,212,.1)',   border:'rgba(6,182,212,.2)',   accent:'#67e8f9', badge:'rgba(6,182,212,.15)', badgeText:'#a5f3fc' },
-    '🫁 Digestivo · AINEs · Vacunas':{ bg:'rgba(59,130,246,.1)',  border:'rgba(59,130,246,.2)',  accent:'#60a5fa', badge:'rgba(59,130,246,.15)',badgeText:'#93c5fd' },
+    '🦠 Antiinfecciosos':           { bg:'rgba(16,185,129,.12)', border:'rgba(16,185,129,.25)', accent:'#17694b', badge:'rgba(16,185,129,.2)', badgeText:'#116946' },
+    '❤️ Cardiovascular':            { bg:'rgba(239,68,68,.1)',   border:'rgba(239,68,68,.2)',   accent:'#b81e1e', badge:'rgba(239,68,68,.15)', badgeText:'#b81e1e' },
+    '🩺 Endocrina':                  { bg:'rgba(245,158,11,.1)',  border:'rgba(245,158,11,.2)',  accent:'#725713', badge:'rgba(245,158,11,.15)',badgeText:'#6e5b12' },
+    '🧠 SNC':                        { bg:'rgba(139,92,246,.1)',  border:'rgba(139,92,246,.2)',  accent:'#5224db', badge:'rgba(139,92,246,.15)',badgeText:'#4424db' },
+    '🫀 Fisiopatología ENF3014':     { bg:'rgba(6,182,212,.1)',   border:'rgba(6,182,212,.2)',   accent:'#136772', badge:'rgba(6,182,212,.15)', badgeText:'#12646e' },
+    '🫁 Digestivo · AINEs · Vacunas':{ bg:'rgba(59,130,246,.1)',  border:'rgba(59,130,246,.2)',  accent:'#1c5cab', badge:'rgba(59,130,246,.15)',badgeText:'#1b5da7' },
   };
 
   const totalRefs = BIBLIO.reduce((acc,g)=>acc+g.refs.length,0);
@@ -763,19 +764,19 @@ function renderBibliography() {
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <span style="font-size:22px;">📚</span>
         <div>
-          <div style="font-size:14px;font-weight:700;color:#93c5fd;margin-bottom:2px;">Bibliografía — ${totalRefs} referencias verificadas</div>
-          <div style="font-size:11.5px;color:#6b8aaa;line-height:1.5;">IDSA · ADA · ESC · ACC/AHA · WHO · PAHO · MINSAL · ACG · ETA · ECMM · SCCM · AES · CANMAT<br>
-          Búsqueda ejecutada <strong style="color:#60a5fa;">Abril 2026</strong> via Exa Web Search · Acceso abierto o institucional.</div>
+          <div style="font-size:14px;font-weight:700;color:#1b5da7;margin-bottom:2px;">Bibliografía — ${totalRefs} referencias verificadas</div>
+          <div style="font-size:11.5px;color:#6b5a50;line-height:1.5;">IDSA · ADA · ESC · ACC/AHA · WHO · PAHO · MINSAL · ACG · ETA · ECMM · SCCM · AES · CANMAT<br>
+          Búsqueda ejecutada <strong style="color:#1c5cab;">Abril 2026</strong> via Exa Web Search · Acceso abierto o institucional.</div>
         </div>
         <div style="margin-left:auto;text-align:right;flex-shrink:0;">
-          <div style="font-size:24px;font-weight:800;color:#60a5fa;line-height:1;">${totalRefs}</div>
-          <div style="font-size:9px;color:#4b6a8a;letter-spacing:.5px;text-transform:uppercase;">refs.</div>
+          <div style="font-size:24px;font-weight:800;color:#1c5cab;line-height:1;">${totalRefs}</div>
+          <div style="font-size:9px;color:#6b5a50;letter-spacing:.5px;text-transform:uppercase;">refs.</div>
         </div>
       </div>
     </div>`;
 
   BIBLIO.forEach(grupo => {
-    const c = colorMap[grupo.grupo] || { bg:'rgba(255,255,255,.04)', border:'rgba(255,255,255,.1)', accent:'#e2e8f0', badge:'rgba(255,255,255,.1)', badgeText:'#e2e8f0' };
+    const c = colorMap[grupo.grupo] || { bg:'rgba(255,255,255,.04)', border:'rgba(255,255,255,.1)', accent:'#33281f', badge:'rgba(255,255,255,.1)', badgeText:'#33281f' };
     html += `
       <div style="margin-bottom:28px;">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:11px 16px;background:${c.bg};border-radius:10px;border:1px solid ${c.border};backdrop-filter:blur(8px);">
@@ -786,15 +787,15 @@ function renderBibliography() {
 
     grupo.refs.forEach((ref) => {
       html += `
-          <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px 16px;transition:.2s;cursor:default;"
+          <div style="background:rgba(255,255,255,0.67);border:1px solid rgba(120,84,56,0.13);border-radius:10px;padding:14px 16px;transition:.2s;cursor:default;"
                onmouseover="this.style.background='rgba(255,255,255,.06)';this.style.borderColor='${c.border}'"
                onmouseout="this.style.background='rgba(255,255,255,.03)';this.style.borderColor='rgba(255,255,255,.07)'">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
               <span style="font-size:10px;background:${c.badge};color:${c.badgeText};padding:2px 9px;border-radius:10px;font-weight:600;white-space:nowrap;">${ref.tipo}</span>
-              <span style="font-size:10.5px;color:#5a7a9a;">${ref.autores} · <strong style="color:#7090aa;">${ref.año}</strong></span>
+              <span style="font-size:10.5px;color:#6b5a50;">${ref.autores} · <strong style="color:#6b5a50;">${ref.año}</strong></span>
             </div>
-            <div style="font-weight:600;font-size:13px;color:#c8daf0;margin-bottom:5px;line-height:1.4;">${ref.titulo}</div>
-            <div style="font-size:12px;color:#6b8aaa;margin-bottom:10px;line-height:1.6;">${ref.resumen}</div>
+            <div style="font-weight:600;font-size:13px;color:#33281f;margin-bottom:5px;line-height:1.4;">${ref.titulo}</div>
+            <div style="font-size:12px;color:#6b5a50;margin-bottom:10px;line-height:1.6;">${ref.resumen}</div>
             <a href="${ref.url}" target="_blank" rel="noopener"
                style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:${c.accent};text-decoration:none;font-weight:600;padding:5px 12px;border:1px solid ${c.border};border-radius:20px;background:${c.bg};transition:.2s;"
                onmouseover="this.style.background='${c.badge}';this.style.boxShadow='0 0 10px ${c.border}'"
@@ -907,7 +908,7 @@ function onSearch(query) {
   });
 
   if (final.length === 0) {
-    resultsEl.innerHTML = `<div class="sr-item"><div class="sr-item-title" style="color:#888">Sin resultados para "${query}"</div></div>`;
+    resultsEl.innerHTML = `<div class="sr-item"><div class="sr-item-title" style="color:#6b5a50">Sin resultados para "${query}"</div></div>`;
     resultsEl.classList.add('active');
     return;
   }
@@ -1242,7 +1243,7 @@ function buildQuestionBlock(sessionId, session, surface) {
   let html = `<div class="quiz-container chapter-questions" data-surface="${surface}">
     <div class="quiz-intro">
       <h3>Preguntas finales de la unidad</h3>
-      <p>Responde estas 3 preguntas relacionadas con el contenido previo. Tus respuestas quedan visibles en el panel docente como correctas o incorrectas.</p>
+      <p>Responde estas 3 preguntas relacionadas con el contenido previo. Al contestar verás de inmediato si acertaste y por qué.</p>
     </div>`;
 
   questions.forEach((q, qi) => {
@@ -1428,7 +1429,7 @@ function runInteractionCheck() {
   const allergiesRaw = document.getElementById('cdss-allergies').value;
   const resultsEl = document.getElementById('cdss-interaction-results');
 
-  if (!newDrug) { resultsEl.innerHTML = '<p style="color:#888">Ingresa el fármaco a verificar.</p>'; return; }
+  if (!newDrug) { resultsEl.innerHTML = '<p style="color:#6b5a50">Ingresa el fármaco a verificar.</p>'; return; }
 
   const meds = medsRaw.split(',').map(s => s.trim()).filter(Boolean);
   const allergies = allergiesRaw.split(',').map(s => s.trim()).filter(Boolean);
@@ -1441,7 +1442,7 @@ function runInteractionCheck() {
         <div class="cdss-alert-icon">✅</div>
         <div><strong>Sin interacciones detectadas</strong>
         <p>No se encontraron interacciones entre <strong>${newDrug}</strong> y los medicamentos/alergias ingresados.</p>
-        <p style="font-size:11px;color:#666;margin-top:6px">Nota: La base de datos cubre las interacciones más frecuentes en enfermería. Consulte siempre fuentes adicionales.</p></div>
+        <p style="font-size:11px;color:#6b5a50;margin-top:6px">Nota: La base de datos cubre las interacciones más frecuentes en enfermería. Consulte siempre fuentes adicionales.</p></div>
       </div>`;
     return;
   }
@@ -1532,8 +1533,8 @@ function runDoseValidation() {
   const renalFn = isNaN(egfr) ? undefined : egfr;
   const el = document.getElementById('cdss-dose-results');
 
-  if (!drug || !route) { el.innerHTML = '<p style="color:#888">Selecciona fármaco y vía.</p>'; return; }
-  if (isNaN(dose) || dose <= 0) { el.innerHTML = '<p style="color:#888">Ingresa la dosis.</p>'; return; }
+  if (!drug || !route) { el.innerHTML = '<p style="color:#6b5a50">Selecciona fármaco y vía.</p>'; return; }
+  if (isNaN(dose) || dose <= 0) { el.innerHTML = '<p style="color:#6b5a50">Ingresa la dosis.</p>'; return; }
 
   const result = validateDose(drug, dose, route, weight, age, renalFn);
 
@@ -1984,7 +1985,7 @@ function runCincinnati() {
   ];
 
   const rows = items.map(i => {
-    const color = i.val === 0 ? '#4ade80' : '#f87171';
+    const color = i.val === 0 ? '#146c34' : '#b81e1e';
     const icon  = i.val === 0 ? '✅' : '🚨';
     const txt   = i.val === 0 ? 'Normal' : 'ANORMAL';
     return `<tr><td style="padding:6px 10px">${icon} <strong>${i.label}</strong></td>
@@ -1996,8 +1997,8 @@ function runCincinnati() {
   if (score === 0) {
     interpretation = 'NEGATIVO — Baja probabilidad de AVE';
     colorBg = 'rgba(74,222,128,.08)';
-    borderColor = '#4ade80';
-    actionHtml = `<p style="font-size:13px;color:#b2f0d4">✅ Ningún hallazgo anormal. La escala de Cincinnati no sugiere AVE activo.
+    borderColor = '#146c34';
+    actionHtml = `<p style="font-size:13px;color:#156b44">✅ Ningún hallazgo anormal. La escala de Cincinnati no sugiere AVE activo.
       Sin embargo, si la clínica es sugestiva (cefalea súbita, vértigo, diplopía), considerar evaluación neurológica.
       La escala tiene <strong>sensibilidad limitada para AVE posterior</strong> (cerebelo/tronco).</p>`;
   } else {
@@ -2007,10 +2008,10 @@ function runCincinnati() {
         ? '🚨 POSITIVO MODERADO — 2 hallazgos anormales (PPV ~80%)'
         : '🔴 POSITIVO ALTO — 3 hallazgos anormales (PPV >85%)';
     colorBg = 'rgba(248,113,113,.1)';
-    borderColor = '#f87171';
+    borderColor = '#b81e1e';
     actionHtml = `
-      <p style="font-size:13px;color:#fca5a5;margin-bottom:8px"><strong>ACTIVAR CÓDIGO AVE INMEDIATAMENTE</strong></p>
-      <ul style="list-style:none;padding:0;margin:0;font-size:12px;color:#e8f1fb">
+      <p style="font-size:13px;color:#b81e1e;margin-bottom:8px"><strong>ACTIVAR CÓDIGO AVE INMEDIATAMENTE</strong></p>
+      <ul style="list-style:none;padding:0;margin:0;font-size:12px;color:#33281f">
         <li>▸ Registrar <strong>hora exacta de inicio</strong> de síntomas (o última vez visto bien)</li>
         <li>▸ Evaluación neurológica urgente con <strong>NIHSS</strong></li>
         <li>▸ <strong>TAC cerebral sin contraste</strong> — descartar hemorragia antes de tPA</li>
@@ -2025,13 +2026,13 @@ function runCincinnati() {
     <div style="border:2px solid ${borderColor};border-radius:12px;padding:16px;background:${colorBg}">
       <div style="font-size:18px;font-weight:700;color:${borderColor};margin-bottom:12px">${interpretation}</div>
       <table style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:13px">
-        <thead><tr style="border-bottom:1px solid rgba(255,255,255,.15)">
+        <thead><tr style="border-bottom:1px solid rgba(120,84,56,0.26)">
           <th style="text-align:left;padding:6px 10px;color:var(--text-muted)">Ítem evaluado</th>
           <th style="text-align:left;padding:6px 10px;color:var(--text-muted)">Resultado</th>
         </tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <div style="padding:10px;background:rgba(0,0,0,.2);border-radius:8px">${actionHtml}</div>
+      <div style="padding:10px;background:rgba(120,80,45,0.044);border-radius:8px">${actionHtml}</div>
       <div style="margin-top:10px;font-size:11px;color:var(--text-muted)">
         Puntuación: <strong>${score}/3 hallazgos anormales</strong> · Fecha/Hora evaluación: ${new Date().toLocaleString('es-CL')}
       </div>
@@ -2055,9 +2056,9 @@ function runGSA() {
 
   // ── PASO 1: pH ───────────────────────────────────────────
   let phStatus, phColor;
-  if      (ph < 7.35) { phStatus = 'ACIDEMIA (pH &lt; 7.35)';  phColor = '#f87171'; }
-  else if (ph > 7.45) { phStatus = 'ALCALEMIA (pH &gt; 7.45)'; phColor = '#fbbf24'; }
-  else                { phStatus = 'pH NORMAL (7.35-7.45)';    phColor = '#4ade80'; }
+  if      (ph < 7.35) { phStatus = 'ACIDEMIA (pH &lt; 7.35)';  phColor = '#b81e1e'; }
+  else if (ph > 7.45) { phStatus = 'ALCALEMIA (pH &gt; 7.45)'; phColor = '#725713'; }
+  else                { phStatus = 'pH NORMAL (7.35-7.45)';    phColor = '#146c34'; }
 
   // ── PASO 2: Trastorno primario ───────────────────────────
   let primary, primaryColor;
@@ -2077,9 +2078,9 @@ function runGSA() {
   } else {
     primary = '✅ Valores primarios en rango normal';
   }
-  primaryColor = (primary.includes('MIXTO') || primary.includes('indeter')) ? '#fbbf24'
-               : (primary.includes('Acido')) ? '#f87171'
-               : (primary.includes('Alcalo')) ? '#fbbf24' : '#4ade80';
+  primaryColor = (primary.includes('MIXTO') || primary.includes('indeter')) ? '#725713'
+               : (primary.includes('Acido')) ? '#b81e1e'
+               : (primary.includes('Alcalo')) ? '#725713' : '#146c34';
 
   // ── PASO 3: Compensación ────────────────────────────────
   let compensation = '';
@@ -2108,7 +2109,7 @@ function runGSA() {
   if (!isNaN(na) && !isNaN(cl)) {
     const ag = na - (cl + hco3);
     const agNorm = ag >= 8 && ag <= 12;
-    agHtml = `<li>▸ <strong>Anion Gap (AG) = ${na} − (${cl} + ${hco3}) = <span style="color:${agNorm ? '#4ade80' : '#f87171'}">${ag.toFixed(1)} mEq/L</span></strong>
+    agHtml = `<li>▸ <strong>Anion Gap (AG) = ${na} − (${cl} + ${hco3}) = <span style="color:${agNorm ? '#146c34' : '#b81e1e'}">${ag.toFixed(1)} mEq/L</span></strong>
       ${agNorm ? '(Normal 8-12 mEq/L)' : ag > 12 ? '⚠️ AG ELEVADO — Causas MUDPILES: Metanol · Uremia · DKA · Propilénglicol · Isoniazida · Láctico · Etanol · Salicilatos'
                                                    : 'AG bajo (&lt;8) → hipoalbuminemia, mieloma, halogenosis'}</li>`;
   }
@@ -2119,10 +2120,10 @@ function runGSA() {
     const pafi = po2 / fio2;
     const gradAa = (fio2 * (760 - 47) - pco2 / 0.8) - po2;
     let pafiLabel, pafiColor;
-    if      (pafi >= 300) { pafiLabel = 'Sin insuficiencia respiratoria';   pafiColor = '#4ade80'; }
-    else if (pafi >= 200) { pafiLabel = 'IR leve / SDRA leve';              pafiColor = '#fbbf24'; }
-    else if (pafi >= 100) { pafiLabel = '⚠️ IR moderada / SDRA moderado';  pafiColor = '#fb923c'; }
-    else                  { pafiLabel = '🔴 IR grave / SDRA grave';         pafiColor = '#f87171'; }
+    if      (pafi >= 300) { pafiLabel = 'Sin insuficiencia respiratoria';   pafiColor = '#146c34'; }
+    else if (pafi >= 200) { pafiLabel = 'IR leve / SDRA leve';              pafiColor = '#725713'; }
+    else if (pafi >= 100) { pafiLabel = '⚠️ IR moderada / SDRA moderado';  pafiColor = '#8c4c17'; }
+    else                  { pafiLabel = '🔴 IR grave / SDRA grave';         pafiColor = '#b81e1e'; }
     oxHtml = `
       <li>▸ <strong>pO₂/FiO₂ (PaFi) = ${pafi.toFixed(0)}</strong> — <span style="color:${pafiColor}">${pafiLabel}</span></li>
       <li>▸ <strong>Gradiente A-a = ${gradAa.toFixed(1)} mmHg</strong> ${gradAa <= 15 ? '(Normal ≤15 mmHg — hipoventilación pura)' : gradAa <= 35 ? '(Levemente ↑ — normal en adultos mayores)' : '(↑ Elevado — shunt, V/Q anómalo, difusión alterada)'}</li>`;
@@ -2131,20 +2132,20 @@ function runGSA() {
   // ── Causas sugeridas ─────────────────────────────────────
   let causeHtml = '';
   if (hco3 < 22 && ph < 7.35) {
-    causeHtml = `<div style="margin-top:8px;font-size:12px;color:#fca5a5">
+    causeHtml = `<div style="margin-top:8px;font-size:12px;color:#b81e1e">
       <strong>Causas frecuentes acidosis metabólica:</strong><br>
       AG↑: cetoacidosis diabética (DKA), acidosis láctica (sepsis/shock), IR grave, intoxicaciones.<br>
       AG normal (hiperclorémica): diarrea (pérdida HCO₃), acidosis tubular renal, NaCl en exceso.</div>`;
   } else if (hco3 > 26 && ph > 7.45) {
-    causeHtml = `<div style="margin-top:8px;font-size:12px;color:#fde68a">
+    causeHtml = `<div style="margin-top:8px;font-size:12px;color:#6e5b12">
       <strong>Causas frecuentes alcalosis metabólica:</strong><br>
       Vómitos (pérdida HCl), diuréticos tiazídicos/asa (pérdida K⁺+H⁺), hiperaldosteronismo, alcalosis por contracción.</div>`;
   } else if (pco2 > 45 && ph < 7.35) {
-    causeHtml = `<div style="margin-top:8px;font-size:12px;color:#fca5a5">
+    causeHtml = `<div style="margin-top:8px;font-size:12px;color:#b81e1e">
       <strong>Causas frecuentes acidosis respiratoria:</strong><br>
       EPOC exacerbado, sobredosis opiáceos/BZD, síndrome hipoventilación-obesidad, miastenia/Guillain-Barré, neumotórax.</div>`;
   } else if (pco2 < 35 && ph > 7.45) {
-    causeHtml = `<div style="margin-top:8px;font-size:12px;color:#fde68a">
+    causeHtml = `<div style="margin-top:8px;font-size:12px;color:#6e5b12">
       <strong>Causas frecuentes alcalosis respiratoria:</strong><br>
       Hiperventilación ansiedad/dolor, hipoxemia compensatoria, sepsis temprana, ventilación mecánica excesiva, TEP.</div>`;
   }
@@ -2216,8 +2217,8 @@ function saveStudentProfile(profile) {
   return clean;
 }
 
+// La página se abre sin pedir datos; identificarse es opcional (Mi progreso).
 function initStudentTracking() {
-  showStudentProfileModal(true);
   renderStudentBadge();
 }
 
@@ -2236,26 +2237,27 @@ function showStudentProfileModal(confirmExisting) {
   if (profile) {
     modal.innerHTML = `
       <div class="student-modal-card">
-        <h2>Sesion de alumno</h2>
-        <p>Confirma que este es el alumno que respondera las preguntas.</p>
+        <h2>Estudiante</h2>
+        <p>Las respuestas de este dispositivo se asocian a esta persona.</p>
         <div class="student-current">
           <strong>${escapeHtml(profile.name)}</strong>
           <span>${escapeHtml(profile.email)}${profile.group ? ' · ' + escapeHtml(profile.group) : ''}</span>
         </div>
         <div class="student-modal-actions">
           <button class="quiz-btn" onclick="continueStudentSession()">Continuar</button>
-          <button class="tool-btn" onclick="resetStudentProfile()">Cambiar alumno</button>
+          <button class="tool-btn" onclick="resetStudentProfile()">Borrar datos y progreso</button>
         </div>
       </div>`;
   } else {
     modal.innerHTML = `
       <div class="student-modal-card">
-        <h2>Identificacion del alumno</h2>
-        <p>Ingresa tus datos para asociar respuestas, progreso y unidades completadas.</p>
+        <h2>Identificarme</h2>
+        <p>Es opcional. Sirve para asociar tus respuestas y tu progreso.</p>
         <label>Nombre completo<input id="student-name" type="text" autocomplete="name" placeholder="Nombre y apellido"></label>
         <label>Correo o identificador<input id="student-email" type="text" autocomplete="email" placeholder="correo@universidad.cl"></label>
-        <label>Seccion / grupo<input id="student-group" type="text" placeholder="Ej: ENF3013 - seccion 1"></label>
-        <button class="quiz-btn" onclick="submitStudentProfile()">Comenzar</button>
+        <label>Sección o grupo<input id="student-group" type="text" placeholder="Ej: ENF3013, sección 1"></label>
+        <button class="quiz-btn" onclick="submitStudentProfile()">Guardar</button>
+        <button class="tool-btn" onclick="continueStudentSession()">Cancelar</button>
       </div>`;
   }
   document.body.appendChild(modal);
@@ -2273,7 +2275,6 @@ function resetStudentProfile() {
   localStorage.removeItem('crEnfChapterAnswers');
   const modal = document.getElementById('student-profile-modal');
   if (modal) modal.remove();
-  showStudentProfileModal(false);
   renderStudentBadge();
 }
 
@@ -2293,6 +2294,7 @@ function submitStudentProfile() {
 
 function renderStudentBadge() {
   let badge = document.getElementById('student-session-badge');
+  if (!getStudentProfile()) { if (badge) badge.remove(); return; }
   if (!badge) {
     badge = document.createElement('button');
     badge.id = 'student-session-badge';
@@ -2303,7 +2305,7 @@ function renderStudentBadge() {
     if (search && search.parentNode) search.parentNode.insertBefore(badge, search);
   }
   const profile = getStudentProfile();
-  badge.textContent = profile ? `Alumno: ${profile.name}` : 'Ingresar alumno';
+  badge.textContent = profile.name;
 }
 
 function getBackendEndpoint() {
@@ -2964,11 +2966,11 @@ function showProgress() {
       </div>
       <div class="progress-stat">
         <div class="ps-val">${quizCount}</div>
-        <div class="ps-label">Quizzes respondidos</div>
+        <div class="ps-label">Cuestionarios respondidos</div>
       </div>
       <div class="progress-stat">
         <div class="ps-val">${bestQuiz}%</div>
-        <div class="ps-label">Mejor score quiz</div>
+        <div class="ps-label">Mejor resultado</div>
       </div>
     </div>`;
 
@@ -2976,11 +2978,12 @@ function showProgress() {
   ['farm','fisio','cuid'].forEach(subj => {
     const label = subj === 'farm' ? '💊 Farmacología' : subj === 'fisio' ? '🫀 Fisiopatología' : '💙 Cuidados de Enfermería';
     html += `<div class="card"><h3>${label}</h3><div class="progress-sessions">`;
+    let n = 0;
     APP_DATA[subj].units.forEach(unit => {
       unit.sessions.forEach((s, i) => {
         const visited = visits[s.id] ? 'visited' : '';
         const count = visits[s.id] ? visits[s.id].count : 0;
-        const short = s.title.substring(0, 3).toUpperCase();
+        const short = ++n;
         html += `<div class="progress-dot ${visited}" onclick="loadSession('${s.id}','${subj}')" title="${s.title} (${count} visitas)">${short}</div>`;
       });
     });
@@ -2989,7 +2992,7 @@ function showProgress() {
 
   // Historial de quizzes
   if (quizCount > 0) {
-    html += `<div class="card"><h3>📝 Historial de Quizzes</h3><table class="comp-table"><thead><tr><th>Sesión</th><th>Score</th><th>Fecha</th></tr></thead><tbody>`;
+    html += `<div class="card"><h3>📝 Historial de preguntas</h3><table class="comp-table"><thead><tr><th>Sesión</th><th>Resultado</th><th>Fecha</th></tr></thead><tbody>`;
     Object.entries(quizzes).forEach(([sid, arr]) => {
       const found = findSession(sid);
       const title = found ? found.session.title : sid;
@@ -3004,6 +3007,8 @@ function showProgress() {
     html += `</tbody></table></div>`;
   }
 
+  html += `<p class="progress-id">Tu avance se guarda solo en este dispositivo${getBackendEndpoint() ? ' y se envía al panel docente' : ''}.
+    <button class="tool-btn" onclick="showStudentProfileModal(true)">${getStudentProfile() ? 'Mis datos' : 'Identificarme (opcional)'}</button></p>`;
   document.getElementById('progress-content').innerHTML = html;
 }
 
@@ -3602,55 +3607,6 @@ function countCatalogStats() {
   return { sessions, quizzes, keywords };
 }
 
-function renderLegacyDashboard() {
-  const home = document.getElementById('home');
-  if (!home || document.getElementById('legacy-dashboard')) return;
-
-  const stats = countCatalogStats();
-  const prog = getProgress();
-  const visited = Object.keys(prog.visits || {}).length;
-  const quizAttempts = Object.values(prog.quizzes || {}).reduce((sum, arr) => sum + arr.length, 0);
-
-  const dash = document.createElement('div');
-  dash.id = 'legacy-dashboard';
-  dash.className = 'legacy-dashboard';
-  dash.innerHTML = `
-    <article class="legacy-stat">
-      <div class="legacy-stat-label">Sesiones disponibles</div>
-      <div class="legacy-stat-value">${stats.sessions}</div>
-      <div class="legacy-stat-sub">Ruta clínica completa entre farmacología, fisiopatología y cuidados.</div>
-    </article>
-    <article class="legacy-stat">
-      <div class="legacy-stat-label">Progreso actual</div>
-      <div class="legacy-stat-value">${visited}</div>
-      <div class="legacy-stat-sub">Sesiones ya abiertas desde este dispositivo. Tu avance sigue visible en el panel de progreso.</div>
-    </article>
-    <article class="legacy-stat">
-      <div class="legacy-stat-label">Quizzes trazables</div>
-      <div class="legacy-stat-value">${stats.quizzes}</div>
-      <div class="legacy-stat-sub">Módulos con evaluación rápida, repaso activo y seguimiento posterior.</div>
-    </article>
-    <article class="legacy-stat">
-      <div class="legacy-stat-label">Eventos resueltos</div>
-      <div class="legacy-stat-value">${quizAttempts}</div>
-      <div class="legacy-stat-sub">Intentos de quiz ya guardados localmente para consolidar tu ritmo de estudio.</div>
-    </article>
-    <article class="legacy-actions">
-      <div class="legacy-stat-label">Arranque inteligente</div>
-      <div class="legacy-stat-sub">Entra más rápido a lo importante, retoma donde ibas y convierte la página antigua en una experiencia más viva.</div>
-      <div class="legacy-action-row">
-        <button class="legacy-chip-btn" onclick="continueStudyFlow()">▶ Continuar estudio</button>
-        <button class="legacy-chip-btn" onclick="showProgress()">📊 Ver progreso</button>
-        <button class="legacy-chip-btn" onclick="showSubject('farm')">💊 Entrar a Farm</button>
-        <button class="legacy-chip-btn" onclick="showSubject('fisio')">🫀 Entrar a Fisio</button>
-        <button class="legacy-chip-btn" onclick="showSubject('cuid')">💙 Entrar a Cuidados</button>
-      </div>
-    </article>
-  `;
-  const hero = home.querySelector('.home-hero-section');
-  if (hero) hero.insertAdjacentElement('afterend', dash);
-}
-
 function continueStudyFlow() {
   const prog = getProgress();
   const visits = Object.entries(prog.visits || {}).sort((a,b) => {
@@ -3674,10 +3630,10 @@ function buildSubjectSummary(subject, sessionCount, keywordCount, alertCount) {
   const badge = subject === 'farm' ? 'Repasa mecanismos y seguridad' : subject === 'fisio' ? 'Conecta mecanismos y clínica' : 'Convierte teoría en cuidado';
   return `
     <div class="subject-summary-grid">
-      <div class="subject-summary-card"><span class="legacy-stat-label">Área</span><span class="val">${icon}</span><div style="color:#d7e6f5;margin-top:6px">${badge}</div></div>
-      <div class="subject-summary-card"><span class="legacy-stat-label">Sesiones</span><span class="val">${sessionCount}</span><div style="color:#8fb0d0;margin-top:6px">Secuencia disponible para estudio estructurado</div></div>
-      <div class="subject-summary-card"><span class="legacy-stat-label">Keywords</span><span class="val">${keywordCount}</span><div style="color:#8fb0d0;margin-top:6px">Términos que aceleran búsqueda y fijación</div></div>
-      <div class="subject-summary-card"><span class="legacy-stat-label">Alertas</span><span class="val">${alertCount}</span><div style="color:#8fb0d0;margin-top:6px">Puntos de vigilancia y seguridad clínica</div></div>
+      <div class="subject-summary-card"><span class="legacy-stat-label">Área</span><span class="val">${icon}</span><div style="color:#33281f;margin-top:6px">${badge}</div></div>
+      <div class="subject-summary-card"><span class="legacy-stat-label">Sesiones</span><span class="val">${sessionCount}</span><div style="color:#6b5a50;margin-top:6px">Secuencia disponible para estudio estructurado</div></div>
+      <div class="subject-summary-card"><span class="legacy-stat-label">Palabras clave</span><span class="val">${keywordCount}</span><div style="color:#6b5a50;margin-top:6px">Términos que aceleran búsqueda y fijación</div></div>
+      <div class="subject-summary-card"><span class="legacy-stat-label">Alertas</span><span class="val">${alertCount}</span><div style="color:#6b5a50;margin-top:6px">Puntos de vigilancia y seguridad clínica</div></div>
     </div>`;
 }
 
@@ -3695,12 +3651,12 @@ function buildStudyCockpit(session, subject, slideInfo) {
 
   return `
     <div class="study-cockpit">
-      <h3>⚡ Cockpit de estudio rápido</h3>
-      <div style="color:#d7e6f5;line-height:1.55">${subjectMessage}</div>
+      <h3>🧭 Guía rápida de estudio</h3>
+      <div style="color:#33281f;line-height:1.55">${subjectMessage}</div>
       <div class="study-kpis">
-        <div class="study-kpi"><strong>${(session.topics || []).length}</strong>temas troncales</div>
-        <div class="study-kpi"><strong>${keywordCount}</strong>palabras ancla</div>
-        <div class="study-kpi"><strong>${(session.alerts || []).length}</strong>alertas cargadas</div>
+        <div class="study-kpi"><strong>${(session.topics || []).length}</strong>temas centrales</div>
+        <div class="study-kpi"><strong>${keywordCount}</strong>palabras clave</div>
+        <div class="study-kpi"><strong>${(session.alerts || []).length}</strong>alertas clínicas</div>
         <div class="study-kpi"><strong>${(session.connections || []).length}</strong>conexiones cruzadas</div>
       </div>
       <div class="study-grid">
@@ -3710,13 +3666,13 @@ function buildStudyCockpit(session, subject, slideInfo) {
         </div>
         <div class="study-card">
           <h4>Qué vigilar</h4>
-          <ul>${alerts.length ? alerts.map(a => `<li><strong>${a.title}:</strong> ${a.text}</li>`).join('') : '<li>No hay alerta formal cargada; úsala como base conceptual y luego revisa keywords + conexiones.</li>'}</ul>
+          <ul>${alerts.length ? alerts.map(a => `<li><strong>${a.title}:</strong> ${a.text}</li>`).join('') : '<li>Esta sesión no tiene alertas; revisa las palabras clave y las conexiones.</li>'}</ul>
         </div>
         <div class="study-card">
           <h4>Siguiente paso</h4>
           <ul>
-            <li>${hasQuiz ? 'Cierra la sesión pasando por el quiz para fijar memoria de recuperación.' : 'Tras revisar contenido, pasa por keywords y conexiones para reforzar integración.'}</li>
-            <li>${slideInfo ? 'Abre los slides para convertir el contenido en una ruta visual de alto rendimiento.' : 'No hay slides vinculados; apóyate en búsqueda interna y repaso por bloques.'}</li>
+            <li>${hasQuiz ? 'Cierra la sesión respondiendo las preguntas para fijar lo aprendido.' : 'Tras revisar contenido, pasa por keywords y conexiones para reforzar integración.'}</li>
+            <li>${slideInfo ? 'Abre la presentación para repasar el contenido de forma visual.' : 'Esta sesión no tiene presentación; repasa por bloques y usa el buscador.'}</li>
             ${connections.length ? `<li>Conecta luego con ${connections.map(c => c.title).join(' y ')}.</li>` : '<li>Relaciónalo con un caso clínico o procedimiento que ya conozcas.</li>'}
           </ul>
         </div>
@@ -3725,6 +3681,4 @@ function buildStudyCockpit(session, subject, slideInfo) {
     </div>`;
 }
 
-function enhanceLegacyExperience() {
-  renderLegacyDashboard();
-}
+function enhanceLegacyExperience() {}

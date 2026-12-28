@@ -1,11 +1,11 @@
 {
   "name": "Consulta Rápida ENF — UDP",
   "short_name": "ConsultaENF",
-  "description": "Plataforma de estudio clínico inmersiva para Farmacología, Fisiopatología y Cuidados de Enfermería — UDP 2026",
+  "description": "Plataforma de estudio para Farmacología, Fisiopatología y Cuidados de Enfermería — UDP 2026",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f1729",
-  "theme_color": "#0f1729",
+  "background_color": "#fbf5ec",
+  "theme_color": "#fbf5ec",
   "orientation": "portrait-primary",
   "lang": "es",
   "categories": [

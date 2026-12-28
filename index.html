@@ -3,27 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0f1729">
+<meta name="theme-color" content="#fbf5ec">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ConsultaENF">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Consulta Rápida ENF — UDP Legacy Modernizada</title>
+<title>Consulta Rápida de Enfermería — UDP</title>
+<meta name="description" content="Plataforma de estudio de Farmacología, Fisiopatología y Cuidados de Enfermería. Versión en desarrollo.">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="ultra.css">
+<link rel="stylesheet" href="tema-calido.css">
 </head>
 <body>
 
 <!-- HEADER -->
 <div id="header">
-  <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+  <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Abrir menú">☰</button>
   <div class="logo" onclick="showHome()" title="Ir al inicio" style="cursor:pointer">⚕ Consulta <span>Rápida</span></div>
-  <div class="subtitle">ENF3013 · ENF3014 · Cuidados — UDP 2026</div>
+  <div class="subtitle">Enfermería · UDP</div>
   <div id="search-box">
     <span class="icon">🔍</span>
-    <input type="text" id="search-input" placeholder="Buscar concepto, fármaco, patología..." oninput="onSearch(this.value)" onfocus="onSearch(this.value)" onblur="setTimeout(()=>closeSearch(),200)">
+    <input type="text" id="search-input" aria-label="Buscar" placeholder="Buscar concepto, fármaco, patología..." oninput="onSearch(this.value)" onfocus="onSearch(this.value)" onblur="setTimeout(()=>closeSearch(),200)">
     <div id="search-results"></div>
   </div>
 </div>
@@ -67,44 +69,14 @@
     <div class="home-hero-section">
       <canvas id="home-canvas"></canvas>
 
-      <!-- Icono red neuronal SVG -->
-      <div class="home-net-icon">
-        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- conexiones -->
-          <line x1="50" y1="12" x2="20" y2="38" stroke="rgba(96,165,250,.5)" stroke-width="1.5"/>
-          <line x1="50" y1="12" x2="80" y2="38" stroke="rgba(96,165,250,.5)" stroke-width="1.5"/>
-          <line x1="20" y1="38" x2="50" y2="55" stroke="rgba(52,211,153,.45)" stroke-width="1.5"/>
-          <line x1="80" y1="38" x2="50" y2="55" stroke="rgba(52,211,153,.45)" stroke-width="1.5"/>
-          <line x1="20" y1="38" x2="10" y2="68" stroke="rgba(167,139,250,.4)" stroke-width="1.2"/>
-          <line x1="80" y1="38" x2="90" y2="68" stroke="rgba(167,139,250,.4)" stroke-width="1.2"/>
-          <line x1="50" y1="55" x2="30" y2="80" stroke="rgba(96,165,250,.4)" stroke-width="1.2"/>
-          <line x1="50" y1="55" x2="70" y2="80" stroke="rgba(52,211,153,.4)" stroke-width="1.2"/>
-          <line x1="10" y1="68" x2="30" y2="80" stroke="rgba(255,255,255,.2)" stroke-width="1"/>
-          <line x1="90" y1="68" x2="70" y2="80" stroke="rgba(255,255,255,.2)" stroke-width="1"/>
-          <!-- nodos -->
-          <circle cx="50" cy="12" r="6" fill="white" opacity=".95"/>
-          <circle cx="20" cy="38" r="5" fill="#60a5fa" opacity=".9"/>
-          <circle cx="80" cy="38" r="5" fill="#34d399" opacity=".9"/>
-          <circle cx="50" cy="55" r="7" fill="white" opacity=".9"/>
-          <circle cx="10" cy="68" r="4" fill="#a78bfa" opacity=".85"/>
-          <circle cx="90" cy="68" r="4" fill="#a78bfa" opacity=".85"/>
-          <circle cx="30" cy="80" r="4.5" fill="#60a5fa" opacity=".8"/>
-          <circle cx="70" cy="80" r="4.5" fill="#34d399" opacity=".8"/>
-          <!-- glow nodo central -->
-          <circle cx="50" cy="55" r="12" fill="rgba(96,165,250,.12)"/>
-        </svg>
-      </div>
-
-      <!-- Badge versión -->
-      <div class="home-hero-badge">✦ v3.0 · Universidad Diego Portales · 2026</div>
+      <div class="home-hero-badge">Universidad Diego Portales · Versión en desarrollo</div>
 
       <!-- Título principal -->
       <h1 class="home-main-title">Consulta Rápida de Enfermería</h1>
 
       <!-- Subtítulo -->
       <p class="home-sub">
-        Farmacología · Fisiopatología · Cuidados de Enfermería<br>
-        Referencias cruzadas · Scores clínicos · Patologías GES Chile
+        Farmacología, fisiopatología y cuidados conectados entre sí, <br>con casos, preguntas y escalas clínicas para estudiar a tu ritmo.
       </p>
 
       <!-- Pill CTA buttons -->
@@ -115,18 +87,6 @@
         <div class="home-pill pill-tools" onclick="showCalculator()">🧩 Anexos Clínicos</div>
       </div>
 
-      <!-- Scroll hint -->
-      <div class="home-scroll-hint">
-        <span>↓</span>
-        <span style="font-size:10px;letter-spacing:.8px">EXPLORAR</span>
-      </div>
-    </div>
-
-    <!-- ── WAVE DIVIDER ───────────────────────────────── -->
-    <div class="home-wave-divider">
-      <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M0,30 C240,60 480,0 720,30 C960,60 1200,0 1440,30 L1440,60 L0,60 Z" fill="#172039"/>
-      </svg>
     </div>
 
     <!-- ── INFO SECTION (below wave) ─────────────────── -->
@@ -139,21 +99,21 @@
           <h2>Farmacología en Enfermería</h2>
           <div class="sc-code">ENF3013 · 3° semestre</div>
           <p>Bases farmacológicas, mecanismos de acción, alertas de seguridad, interacciones y aplicación clínica por sistema.</p>
-          <div class="sc-count">6 unidades · 16 sesiones · 26 referencias cruzadas <span class="sc-arrow">→</span></div>
+          <div class="sc-count"><span data-total="farm">6 unidades · 18 sesiones</span> <span class="sc-arrow">→</span></div>
         </div>
         <div class="subject-card sc-fisio" onclick="showSubject('fisio')">
           <div class="sc-icon">🫀</div>
           <h2>Fisiopatología en Enfermería</h2>
           <div class="sc-code">ENF3014 · 4° semestre</div>
-          <p>Mecanismos fisiopatológicos por sistemas, integración clínica y conexiones bidireccionales con farmacología.</p>
-          <div class="sc-count">7 unidades · 20 clases · integración bidireccional <span class="sc-arrow">→</span></div>
+          <p>Mecanismos fisiopatológicos por sistemas, integración clínica y conexiones con farmacología.</p>
+          <div class="sc-count"><span data-total="fisio">7 unidades · 22 sesiones</span> <span class="sc-arrow">→</span></div>
         </div>
         <div class="subject-card sc-cuid" onclick="showSubject('cuid')">
           <div class="sc-icon">💙</div>
           <h2>Cuidados de Enfermería 2</h2>
           <div class="sc-code">ENF3015 · 3°–4° semestre</div>
           <p>PAE/NANDA/NIC-NOC, IAAS, TMSV, cálculo de dosis, hidratación, vía inhalatoria, RCP y procedimientos clínicos esenciales.</p>
-          <div class="sc-count">13 clases · 39+ referencias cruzadas <span class="sc-arrow">→</span></div>
+          <div class="sc-count"><span data-total="cuid">13 sesiones</span> <span class="sc-arrow">→</span></div>
         </div>
       </div>
 
@@ -169,10 +129,10 @@
 
       <!-- Stats -->
       <div class="stats-row">
-        <div class="stat-box" style="animation-delay:.1s"><div class="sv">49</div><div class="sl">Clases / Sesiones</div></div>
-        <div class="stat-box" style="animation-delay:.25s"><div class="sv">65+</div><div class="sl">Referencias cruzadas</div></div>
-        <div class="stat-box" style="animation-delay:.4s"><div class="sv">300+</div><div class="sl">Palabras clave</div></div>
-        <div class="stat-box" style="animation-delay:.55s"><div class="sv">30+</div><div class="sl">Alertas farmacológicas</div></div>
+        <div class="stat-box"><div class="sv" data-total="sessions">53</div><div class="sl">sesiones</div></div>
+        <div class="stat-box"><div class="sv" data-total="slides">40</div><div class="sl">sesiones con presentación</div></div>
+        <div class="stat-box"><div class="sv" data-total="connections">103</div><div class="sl">conexiones entre temas</div></div>
+        <div class="stat-box"><div class="sv" data-total="alerts">106</div><div class="sl">alertas clínicas</div></div>
       </div>
 
     </div><!-- /home-info -->
@@ -236,9 +196,9 @@
       <div class="panel-hero-node"></div>
       <div class="panel-hero-node2"></div>
       <div class="panel-hero-content">
-        <div class="panel-hero-badge">📊 Dashboard Personal</div>
+        <div class="panel-hero-badge">📊 Mi avance</div>
         <div class="panel-hero-title">Mi Progreso de Estudio</div>
-        <div class="panel-hero-sub">Sesiones visitadas · Quizzes resueltos · Datos almacenados en tu dispositivo</div>
+        <div class="panel-hero-sub">Sesiones visitadas · Preguntas respondidas · Datos almacenados en tu dispositivo</div>
         <div class="panel-hero-line"></div>
         <div class="panel-hero-dots">
           <div class="ph-dot" style="background:#34d399;animation-delay:.1s"></div>
@@ -298,9 +258,9 @@
       <div class="panel-hero-node"></div>
       <div class="panel-hero-node2"></div>
       <div class="panel-hero-content">
-        <div class="panel-hero-badge">🖥️ Visor de Presentación</div>
-        <div class="panel-hero-title" id="slides-title">Slides</div>
-        <div class="panel-hero-sub">Modo inmersivo para la presentación de la sesión</div>
+        <div class="panel-hero-badge">🖥️ Presentación</div>
+        <div class="panel-hero-title" id="slides-title">Presentación</div>
+        <div class="panel-hero-sub">Avanza con las flechas del teclado</div>
         <div class="panel-hero-line"></div>
       </div>
     </div>
@@ -315,9 +275,9 @@
 </div>
 
 <div id="demo-footer">
-  <span class="demo-badge">DEMO 6.0</span><br>
-  <strong>Desarrollado por RPG - Elon - Cowork</strong><br>
-  · Universidad Diego Portales · 2026
+  <span class="demo-badge">Versión en desarrollo</span>
+  <p>Contenido pendiente de revisión por expertos y colegas. No reemplaza protocolos institucionales ni el juicio clínico.</p>
+  <p><strong>Rodrigo Pincheira G.</strong> · Enfermería, Universidad Diego Portales · 2026</p>
 </div>
 
 <script src="data.js"></script>

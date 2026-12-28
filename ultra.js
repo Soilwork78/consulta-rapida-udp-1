@@ -2,7 +2,13 @@
 (function(){
   const storeKey = 'crEnfUltraState';
   const noteKey = 'crEnfSessionNotes';
-  const sessionCount = () => Object.values(APP_DATA).reduce((sum, subject) => sum + subject.units.reduce((s,u)=>s+u.sessions.length,0),0);
+  // APP_DATA también guarda 'crossrefs', que no es una asignatura: solo se recorren las tres con unidades.
+  const SUBJECTS = ['farm','fisio','cuid'];
+  const subjectEntries = () => SUBJECTS.filter(k => APP_DATA[k]).map(k => [k, APP_DATA[k]]);
+  const eachSession = () => subjectEntries().flatMap(([, d]) => d.units.flatMap(u => u.sessions));
+  const sessionCount = () => eachSession().length;
+  // app.js declara currentSessionId con let: no existe en window, pero sí en el ámbito global compartido.
+  const activeSessionId = () => (typeof currentSessionId === 'undefined' ? null : currentSessionId);
 
   function getBaseProgress(){
     try { return JSON.parse(localStorage.getItem('crEnfProgress') || '{}'); } catch(e){ return {}; }
@@ -32,7 +38,7 @@
   }
   function flattenSessions(){
     const arr = [];
-    Object.entries(APP_DATA).forEach(([subject, data])=>{
+    subjectEntries().forEach(([subject, data])=>{
       data.units.forEach(unit=>{
         unit.sessions.forEach(session=>{
           arr.push({
@@ -58,105 +64,65 @@
     dash.id = 'ultra-dashboard';
     dash.className = 'ultra-dashboard';
     dash.innerHTML = `
-      <article class="ultra-card">
-        <div class="ultra-label">Cobertura</div>
-        <div class="ultra-metric" id="ultra-metric-sessions">0</div>
-        <div class="ultra-sub">Sesiones mapeadas con navegación, búsqueda, quiz y visor.</div>
-      </article>
-      <article class="ultra-card">
-        <div class="ultra-label">Progreso real</div>
-        <div class="ultra-metric" id="ultra-metric-progress">0%</div>
-        <div class="ultra-sub">Avance del estudiante considerando revisión, mastery y uso del material.</div>
-        <div class="ultra-progress"><span id="ultra-progress-bar" style="width:0%"></span></div>
-      </article>
-      <article class="ultra-card">
-        <div class="ultra-label">Ritmo</div>
-        <div class="ultra-metric" id="ultra-metric-streak">0</div>
-        <div class="ultra-sub">Días activos registrados en este dispositivo. Diseñado para sostener hábito.</div>
-      </article>
-      <article class="ultra-card">
-        <div class="ultra-label">Logros</div>
-        <div class="ultra-metric" id="ultra-metric-mastered">0</div>
-        <div class="ultra-sub">Sesiones marcadas como dominadas o finalizadas con intención académica.</div>
-      </article>
       <article class="ultra-card wide">
-        <div class="ultra-label">Ruta de estudio inteligente</div>
-        <div class="ultra-sub">Entrar más rápido, retomar donde quedó el alumno y transformar la plataforma en entrenamiento activo.</div>
+        <h2>Tu estudio</h2>
+        <p class="ultra-sub" id="ultra-welcome"></p>
+        <div class="ultra-progress" role="img" aria-label="Avance"><span id="ultra-progress-bar" style="width:0%"></span></div>
         <div class="ultra-chips">
-          <button class="ultra-chip" id="ultra-continue-btn">Continuar donde quedé</button>
-          <button class="ultra-chip" id="ultra-random-btn">Sesión aleatoria</button>
-          <button class="ultra-chip" id="ultra-cmd-btn">Buscador avanzado</button>
-          <button class="ultra-chip" id="ultra-export-btn">Exportar progreso</button>
-        </div>
-        <div class="ultra-kpi-grid">
-          <div class="ultra-kpi"><strong id="ultra-kpi-quiz">0</strong> intentos de quiz guardados</div>
-          <div class="ultra-kpi"><strong id="ultra-kpi-notes">0</strong> notas de estudio creadas</div>
-          <div class="ultra-kpi"><strong id="ultra-kpi-slides">0</strong> aperturas del visor de slides</div>
+          <button class="ultra-chip primary" id="ultra-continue-btn">Continuar donde quedé</button>
+          <button class="ultra-chip" id="ultra-random-btn">Sesión al azar</button>
+          <button class="ultra-chip" id="ultra-progress-btn">Ver mi progreso</button>
         </div>
       </article>
+      <article class="ultra-card"><div class="ultra-metric" id="ultra-metric-visited">0</div><div class="ultra-sub">sesiones visitadas</div></article>
+      <article class="ultra-card"><div class="ultra-metric" id="ultra-metric-mastered">0</div><div class="ultra-sub">sesiones dominadas</div></article>
+      <article class="ultra-card"><div class="ultra-metric" id="ultra-metric-quiz">0</div><div class="ultra-sub">cuestionarios respondidos</div></article>
     `;
     hero.insertAdjacentElement('afterend', dash);
-  }
-
-  function dayDiff(a,b){
-    return Math.floor((new Date(a).setHours(0,0,0,0)-new Date(b).setHours(0,0,0,0))/86400000);
-  }
-  function computeStreak(days){
-    if (!days || !days.length) return 0;
-    const unique = [...new Set(days)].sort().reverse();
-    let streak = 0;
-    let cursor = new Date();
-    cursor.setHours(0,0,0,0);
-    for (const ds of unique){
-      const d = new Date(ds); d.setHours(0,0,0,0);
-      const delta = dayDiff(cursor, d);
-      if (delta === 0 || (streak > 0 && delta === 1)){
-        streak++;
-        cursor = new Date(d.getTime()-86400000);
-      } else if (streak === 0 && delta === 1) {
-        streak++;
-        cursor = new Date(d.getTime()-86400000);
-      } else if (streak === 0 && delta > 1){
-        break;
-      } else {
-        break;
-      }
-    }
-    return streak;
   }
 
   function updateDashboard(){
     ensureHomeDashboard();
     const base = getBaseProgress();
     const ultra = getUltra();
-    const notes = getNotes();
 
     const visits = Object.keys(base.visits || {});
     const mastered = Object.keys(ultra.mastered || {});
-    const slides = Object.keys(ultra.slides || {}).reduce((s,k)=>s+(ultra.slides[k]||0),0);
     const quizAttempts = Object.keys(base.quizzes || {}).reduce((s,k)=>s+(base.quizzes[k]||[]).length,0);
     const progressPct = Math.min(100, Math.round(((visits.length * 0.6) + (mastered.length * 1.2)) / sessionCount() * 100));
-    const streak = computeStreak(ultra.activeDays || []);
 
     const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
-    set('ultra-metric-sessions', sessionCount());
-    set('ultra-metric-progress', progressPct + '%');
-    set('ultra-metric-streak', streak);
+    set('ultra-metric-visited', visits.length);
     set('ultra-metric-mastered', mastered.length);
-    set('ultra-kpi-quiz', quizAttempts);
-    set('ultra-kpi-notes', Object.keys(notes).length);
-    set('ultra-kpi-slides', slides);
+    set('ultra-metric-quiz', quizAttempts);
+    set('ultra-welcome', visits.length
+      ? `Llevas ${visits.length} de ${sessionCount()} sesiones visitadas en este dispositivo.`
+      : `Hay ${sessionCount()} sesiones disponibles. Elige una asignatura o parte por cualquiera.`);
     const bar = document.getElementById('ultra-progress-bar');
     if (bar) bar.style.width = progressPct + '%';
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    on('ultra-continue-btn', continueLastSession);
+    on('ultra-random-btn', openRandomSession);
+    on('ultra-progress-btn', () => showProgress());
+    const cont = document.getElementById('ultra-continue-btn');
+    if (cont) cont.hidden = !visits.length;
+    updateHomeTotals();
+  }
 
-    const continueBtn = document.getElementById('ultra-continue-btn');
-    if (continueBtn) continueBtn.onclick = continueLastSession;
-    const randomBtn = document.getElementById('ultra-random-btn');
-    if (randomBtn) randomBtn.onclick = openRandomSession;
-    const cmdBtn = document.getElementById('ultra-cmd-btn');
-    if (cmdBtn) cmdBtn.onclick = openCommand;
-    const exportBtn = document.getElementById('ultra-export-btn');
-    if (exportBtn) exportBtn.onclick = exportProgress;
+  // Cifras de la portada calculadas desde el contenido real
+  function updateHomeTotals(){
+    const sum = (list, k) => list.reduce((n, s) => n + (s[k] || []).length, 0);
+    const all = eachSession();
+    const set = (k, v) => document.querySelectorAll(`[data-total="${k}"]`).forEach(el => { el.textContent = v; });
+    set('sessions', all.length);
+    set('connections', sum(all, 'connections'));
+    set('alerts', sum(all, 'alerts'));
+    set('slides', Object.keys(window.SESSION_SLIDE_MAP || {}).length);
+    subjectEntries().forEach(([k, d]) => {
+      const list = d.units.flatMap(u => u.sessions);
+      const units = d.units.length > 1 ? `${d.units.length} unidades · ` : '';
+      set(k, `${units}${list.length} sesiones · ${sum(list, 'connections')} conexiones`);
+    });
   }
 
   function recordActiveDay(){
@@ -180,22 +146,6 @@
   function openRandomSession(){
     const item = allSessions[Math.floor(Math.random()*allSessions.length)];
     loadSession(item.id, item.subject);
-  }
-
-  function exportProgress(){
-    const payload = {
-      base: getBaseProgress(),
-      ultra: getUltra(),
-      notes: getNotes(),
-      exportedAt: new Date().toISOString()
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'consulta-rapida-progreso.json';
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
-    toast('Progreso exportado');
   }
 
   function ensureCommandPalette(){
@@ -239,7 +189,7 @@
     target.innerHTML = results.slice(0, 24).map(s => `
       <div class="ultra-command-item" data-id="${s.id}" data-subject="${s.subject}">
         <strong>${s.title}</strong><br>
-        <span style="color:#9db6d6">${s.unitTitle} · ${labelSubject(s.subject)} · ${s.topics} temas · ${s.alerts} alertas</span>
+        <span style="color:var(--text-muted)">${s.unitTitle} · ${labelSubject(s.subject)} · ${s.topics} temas · ${s.alerts} alertas</span>
       </div>
     `).join('') || `<div class="ultra-command-item">Sin resultados</div>`;
     target.querySelectorAll('.ultra-command-item[data-id]').forEach(el=>{
@@ -269,7 +219,7 @@
     const base = getBaseProgress();
     const ultra = getUltra();
 
-    Object.entries(APP_DATA).forEach(([subject, data])=>{
+    subjectEntries().forEach(([subject, data])=>{
       data.units.forEach(unit => {
         const ids = unit.sessions.map(s=>s.id);
         const visited = ids.filter(id => base.visits?.[id]).length;
@@ -303,13 +253,10 @@
     div.id = 'ultra-floating';
     div.className = 'ultra-floating';
     div.innerHTML = `
-      <button class="ultra-fab" title="Buscador avanzado" id="ultra-fab-search">⌘</button>
-      <button class="ultra-fab" title="Sesión aleatoria" id="ultra-fab-random">⚡</button>
-      <button class="ultra-fab" title="Ir arriba" id="ultra-fab-top">↑</button>
+      <button class="ultra-fab" title="Ir arriba" aria-label="Ir arriba" id="ultra-fab-top">↑</button>
     `;
     document.body.appendChild(div);
-    document.getElementById('ultra-fab-search').onclick = openCommand;
-    document.getElementById('ultra-fab-random').onclick = openRandomSession;
+    window.addEventListener('scroll', () => div.classList.toggle('visible', window.scrollY > 700), { passive:true });
     document.getElementById('ultra-fab-top').onclick = ()=>window.scrollTo({top:0, behavior:'smooth'});
   }
 
@@ -341,7 +288,7 @@
   }
 
   function enhanceSessionView(){
-    if (!window.currentSessionId) return;
+    if (!activeSessionId()) return;
     const header = document.querySelector('#content-view .cv-header');
     if (!header) return;
 
@@ -352,43 +299,20 @@
       tools.className = 'ultra-session-tools';
       tools.innerHTML = `
         <button class="ultra-btn success" id="ultra-mark-mastered">Marcar dominada</button>
-        <button class="ultra-btn" id="ultra-open-slides">Abrir slides</button>
         <button class="ultra-btn warn" id="ultra-toggle-notes">Notas de estudio</button>
       `;
       header.appendChild(tools);
     }
     const ultra = getUltra();
-    const isMastered = !!ultra.mastered?.[window.currentSessionId];
+    const isMastered = !!ultra.mastered?.[activeSessionId()];
     const masteredBtn = document.getElementById('ultra-mark-mastered');
     masteredBtn.textContent = isMastered ? 'Quitar dominada' : 'Marcar dominada';
     masteredBtn.onclick = () => {
-      markMastered(window.currentSessionId, !isMastered);
+      markMastered(activeSessionId(), !isMastered);
       enhanceSessionView();
       toast(!isMastered ? 'Sesión marcada como dominada' : 'Marca eliminada');
     };
-    document.getElementById('ultra-open-slides').onclick = () => {
-      const btn = [...document.querySelectorAll('.content-tab')].find(el => /Slides/i.test(el.textContent || ''));
-      if (btn) btn.click();
-      else if (typeof showSlidesForSession === 'function') showSlidesForSession(window.currentSessionId);
-      else toast('Slides no disponibles para esta sesión');
-    };
-    document.getElementById('ultra-toggle-notes').onclick = () => toggleNotes(window.currentSessionId);
-
-    let insight = document.getElementById('ultra-insight');
-    if (!insight) {
-      insight = document.createElement('div');
-      insight.id = 'ultra-insight';
-      insight.className = 'ultra-insight';
-      header.appendChild(insight);
-    }
-    const found = findSession(window.currentSessionId);
-    const alerts = found?.session?.alerts?.length || 0;
-    const topics = found?.session?.topics?.length || 0;
-    const quizzes = (getBaseProgress().quizzes?.[window.currentSessionId] || []).length;
-    insight.innerHTML = `
-      <h4>Ruta sugerida para esta sesión</h4>
-      <div>Revisa <strong>${topics}</strong> conceptos troncales, prioriza <strong>${alerts}</strong> alertas clínicas y consolida con quiz${quizzes ? ` · intentos guardados: <strong>${quizzes}</strong>` : ''}.</div>
-    `;
+    document.getElementById('ultra-toggle-notes').onclick = () => toggleNotes(activeSessionId());
   }
 
   function toggleNotes(sessionId){
@@ -402,7 +326,7 @@
       box.dataset.sessionId = sessionId;
       box.innerHTML = `
         <strong style="display:block;margin-bottom:10px">Notas privadas de estudio</strong>
-        <textarea id="ultra-notes-text" placeholder="Escribe aquí tus anclas de memoria, errores frecuentes, fórmulas, perlas clínicas..."></textarea>
+        <textarea id="ultra-notes-text" placeholder="Escribe aquí tus apuntes, dudas, fórmulas o errores frecuentes"></textarea>
         <div style="display:flex;gap:10px;margin-top:10px">
           <button class="ultra-btn success" id="ultra-notes-save">Guardar nota</button>
           <button class="ultra-btn" id="ultra-notes-close">Cerrar</button>
@@ -462,17 +386,14 @@
       };
     }
 
-    // best-effort hook when slides-view becomes visible
-    const observer = new MutationObserver(()=>{
-      const slidesView = document.getElementById('slides-view');
-      if (slidesView && slidesView.style.display !== 'none' && window.currentSessionId) {
-        recordSlideView(window.currentSessionId);
-      }
-      if (document.getElementById('content-view')?.style.display !== 'none' && window.currentSessionId) {
-        enhanceSessionView();
-      }
-    });
-    observer.observe(document.body, { attributes:true, childList:true, subtree:true });
+    if (typeof openSlidesForSession === 'function') {
+      const originalSlides = openSlidesForSession;
+      window.openSlidesForSession = function(id, subject){
+        const r = originalSlides(id, subject);
+        recordSlideView(id);
+        return r;
+      };
+    }
   }
 
   function installKeyboard(){
