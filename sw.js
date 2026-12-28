@@ -1,4 +1,4 @@
-const CACHE_NAME = 'consulta-rapida-udp-v7.1';
+const CACHE_NAME = 'consulta-rapida-udp-v7.2';
 const ASSETS = [
   './',
   './index.html',
