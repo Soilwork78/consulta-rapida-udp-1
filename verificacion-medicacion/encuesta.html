@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Encuesta breve sobre la aplicación Verificación de Medicación.">
+<title>Encuesta · Verificación de Medicación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<script>try{if(localStorage.getItem("lc-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="styles.css">
+<style>
+.intro{padding:16px;display:grid;gap:6px}
+.intro p{margin:0;color:var(--muted);font-size:.95rem}
+.sec{padding:16px;border-top:1px solid var(--line);display:grid;gap:18px}
+.sec h2{margin:0;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+legend{font-weight:700;padding:0;margin-bottom:8px;font-size:1rem;line-height:1.35}
+legend .n{font:500 .85rem var(--f-mono);color:var(--muted);margin-right:6px}
+.ch{display:flex;flex-wrap:wrap;gap:6px}
+.ch label,.lk label{position:relative;cursor:pointer}
+.ch input,.lk input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.ch span{display:block;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:8px 12px;font-size:.95rem}
+.lk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.lk.n7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.lk span{display:block;text-align:center;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:9px 0;font:500 1rem var(--f-mono)}
+.ch input:checked+span,.lk input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.ch input:focus-visible+span,.lk input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.ends{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:-2px}
+textarea{width:100%;min-height:84px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:400 .98rem/1.4 var(--f-body);padding:10px 12px}
+textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.miss legend{color:var(--bad)}
+.foot{padding:16px;border-top:1px solid var(--line);display:grid;gap:10px}
+.done{padding:28px 16px;display:grid;gap:8px;text-align:center}
+.done h2{margin:0;font-size:1.3rem}
+.done p{margin:0;color:var(--muted)}
+.back{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="hgroup"><h1>Verificación de Medicación</h1><p>Encuesta de la prueba piloto</p></div></header>
+  <main class="panel" id="main">
+    <div class="intro">
+      <p>Son 3 minutos y es <b>anónima</b>. Responde después de usar la aplicación. Tus respuestas me ayudan a mejorarla.</p>
+    </div>
+    <form id="f" novalidate></form>
+  </main>
+  <p class="note">¿Aún no la pruebas? <a class="back" href="/">Abrir la aplicación</a></p>
+</div>
+<script>
+const LK5=["Muy en desacuerdo","Muy de acuerdo"];
+const S=[
+ {t:"Sobre ti",q:[
+  {k:"nivel",l:"¿En qué año de la carrera estás?",o:[["1-2","1° o 2°"],["3","3°"],["4","4°"],["5","5° / internado"],["otro","Otro"]]},
+  {k:"disp",l:"¿Desde dónde la usaste?",o:[["celular","Celular"],["computador","Computador"],["tablet","Tablet"]]},
+  {k:"farmacos",l:"¿Cuántos fármacos alcanzaste a practicar?",o:[["1","1"],["2-3","2 a 3"],["4-6","4 a 6"],["7-9","7 a 9"],["10","Los 10"]]},
+  {k:"tiempo",l:"¿Cuánto tiempo la usaste, aproximadamente?",o:[["<10","Menos de 10 min"],["10-20","10 a 20 min"],["20-30","20 a 30 min"],[">30","Más de 30 min"]]},
+  {k:"calc",l:"¿Usaste calculadora?",o:[["no","No"],["a veces","A veces"],["siempre","Siempre"]]},
+  {k:"ui_ic",l:"Antes de usarla, ¿sabías cuántas UI tiene un frasco de insulina cristalina?",o:[["sabia","Sí, lo sabía"],["creia","Creía saberlo, pero me equivoqué"],["no","No lo sabía"]]}
+ ]},
+ {t:"Tu experiencia",hint:"1 = muy en desacuerdo · 5 = muy de acuerdo",q:[
+  {k:"facil",l:"La aplicación fue fácil de usar.",lk:5},
+  {k:"claridad",l:"Las preguntas se entendían con claridad.",lk:5},
+  {k:"explicaciones",l:"Cuando me equivoqué, la explicación me ayudó a entender el error.",lk:5},
+  {k:"animaciones",l:"Las animaciones me ayudaron a entender la preparación.",lk:5},
+  {k:"bloqueo",l:"No poder avanzar sin responder bien la etapa 1 me obligó a leer con más atención.",lk:5},
+  {k:"seg_etiqueta",l:"Ahora me siento más seguro/a leyendo la etiqueta de un medicamento.",lk:5},
+  {k:"seg_bic",l:"Ahora me siento más seguro/a calculando una BIC.",lk:5},
+  {k:"recomienda",l:"Se la recomendaría a mis compañeros.",lk:5}
+ ]},
+ {t:"Contenido",q:[
+  {k:"etapa",l:"¿Qué etapa te costó más?",o:[["comprender","Comprender"],["preparar","Preparar"],["calcular","Calcular"],["doble_chequeo","Doble chequeo"],["verificar","Verificar"]]},
+  {k:"farmaco",l:"¿Qué fármaco te costó más?",o:[["insulina","Insulina cristalina"],["heparina","Heparina"],["kcl","KCl 10%"],["noradrenalina","Noradrenalina"],["morfina","Morfina"],["magnesio","Sulfato de magnesio"],["fentanilo","Fentanilo"],["midazolam","Midazolam"],["amiodarona","Amiodarona"],["dobutamina","Dobutamina"]]},
+  {k:"nota",l:"¿Qué nota le pones a la aplicación?",lk:7},
+  {k:"confuso",l:"¿Encontraste alguna pregunta confusa o algún error? ¿Cuál?",tx:true},
+  {k:"mejora",l:"¿Qué le agregarías o cambiarías?",tx:true}
+ ]}
+];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f=document.getElementById("f");let n=0,html="";
+for(const s of S){
+  html+=`<section class="sec"><h2>${esc(s.t)}</h2>`;
+  for(const q of s.q){n++;
+    html+=`<fieldset id="q-${q.k}"><legend><span class="n">${n}.</span>${esc(q.l)}${q.tx?' <span style="color:var(--muted);font-weight:400">(opcional)</span>':""}</legend>`;
+    if(q.o)html+=`<div class="ch">${q.o.map(([v,t])=>`<label><input type="radio" name="${q.k}" value="${esc(v)}"><span>${esc(t)}</span></label>`).join("")}</div>`;
+    else if(q.lk){html+=`<div class="lk${q.lk===7?" n7":""}">${Array.from({length:q.lk},(_,i)=>`<label><input type="radio" name="${q.k}" value="${i+1}" aria-label="${i+1}"><span>${i+1}</span></label>`).join("")}</div>`;
+      html+=q.lk===5?`<div class="ends"><span>${LK5[0]}</span><span>${LK5[1]}</span></div>`:`<div class="ends"><span>1</span><span>7</span></div>`;}
+    else html+=`<textarea name="${q.k}" maxlength="1500" aria-label="${esc(q.l)}"></textarea>`;
+    html+=`</fieldset>`;
+  }
+  html+=`</section>`;
+}
+html+=`<div class="foot"><div class="fb" id="fb" hidden></div><div class="actions"><button class="btn" id="send" type="submit">Enviar respuestas</button></div></div>`;
+f.innerHTML=html;
+const req=S.flatMap(s=>s.q).filter(q=>!q.tx).map(q=>q.k);
+f.addEventListener("change",e=>{const fs=e.target.closest("fieldset");if(fs)fs.classList.remove("miss")});
+function thanks(){document.getElementById("main").innerHTML=`<div class="done"><h2>¡Muchas gracias!</h2><p>Tus respuestas quedaron registradas.</p><p><a class="back" href="/">Volver a la aplicación</a></p></div>`;}
+try{if(localStorage.getItem("lc-encuesta-v2")==="1")thanks()}catch(e){}
+f.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const fd=new FormData(f),data={},fb=document.getElementById("fb"),btn=document.getElementById("send");
+  for(const[k,v]of fd.entries())data[k]=v;
+  const miss=req.filter(k=>!data[k]);
+  document.querySelectorAll("fieldset").forEach(x=>x.classList.toggle("miss",miss.includes(x.id.slice(2))));
+  if(miss.length){fb.hidden=false;fb.className="fb bad";fb.textContent=`Faltan ${miss.length} pregunta${miss.length>1?"s":""} por responder (marcadas en rojo).`;document.getElementById("q-"+miss[0]).scrollIntoView({behavior:"smooth",block:"center"});return;}
+  btn.disabled=true;btn.textContent="Enviando…";fb.hidden=true;
+  try{
+    const r=await fetch("/api/encuesta",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);
+    try{localStorage.setItem("lc-encuesta-v2","1")}catch(e){}
+    thanks();window.scrollTo({top:0});
+  }catch(err){btn.disabled=false;btn.textContent="Enviar respuestas";fb.hidden=false;fb.className="fb bad";fb.textContent="No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.";}
+});
+</script>
+</body>
+</html>
